@@ -119,7 +119,21 @@ Nama brand dan nama penulis ditandai `translate="no"` supaya tidak ikut diterjem
 
 ## Iklan
 
-Setelah AdSense disetujui, isi `ADSENSE_CLIENT` dan `AD_SLOT_*` di `.env`, lalu jalankan `docker compose up -d`. `ads.txt` dibuat otomatis.
+1. **Daftar** di [AdSense](https://adsense.google.com/) dengan situs `melekinfo.com`.
+2. **Isi `ADSENSE_CLIENT`** (format `ca-pub-…`) di `.env`, lalu jalankan `docker compose up -d`. Dua hal langsung aktif: meta verifikasi `google-adsense-account` di `<head>` dan `/ads.txt`. Di AdSense, pilih verifikasi lewat **tag meta**.
+3. **Tunggu peninjauan** (biasanya beberapa hari sampai sekitar 4 minggu). Selama menunggu, belum ada iklan yang tampil.
+4. **Setelah disetujui**, buat unit iklan di **Iklan → Menurut unit iklan**, lalu salin angka `data-ad-slot` masing-masing ke `.env`:
+
+   | Variabel | Jenis unit di AdSense | Posisi |
+   |---|---|---|
+   | `AD_SLOT_LEADERBOARD` | Iklan display, responsif | Di bawah header |
+   | `AD_SLOT_SIDEBAR` | Iklan display, responsif | Sidebar (sticky di desktop) |
+   | `AD_SLOT_IN_FEED` | Iklan display, responsif | Di antara daftar artikel |
+   | `AD_SLOT_IN_ARTICLE` | Iklan dalam artikel | Di tengah isi artikel |
+
+5. Jalankan `docker compose up -d` lagi. Env dibaca saat runtime, jadi tidak perlu build ulang.
+6. Aktifkan **Privasi & pesan → Eropa** (CMP) di AdSense.
+7. **Iklan otomatis (Auto ads)** biarkan mati, karena posisinya sudah diatur kode. Kalau mau menambah pendapatan di HP, aktifkan hanya **Iklan anchor**; tombol kembali ke atas sudah diberi jarak untuk itu.
 
 Iklan tidak pernah tampil sebagai kotak kosong:
 

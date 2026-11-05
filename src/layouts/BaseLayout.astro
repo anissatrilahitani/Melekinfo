@@ -37,7 +37,13 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
     <meta name="apple-mobile-web-app-title" content={SITE.name} />
     <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap.xml" />
-    {ADS.client && <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />}
+    {ADS.client && (
+      <>
+        {/* Verifikasi kepemilikan situs untuk peninjauan AdSense (sebelum ada slot iklan). */}
+        <meta name="google-adsense-account" content={ADS.client} />
+        <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />
+      </>
+    )}
     <SEO {...seo} jsonLd={[organization, ...extraLd]} />
     <script is:inline>
       (() => {
