@@ -1,0 +1,45 @@
+---
+// Ditampilkan service worker saat pembaca offline dan halaman belum pernah dibuka.
+// Sengaja tanpa BaseLayout: tidak boleh memuat data dari WordPress.
+import '@/styles/global.css';
+import Logo from '@/components/Logo.astro';
+import { SITE } from '@/site.config';
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Sedang offline | {SITE.name}</title>
+  </head>
+  <body class="flex min-h-screen flex-col items-center justify-center px-4 text-center">
+    <a href="/" class="text-3xl"><Logo /></a>
+    <h1 class="mt-8 font-serif text-3xl font-semibold">Kamu sedang offline</h1>
+    <p class="mt-2 max-w-md text-muted">Periksa koneksi internetmu. Artikel yang pernah kamu buka masih bisa dibaca tanpa koneksi.</p>
+    <ul id="offline-list" class="mt-6 w-full max-w-md space-y-2 text-left"></ul>
+    <button type="button" onclick="location.reload()" class="mt-6 rounded-md bg-accent px-4 py-2 font-medium text-white hover:opacity-90">Coba lagi</button>
+    <script is:inline>
+      // Tampilkan artikel yang tersimpan di cache service worker.
+      caches.open('pages-v1').then(async (cache) => {
+        const list = document.getElementById('offline-list');
+        for (const req of (await cache.keys()).reverse().slice(0, 8)) {
+          const path = new URL(req.url).pathname;
+          if (path.split('/').filter(Boolean).length !== 2) continue;
+          const res = await cache.match(req);
+          const title = ((await res.text()).match(/<title>([^<|]+)/) || [])[1];
+          if (!title) continue;
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = path;
+          a.textContent = title.trim();
+          a.className = 'block rounded-md border border-line px-4 py-3 text-sm hover:border-accent hover:text-accent';
+          li.appendChild(a);
+          list.appendChild(li);
+        }
+      }).catch(() => {});
+    </script>
+  </body>
+</html>

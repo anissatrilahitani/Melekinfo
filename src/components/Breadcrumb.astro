@@ -20,10 +20,12 @@ const jsonLd = {
 <nav aria-label="Breadcrumb" class="text-sm text-subtle">
   <ol class="flex flex-wrap items-center gap-1.5">
     {all.map((item, i) => (
-      <li class="flex items-center gap-1.5">
+      // Di HP, judul halaman (item terakhir) disembunyikan pada breadcrumb 3 tingkat:
+      // judulnya sudah tampil besar tepat di bawahnya.
+      <li class:list={['flex min-w-0 items-center gap-1.5', i === all.length - 1 && all.length > 2 && 'hidden sm:flex']}>
         {i > 0 && <span aria-hidden="true">/</span>}
         {i === all.length - 1 ? (
-          <span aria-current="page" class="text-muted">{item.name}</span>
+          <span aria-current="page" class="truncate text-muted sm:max-w-md">{item.name}</span>
         ) : (
           <a href={item.href} class="hover:text-accent">{item.name}</a>
         )}

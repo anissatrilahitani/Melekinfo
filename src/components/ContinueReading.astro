@@ -1,0 +1,65 @@
+---
+// Diisi di browser dari riwayat baca (localStorage); tersembunyi bila tidak ada artikel yang belum selesai.
+---
+
+<section id="continue-reading" class="container-page mt-6 hidden" aria-labelledby="continue-title">
+  <div class="rounded-lg border border-line bg-surface p-4">
+    <div class="mb-3 flex items-center justify-between">
+      <h2 id="continue-title" class="text-sm font-semibold">Lanjutkan membaca</h2>
+      <button type="button" data-dismiss class="text-xs text-subtle hover:text-accent">Sembunyikan</button>
+    </div>
+    <ul class="grid gap-3 sm:grid-cols-3" data-list></ul>
+  </div>
+</section>
+
+<script>
+  import { unfinished } from '@/scripts/library';
+
+  const root = document.getElementById('continue-reading');
+  const list = root?.querySelector('[data-list]');
+  const items = unfinished(3);
+  let dismissed = false;
+  try {
+    dismissed = sessionStorage.getItem('melek:continue-hidden') === '1';
+  } catch {}
+
+  if (root && list && items.length && !dismissed) {
+    for (const item of items) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = item.href;
+      a.className = 'group flex gap-3';
+      if (item.image) {
+        const img = document.createElement('img');
+        img.src = item.image;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.className = 'size-14 shrink-0 rounded-md object-cover';
+        a.appendChild(img);
+      }
+      const box = document.createElement('div');
+      box.className = 'min-w-0';
+      const title = document.createElement('p');
+      title.className = 'line-clamp-2 text-sm font-medium group-hover:text-accent';
+      title.textContent = item.title;
+      const bar = document.createElement('div');
+      bar.className = 'mt-2 h-1 overflow-hidden rounded-full bg-line';
+      bar.setAttribute('aria-label', `Sudah dibaca ${Math.round((item.progress ?? 0) * 100)}%`);
+      const fill = document.createElement('div');
+      fill.className = 'h-full bg-accent';
+      fill.style.width = `${Math.round((item.progress ?? 0) * 100)}%`;
+      bar.appendChild(fill);
+      box.append(title, bar);
+      a.appendChild(box);
+      li.appendChild(a);
+      list.appendChild(li);
+    }
+    root.classList.remove('hidden');
+    root.querySelector('[data-dismiss]')?.addEventListener('click', () => {
+      root.classList.add('hidden');
+      try {
+        sessionStorage.setItem('melek:continue-hidden', '1');
+      } catch {}
+    });
+  }
+</script>

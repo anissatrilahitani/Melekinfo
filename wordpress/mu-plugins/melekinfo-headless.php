@@ -200,6 +200,22 @@ add_action('rest_api_init', function () {
 		},
 	]);
 
+	// "Apakah artikel ini membantu?" → jumlah vote di post meta.
+	register_rest_route('melekinfo/v1', '/feedback/(?P<id>\d+)', [
+		'methods' => 'POST',
+		'permission_callback' => 'melekinfo_secret_ok',
+		'callback' => function (WP_REST_Request $req) {
+			$id = (int) $req['id'];
+			$vote = $req->get_param('vote') === 'down' ? 'down' : 'up';
+			if (get_post_type($id) !== 'post' || get_post_status($id) !== 'publish') {
+				return new WP_Error('not_found', 'Artikel tidak ditemukan', ['status' => 404]);
+			}
+			$key = "melekinfo_feedback_{$vote}";
+			update_post_meta($id, $key, (int) get_post_meta($id, $key, true) + 1);
+			return ['ok' => true];
+		},
+	]);
+
 	register_rest_route('melekinfo/v1', '/popular', [
 		'methods' => 'GET',
 		'permission_callback' => '__return_true',
@@ -239,6 +255,97 @@ add_action('rest_api_init', function () {
 		},
 	]);
 });
+
+// ---------------------------------------------------------------------------
+// 2d. Notifikasi push: simpan langganan browser, picu kirim saat Breaking news terbit
+// ---------------------------------------------------------------------------
+const MELEKINFO_PUSH_OPTION = 'melekinfo_push_subscriptions';
+
+add_action('rest_api_init', function () {
+	// Tambah/hapus langganan (dipanggil frontend server-ke-server).
+	register_rest_route('melekinfo/v1', '/push/subscriptions', [
+		[
+			'methods' => 'POST',
+			'permission_callback' => 'melekinfo_secret_ok',
+			'callback' => function (WP_REST_Request $req) {
+				$sub = $req->get_json_params();
+				$endpoint = (string) ($sub['endpoint'] ?? '');
+				if (!preg_match('#^https://#', $endpoint) || empty($sub['keys']['p256dh']) || empty($sub['keys']['auth'])) {
+					return new WP_Error('invalid', 'Langganan tidak valid', ['status' => 400]);
+				}
+				$all = get_option(MELEKINFO_PUSH_OPTION, []);
+				$all[md5($endpoint)] = [
+					'endpoint' => $endpoint,
+					'keys' => ['p256dh' => (string) $sub['keys']['p256dh'], 'auth' => (string) $sub['keys']['auth']],
+					'at' => time(),
+				];
+				update_option(MELEKINFO_PUSH_OPTION, $all, false);
+				return ['ok' => true, 'total' => count($all)];
+			},
+		],
+		[
+			'methods' => 'GET',
+			'permission_callback' => 'melekinfo_secret_ok',
+			'callback' => fn() => array_values(get_option(MELEKINFO_PUSH_OPTION, [])),
+		],
+		[
+			'methods' => 'DELETE',
+			'permission_callback' => 'melekinfo_secret_ok',
+			'callback' => function (WP_REST_Request $req) {
+				$all = get_option(MELEKINFO_PUSH_OPTION, []);
+				foreach ((array) ($req->get_json_params()['endpoints'] ?? []) as $endpoint) {
+					unset($all[md5((string) $endpoint)]);
+				}
+				update_option(MELEKINFO_PUSH_OPTION, $all, false);
+				return ['ok' => true, 'total' => count($all)];
+			},
+		],
+	]);
+});
+
+// Setelah artikel (beserta meta-nya) tersimpan: kirim push sekali bila terbit + Breaking.
+add_action('wp_after_insert_post', function ($post_id, $post) {
+	if ($post->post_type !== 'post' || $post->post_status !== 'publish' || !defined('MELEKINFO_PUSH_URL')) {
+		return;
+	}
+	if (!get_post_meta($post_id, 'melekinfo_breaking', true) || get_post_meta($post_id, 'melekinfo_pushed', true)) {
+		return;
+	}
+	// Hanya berita segar; artikel lama yang baru dicentang Breaking tidak dikirim.
+	if (time() - get_post_time('U', true, $post) > DAY_IN_SECONDS) {
+		return;
+	}
+	update_post_meta($post_id, 'melekinfo_pushed', time());
+	wp_remote_post(MELEKINFO_PUSH_URL, [
+		'timeout' => 5,
+		'headers' => [
+			'Content-Type' => 'application/json',
+			'X-Melekinfo-Secret' => defined('MELEKINFO_REVALIDATE_SECRET') ? MELEKINFO_REVALIDATE_SECRET : '',
+		],
+		'body' => wp_json_encode(['id' => $post_id]),
+	]);
+}, 20, 2);
+
+// Kolom "Views" dan "Membantu" di daftar Pos, supaya redaksi tahu artikel mana yang disukai pembaca.
+add_filter('manage_post_posts_columns', function ($cols) {
+	$cols['melekinfo_views'] = 'Views';
+	$cols['melekinfo_feedback'] = 'Membantu';
+	return $cols;
+});
+add_action('manage_post_posts_custom_column', function ($column, $post_id) {
+	if ($column === 'melekinfo_views') {
+		echo number_format_i18n((int) get_post_meta($post_id, 'melekinfo_views', true));
+	}
+	if ($column === 'melekinfo_feedback') {
+		$up = (int) get_post_meta($post_id, 'melekinfo_feedback_up', true);
+		$down = (int) get_post_meta($post_id, 'melekinfo_feedback_down', true);
+		if ($up + $down === 0) {
+			echo '<span style="color:#999">—</span>';
+			return;
+		}
+		printf('👍 %d · 👎 %d <span style="color:#999">(%d%%)</span>', $up, $down, round($up / ($up + $down) * 100));
+	}
+}, 10, 2);
 
 // ---------------------------------------------------------------------------
 // 3. Pratinjau draf di frontend (link bertanda tangan HMAC, berlaku 1 jam)

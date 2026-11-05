@@ -45,6 +45,7 @@ services:
         define('WP_AUTO_UPDATE_CORE', 'minor');
         define('MELEKINFO_FRONTEND_URL', '${SITE_URL:-https://melekinfo.com}');
         define('MELEKINFO_REVALIDATE_URL', 'http://app:4321/api/revalidate');
+        define('MELEKINFO_PUSH_URL', 'http://app:4321/api/push/send');
         define('MELEKINFO_REVALIDATE_SECRET', '${REVALIDATE_SECRET:?Isi REVALIDATE_SECRET di .env}');
         define('MELEKINFO_PREVIEW_SECRET', '${PREVIEW_SECRET:?Isi PREVIEW_SECRET di .env}');
     volumes:
@@ -77,6 +78,9 @@ services:
       AD_SLOT_IN_ARTICLE: ${AD_SLOT_IN_ARTICLE:-}
       AD_SLOT_IN_FEED: ${AD_SLOT_IN_FEED:-}
       NEWSLETTER_ACTION: ${NEWSLETTER_ACTION:-}
+      PUSH_VAPID_PUBLIC_KEY: ${PUSH_VAPID_PUBLIC_KEY:-}
+      PUSH_VAPID_PRIVATE_KEY: ${PUSH_VAPID_PRIVATE_KEY:-}
+      PUSH_CONTACT_EMAIL: ${PUSH_CONTACT_EMAIL:-redaksi@melekinfo.com}
     expose:
       - '4321'
 

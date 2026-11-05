@@ -6,8 +6,9 @@
 	@assets path /_astro/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
 
-	# Webhook cache hanya untuk WordPress di jaringan internal Docker, bukan dari internet.
-	respond /api/revalidate 404
+	# Webhook cache dan pengirim push hanya untuk WordPress di jaringan internal Docker, bukan dari internet.
+	@internal path /api/revalidate /api/push/send
+	respond @internal 404
 
 	reverse_proxy app:4321
 

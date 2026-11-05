@@ -16,7 +16,7 @@ Astro.response.headers.set('Cache-Control', 'private, max-age=0');
   <div class="container-page mt-8">
     <Breadcrumb items={[{ name: 'Cari', href: '/cari/' }]} />
     <h1 class="mt-4 font-serif text-4xl font-semibold tracking-tight">Cari artikel</h1>
-    <form method="get" action="/cari/" role="search" class="mt-5 flex max-w-2xl gap-2">
+    <form method="get" action="/cari/" role="search" class="relative mt-5 flex max-w-2xl gap-2">
       <label for="q" class="sr-only">Kata kunci</label>
       <input
         id="q"
@@ -25,11 +25,22 @@ Astro.response.headers.set('Cache-Control', 'private, max-age=0');
         value={q}
         placeholder="Misalnya: laptop kuliah"
         autofocus={!q}
+        autocomplete="off"
         minlength="2"
         required
+        role="combobox"
+        aria-expanded="false"
+        aria-controls="live-results"
+        aria-autocomplete="list"
         class="min-w-0 flex-1 rounded-md border border-line bg-bg px-4 py-3 text-base focus:border-accent focus:outline-none"
       />
       <button class="rounded-md bg-accent px-5 font-medium text-white hover:opacity-90">Cari</button>
+      <ul
+        id="live-results"
+        role="listbox"
+        aria-label="Saran artikel"
+        class="absolute top-full right-0 left-0 z-30 mt-2 hidden overflow-hidden rounded-lg border border-line bg-bg shadow-lg"
+      ></ul>
     </form>
 
     {result && (
@@ -47,3 +58,92 @@ Astro.response.headers.set('Cache-Control', 'private, max-age=0');
     )}
   </div>
 </BaseLayout>
+
+<script>
+  // Pencarian langsung: saran artikel muncul saat mengetik; Enter tetap membuka hasil lengkap.
+  const input = document.getElementById('q') as HTMLInputElement;
+  const list = document.getElementById('live-results')!;
+  let timer: ReturnType<typeof setTimeout>;
+  let controller: AbortController | null = null;
+  let active = -1;
+
+  const close = () => {
+    list.classList.add('hidden');
+    input.setAttribute('aria-expanded', 'false');
+    active = -1;
+  };
+
+  async function suggest(q: string) {
+    controller?.abort();
+    controller = new AbortController();
+    try {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+      const items: { title: string; href: string; category: string; date: string; image: string }[] = await res.json();
+      list.replaceChildren();
+      if (!items.length) {
+        const li = document.createElement('li');
+        li.className = 'px-4 py-3 text-sm text-muted';
+        li.textContent = 'Belum ada yang cocok. Tekan Enter untuk mencari lebih luas.';
+        list.appendChild(li);
+      }
+      items.forEach((item, i) => {
+        const li = document.createElement('li');
+        li.setAttribute('role', 'option');
+        li.id = `opt-${i}`;
+        const a = document.createElement('a');
+        a.href = item.href;
+        a.className = 'flex items-center gap-3 px-4 py-3 hover:bg-surface';
+        if (item.image) {
+          const img = document.createElement('img');
+          img.src = item.image;
+          img.alt = '';
+          img.className = 'size-12 shrink-0 rounded object-cover';
+          a.appendChild(img);
+        }
+        const box = document.createElement('div');
+        box.className = 'min-w-0';
+        const t = document.createElement('p');
+        t.className = 'line-clamp-2 text-sm font-medium';
+        t.textContent = item.title;
+        const m = document.createElement('p');
+        m.className = 'mt-0.5 text-xs text-subtle';
+        m.textContent = `${item.category} · ${item.date}`;
+        box.append(t, m);
+        a.appendChild(box);
+        li.appendChild(a);
+        list.appendChild(li);
+      });
+      list.classList.remove('hidden');
+      input.setAttribute('aria-expanded', 'true');
+      active = -1;
+    } catch {}
+  }
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) return close();
+    timer = setTimeout(() => suggest(q), 250);
+  });
+
+  // Navigasi keyboard: panah atas/bawah, Escape untuk menutup.
+  input.addEventListener('keydown', (e) => {
+    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    if (e.key === 'Escape') return close();
+    if (!options.length || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) {
+      if (e.key === 'Enter' && active >= 0) {
+        e.preventDefault();
+        options[active].querySelector('a')?.click();
+      }
+      return;
+    }
+    e.preventDefault();
+    active = (active + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+    options.forEach((o, i) => o.classList.toggle('bg-surface', i === active));
+    input.setAttribute('aria-activedescendant', options[active].id);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!list.contains(e.target as Node) && e.target !== input) close();
+  });
+</script>

@@ -3,6 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import ArticleCard from '@/components/ArticleCard.astro';
 import AdSlot from '@/components/AdSlot.astro';
 import Sidebar from '@/components/Sidebar.astro';
+import ContinueReading from '@/components/ContinueReading.astro';
 import { SITE } from '@/site.config';
 import { getMenuCategories, listArticles } from '@/lib/content';
 
@@ -29,6 +30,7 @@ const websiteLd = {
 
 <BaseLayout title={SITE.name} jsonLd={websiteLd}>
   <h1 class="sr-only">{SITE.name} — {SITE.tagline}</h1>
+  <ContinueReading />
 
   <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
     <div>

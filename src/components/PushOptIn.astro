@@ -1,0 +1,64 @@
+---
+import { isPushEnabled, pushPublicKey } from '@/lib/push';
+
+// Tampil hanya bila kunci VAPID diisi. Izin notifikasi diminta HANYA saat tombol ditekan.
+const enabled = isPushEnabled();
+const key = pushPublicKey();
+---
+
+{enabled && (
+  <div data-push-optin data-key={key} class="hidden">
+    <button
+      type="button"
+      data-push-btn
+      class="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-accent hover:text-accent"
+    >
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
+      <span data-push-label>Aktifkan notifikasi breaking news</span>
+    </button>
+  </div>
+)}
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-push-optin]');
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  const toUint8 = (b64: string) => {
+    const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  };
+
+  if (root && supported && Notification.permission !== 'denied') {
+    const btn = root.querySelector<HTMLButtonElement>('[data-push-btn]')!;
+    const label = root.querySelector('[data-push-label]')!;
+    const subscribed = () => {
+      label.textContent = 'Notifikasi aktif';
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+    };
+
+    navigator.serviceWorker.getRegistration().then(async (reg) => {
+      if (await reg?.pushManager.getSubscription()) subscribed();
+      root.classList.remove('hidden');
+    });
+
+    btn.addEventListener('click', async () => {
+      label.textContent = 'Mengaktifkan…';
+      try {
+        if ((await Notification.requestPermission()) !== 'granted') {
+          root.classList.add('hidden');
+          return;
+        }
+        const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register('/sw.js'));
+        await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toUint8(root.dataset.key!) });
+        const res = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sub) });
+        if (!res.ok) throw new Error();
+        subscribed();
+      } catch {
+        label.textContent = 'Gagal mengaktifkan, coba lagi';
+      }
+    });
+  }
+</script>

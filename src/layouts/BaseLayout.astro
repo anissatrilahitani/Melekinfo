@@ -4,6 +4,7 @@ import SEO from '@/components/SEO.astro';
 import Header from '@/components/Header.astro';
 import TrendingBar from '@/components/TrendingBar.astro';
 import Footer from '@/components/Footer.astro';
+import BackToTop from '@/components/BackToTop.astro';
 import AdSlot from '@/components/AdSlot.astro';
 import { SITE, SOCIAL, getAds, isAdEnabled } from '@/site.config';
 
@@ -31,6 +32,9 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141412" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content={SITE.name} />
     <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap.xml" />
     {ADS.client && <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />}
@@ -40,6 +44,10 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
         let t = null;
         try { t = localStorage.getItem('theme'); } catch {}
         const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        try {
+          const f = localStorage.getItem('melek:font');
+          if (f) document.documentElement.style.setProperty('--reader-scale', f);
+        } catch {}
         document.documentElement.classList.toggle('dark', dark);
       })();
     </script>
@@ -55,13 +63,19 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
         <AdSlot placement="leaderboard" />
       </div>
     )}
-    <main id="konten" class="flex-1">
+    <main id="konten" class="flex-1 focus:outline-none" tabindex="-1">
       <slot />
     </main>
     <Footer />
+    <BackToTop />
     {ADS.client && <script type="application/json" id="ads-config" set:html={JSON.stringify(ADS)} />}
     <script>
       import '@/scripts/ads';
+
+      // Service worker hanya di produksi (di dev akan mengganggu hot reload).
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+        addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+      }
     </script>
   </body>
 </html>

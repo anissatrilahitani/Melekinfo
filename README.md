@@ -88,6 +88,27 @@ npm run dev                       # frontend di http://localhost:4321
 
 Untuk lokal, isi di `.env`: `SITE_URL=http://localhost:4321` dan `CMS_URL=http://localhost:8080`.
 
+## Kenyamanan pembaca
+
+- **Alat baca di artikel:** ukuran huruf A− / A+ (diingat), **Dengarkan** (text-to-speech bawaan browser), dan **Simpan**
+- **Artikel tersimpan** (`/tersimpan/`) dan **Lanjutkan membaca** di beranda, disimpan di localStorage pembaca tanpa akun
+- **"Apakah artikel ini membantu?"**: hasilnya tampil di kolom **Membantu** daftar Pos WordPress, di samping kolom **Views**
+- Klik gambar untuk memperbesar, tombol kembali ke atas, breadcrumb ringkas di HP, dan kotak cari di halaman 404
+- **Pencarian langsung** di `/cari/`: saran artikel muncul saat mengetik
+- **PWA:** bisa diinstal di HP, 30 halaman terakhir bisa dibaca offline, dan ada halaman `/offline/`. Service worker hanya aktif di build produksi. Ikon dibuat oleh `node scripts/generate-icons.mjs`.
+
+### Notifikasi push breaking news (opsional)
+
+1. Buat kunci sekali dengan `npx web-push generate-vapid-keys`, lalu isi `PUSH_VAPID_PUBLIC_KEY` dan `PUSH_VAPID_PRIVATE_KEY` di `.env`.
+2. Jalankan `docker compose up -d`. Tombol **"Aktifkan notifikasi breaking news"** muncul di akhir artikel. Browser hanya meminta izin setelah tombol itu ditekan.
+3. Saat artikel bertanda **Breaking** terbit (maksimal 24 jam sejak waktu terbit), WordPress memicu pengiriman sekali ke semua pelanggan. Langganan yang kedaluwarsa dihapus otomatis.
+
+Jangan pernah mengganti kunci VAPID setelah ada pelanggan, karena semua langganan lama akan berhenti berfungsi.
+
+### Persetujuan cookie (wajib sebelum iklan aktif)
+
+Untuk pengunjung dari Eropa dan Inggris, Google mewajibkan banner persetujuan (CMP). Aktifkan gratis di **AdSense → Privasi & pesan → Eropa**. Banner-nya dimuat otomatis oleh script AdSense, jadi tidak perlu kode tambahan.
+
 ## Terjemahan otomatis
 
 Tombol globe di header menerjemahkan halaman memakai Google Translate di browser pengunjung (16 bahasa, daftar di `src/components/LanguageSwitcher.astro`). Script Google hanya dimuat setelah pengunjung memilih bahasa, dan pilihan itu diingat lewat cookie `googtrans`.

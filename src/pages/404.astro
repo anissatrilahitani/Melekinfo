@@ -11,7 +11,12 @@ const { items: latest } = await listArticles({ limit: 3 }).catch(() => ({ items:
     <p class="font-serif text-7xl font-semibold text-accent">404</p>
     <h1 class="mt-4 font-serif text-3xl font-semibold">Halaman ini tidak ditemukan</h1>
     <p class="mt-2 text-muted">Mungkin sudah dipindah atau alamatnya salah ketik.</p>
-    <a href="/" class="mt-6 inline-block rounded-md bg-accent px-4 py-2 font-medium text-white hover:opacity-90">Kembali ke beranda</a>
+    <form method="get" action="/cari/" role="search" class="mx-auto mt-6 flex max-w-md gap-2">
+      <label for="q404" class="sr-only">Cari artikel</label>
+      <input id="q404" name="q" type="search" minlength="2" required placeholder="Cari artikel…" class="min-w-0 flex-1 rounded-md border border-line bg-bg px-4 py-2.5 focus:border-accent focus:outline-none" />
+      <button class="rounded-md bg-accent px-4 font-medium text-white hover:opacity-90">Cari</button>
+    </form>
+    <a href="/" class="mt-4 inline-block text-sm text-muted hover:text-accent">atau kembali ke beranda →</a>
   </div>
   <div class="container-page mt-16 grid gap-8 sm:grid-cols-3">
     {latest.map((a) => <ArticleCard article={a} />)}

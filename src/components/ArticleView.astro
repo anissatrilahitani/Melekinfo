@@ -1,6 +1,8 @@
 ---
 import ArticleBadges from './ArticleBadges.astro';
 import ArticleCard from './ArticleCard.astro';
+import ArticleTools from './ArticleTools.astro';
+import Feedback from './Feedback.astro';
 import FollowCta from './FollowCta.astro';
 import Breadcrumb from './Breadcrumb.astro';
 import ShareButtons from './ShareButtons.astro';
@@ -56,16 +58,15 @@ const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() 
         <span aria-hidden="true">·</span>
         <span>{article.readingMinutes} menit baca</span>
       </div>
-      {!preview && (
-        <div class="mt-4">
-          <ShareButtons url={url} title={article.title} image={article.cover?.og} />
-        </div>
-      )}
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        {!preview && <ShareButtons url={url} title={article.title} image={article.cover?.og} />}
+        <ArticleTools article={article} />
+      </div>
       <TableOfContents items={toc} />
     </header>
 
     {article.cover && (
-      <figure class="mt-6">
+      <figure class="mt-6" data-zoomable>
         <img
           src={article.cover.src}
           srcset={article.cover.srcset || undefined}
@@ -99,6 +100,8 @@ const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() 
       </div>
     )}
 
+    {!preview && <Feedback articleId={article.id} />}
+
     {!preview && <FollowCta />}
 
     <section class="mt-8 flex gap-4 rounded-lg bg-surface p-5" aria-label="Tentang penulis">
@@ -126,6 +129,8 @@ const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() 
 {!preview && <div hidden data-view-id={article.id}></div>}
 
 <script>
+  import '@/scripts/reader';
+
   // Hitung satu view per artikel per sesi browser, untuk daftar "Terpopuler".
   const viewEl = document.querySelector<HTMLElement>('[data-view-id]');
   if (viewEl && !navigator.webdriver) {

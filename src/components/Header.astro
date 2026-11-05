@@ -37,6 +37,10 @@ const current = Astro.url.pathname.split('/')[1];
       <a href="/cari/" class="rounded-md p-2 text-muted hover:bg-surface hover:text-ink" aria-label="Cari artikel" title="Cari">
         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
       </a>
+      <a href="/tersimpan/" class="relative rounded-md p-2 text-muted hover:bg-surface hover:text-ink" aria-label="Artikel tersimpan" title="Artikel tersimpan">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
+        <span data-saved-count class="absolute top-1 right-1 hidden min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-semibold text-white"></span>
+      </a>
       <LanguageSwitcher />
       <button
         id="theme-toggle"
@@ -63,6 +67,20 @@ const current = Astro.url.pathname.split('/')[1];
 </header>
 
 <script>
+  import { savedItems } from '@/scripts/library';
+
+  // Jumlah artikel tersimpan di ikon header.
+  const badge = document.querySelector<HTMLElement>('[data-saved-count]');
+  const renderCount = () => {
+    const n = savedItems().length;
+    if (!badge) return;
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.classList.toggle('hidden', n === 0);
+  };
+  renderCount();
+  addEventListener('melek:library', renderCount);
+  addEventListener('storage', renderCount);
+
   document.getElementById('theme-toggle')?.addEventListener('click', () => {
     const dark = document.documentElement.classList.toggle('dark');
     try {
