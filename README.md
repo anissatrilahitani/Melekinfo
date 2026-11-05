@@ -71,6 +71,14 @@ npm run dev                       # frontend di http://localhost:4321
 
 Untuk lokal, isi di `.env`: `SITE_URL=http://localhost:4321` dan `CMS_URL=http://localhost:8080`.
 
+## Terjemahan otomatis
+
+Tombol globe di header menerjemahkan halaman memakai Google Translate di browser pengunjung (16 bahasa, daftar di `src/components/LanguageSwitcher.astro`). Script Google hanya dimuat setelah pengunjung memilih bahasa, dan pilihan itu diingat lewat cookie `googtrans`.
+
+Sengaja **tidak** dibuat halaman `/en/` hasil terjemahan mesin: Google menganggap terjemahan otomatis tanpa tinjauan manusia sebagai spam, sehingga bisa menurunkan peringkat situs. Kalau nanti ingin traffic dari luar negeri lewat pencarian, buat terjemahan yang ditinjau manusia (misalnya dengan Polylang).
+
+Nama brand dan nama penulis ditandai `translate="no"` supaya tidak ikut diterjemahkan. Tambahkan atribut yang sama pada teks lain yang tidak boleh berubah.
+
 ## Iklan
 
 Setelah AdSense disetujui, isi `ADSENSE_CLIENT` dan `AD_SLOT_*` di `.env`, lalu jalankan `docker compose up -d`. `ads.txt` dibuat otomatis.

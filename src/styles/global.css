@@ -60,6 +60,28 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
   }
+
+  /*
+   * Google Translate: sembunyikan banner atas, tooltip, dan highlight bawaan widget,
+   * supaya tata letak (dan posisi iklan) tidak bergeser saat halaman diterjemahkan.
+   */
+  body > .skiptranslate,
+  iframe.skiptranslate,
+  .goog-te-banner-frame,
+  #goog-gt-tt,
+  .goog-te-balloon-frame,
+  [class^='VIpgJd-'][class*='-OEVmcd'],
+  [id^='goog-gt-'] {
+    display: none !important;
+  }
+  body {
+    top: 0 !important;
+    position: static !important;
+  }
+  .goog-text-highlight {
+    background: none !important;
+    box-shadow: none !important;
+  }
 }
 
 @layer components {

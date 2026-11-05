@@ -18,7 +18,7 @@ export function rehypeInArticleAds({ firstAfter = 2, every = 5, max = 4 } = {}) 
         out.push({
           type: 'element',
           tagName: 'div',
-          properties: { className: ['ad-slot', 'not-prose'], dataAdPlacement: 'inArticle' },
+          properties: { className: ['ad-slot', 'not-prose', 'notranslate'], translate: 'no', dataAdPlacement: 'inArticle' },
           children: [],
         });
         inserted++;

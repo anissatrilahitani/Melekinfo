@@ -10,7 +10,7 @@ const authors = await getAuthors();
   <p>Kenali orang-orang di balik setiap tulisan di {SITE.name}.</p>
   {authors.map((a) => (
     <section>
-      <h2><a href={`/penulis/${a.slug}/`}>{a.name}</a></h2>
+      <h2 translate="no" class="notranslate"><a href={`/penulis/${a.slug}/`}>{a.name}</a></h2>
       {a.bio && <p>{a.bio}</p>}
     </section>
   ))}

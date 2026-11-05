@@ -34,7 +34,7 @@ const personLd = {
     <Breadcrumb items={[{ name: 'Redaksi', href: '/redaksi/' }, { name: author.name, href }]} />
     <header class="mt-4 max-w-2xl border-b border-line pb-6">
       {author.avatar && <img src={author.avatar} alt="" width="96" height="96" class="mb-4 size-20 rounded-full" />}
-      <h1 class="font-serif text-4xl font-semibold">{author.name}</h1>
+      <h1 translate="no" class="notranslate font-serif text-4xl font-semibold">{author.name}</h1>
       {author.bio && <p class="mt-3">{author.bio}</p>}
     </header>
     <h2 class="mt-8 mb-6 font-serif text-2xl font-semibold">Tulisan terbaru</h2>

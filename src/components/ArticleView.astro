@@ -41,13 +41,13 @@ const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() 
       <h1 class="font-serif text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-[2.6rem]">{article.title}</h1>
       <p class="mt-4 text-lg text-muted">{article.description}</p>
       <div class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 border-y border-line py-3 text-sm text-subtle">
-        <a href={authorUrl} class="font-medium text-ink hover:text-accent">{article.author.name}</a>
+        <a href={authorUrl} translate="no" class="notranslate font-medium text-ink hover:text-accent">{article.author.name}</a>
         <span aria-hidden="true">·</span>
         <time datetime={article.publishedAt.toISOString()}>{formatDate(article.publishedAt)}</time>
         {showUpdated && (
           <>
             <span aria-hidden="true">·</span>
-            <span>Diperbarui <time datetime={article.updatedAt.toISOString()}>{formatDate(article.updatedAt)}</time></span>
+            <span class="inline-flex gap-1"><span>Diperbarui</span><time datetime={article.updatedAt.toISOString()}>{formatDate(article.updatedAt)}</time></span>
           </>
         )}
         <span aria-hidden="true">·</span>
@@ -100,7 +100,7 @@ const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() 
       {article.author.avatar && <img src={article.author.avatar} alt="" width="56" height="56" loading="lazy" class="size-14 shrink-0 rounded-full" />}
       <div>
         <p class="text-xs tracking-wide text-subtle uppercase">Penulis</p>
-        <a href={authorUrl} class="mt-1 block font-serif text-lg font-semibold hover:text-accent">{article.author.name}</a>
+        <a href={authorUrl} translate="no" class="notranslate mt-1 block font-serif text-lg font-semibold hover:text-accent">{article.author.name}</a>
         {article.author.bio && <p class="mt-1 text-sm">{article.author.bio}</p>}
       </div>
     </section>

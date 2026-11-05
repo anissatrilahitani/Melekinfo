@@ -1,0 +1,107 @@
+---
+/**
+ * Terjemahan otomatis di browser memakai Google Translate.
+ *
+ * Sengaja client-side: halaman hasil terjemahan mesin TIDAK boleh diindeks Google
+ * (kebijakan spam "automatically generated content"). Untuk SEO multi-bahasa,
+ * buat terjemahan yang ditinjau manusia (mis. Polylang) di kemudian hari.
+ *
+ * Script Google baru dimuat saat pengunjung memilih bahasa (atau sudah pernah memilih),
+ * jadi tidak membebani pengunjung biasa.
+ */
+const LANGUAGES = [
+  { code: 'en', name: 'English' },
+  { code: 'ms', name: 'Bahasa Melayu' },
+  { code: 'jw', name: 'Basa Jawa' },
+  { code: 'su', name: 'Basa Sunda' },
+  { code: 'ar', name: 'العربية' },
+  { code: 'zh-CN', name: '中文 (简体)' },
+  { code: 'ja', name: '日本語' },
+  { code: 'ko', name: '한국어' },
+  { code: 'th', name: 'ไทย' },
+  { code: 'vi', name: 'Tiếng Việt' },
+  { code: 'hi', name: 'हिन्दी' },
+  { code: 'es', name: 'Español' },
+  { code: 'fr', name: 'Français' },
+  { code: 'de', name: 'Deutsch' },
+  { code: 'pt', name: 'Português' },
+  { code: 'ru', name: 'Русский' },
+];
+---
+
+<details class="lang-switcher relative" translate="no">
+  <summary
+    class="flex cursor-pointer list-none items-center gap-1 rounded-md p-2 text-muted hover:bg-surface hover:text-ink [&::-webkit-details-marker]:hidden"
+    aria-label="Terjemahkan halaman"
+    title="Terjemahkan halaman"
+  >
+    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+    <span data-lang-current class="hidden text-xs font-medium uppercase sm:inline">ID</span>
+  </summary>
+  <div class="absolute right-0 z-50 mt-2 w-60 rounded-lg border border-line bg-bg p-2 shadow-lg">
+    <p class="px-3 pt-1 pb-2 text-xs text-subtle">Terjemahan otomatis oleh Google</p>
+    <ul class="max-h-80 overflow-y-auto" role="listbox" aria-label="Pilih bahasa">
+      <li>
+        <button type="button" data-lang="id" class="lang-option">
+          Bahasa Indonesia <span class="text-xs text-subtle">(asli)</span>
+        </button>
+      </li>
+      {LANGUAGES.map((l) => (
+        <li><button type="button" data-lang={l.code} class="lang-option">{l.name}</button></li>
+      ))}
+    </ul>
+  </div>
+</details>
+<div id="gt-element" class="hidden" aria-hidden="true"></div>
+
+<style>
+  .lang-option {
+    display: flex;
+    width: 100%;
+    align-items: baseline;
+    gap: 0.375rem;
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    font-size: 0.875rem;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .lang-option:hover {
+    background: var(--surface);
+  }
+  .lang-option[aria-selected='true'] {
+    color: var(--accent);
+    font-weight: 500;
+  }
+</style>
+
+<script>
+  import { activeLanguage, setLanguage, initTranslate } from '@/scripts/translate';
+
+  const switcher = document.querySelector<HTMLDetailsElement>('.lang-switcher');
+  const current = switcher?.querySelector('[data-lang-current]');
+  const lang = activeLanguage();
+
+  const mark = (code: string) => {
+    switcher?.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.lang === code)));
+    if (current) current.textContent = code === 'id' ? 'ID' : code.split('-')[0];
+  };
+  mark(lang);
+
+  // Pernah memilih bahasa → muat terjemahan lagi di halaman ini.
+  if (lang !== 'id') initTranslate();
+
+  switcher?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-lang]');
+    if (!btn) return;
+    switcher.open = false;
+    mark(btn.dataset.lang!);
+    setLanguage(btn.dataset.lang!);
+  });
+
+  // Tutup menu saat klik di luar.
+  document.addEventListener('click', (e) => {
+    if (switcher?.open && !switcher.contains(e.target as Node)) switcher.open = false;
+  });
+</script>

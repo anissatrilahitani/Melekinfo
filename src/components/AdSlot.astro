@@ -11,4 +11,4 @@ const { placement, class: className } = Astro.props;
 const enabled = isAdEnabled(placement);
 ---
 
-{enabled && <div class:list={['ad-slot', className]} data-ad-placement={placement} aria-label="Iklan" role="complementary"></div>}
+{enabled && <div class:list={['ad-slot notranslate', className]} translate="no" data-ad-placement={placement} aria-label="Iklan" role="complementary"></div>}
