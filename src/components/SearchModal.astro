@@ -1,0 +1,253 @@
+---
+import { trendingTags } from '@/lib/content';
+
+// Popup pencarian di header. Tanpa JavaScript, ikon tetap berupa link ke /cari/;
+// dengan JavaScript, klik (atau tombol "/" / Ctrl+K) membuka popup dengan hasil langsung.
+// Topik trending tampil sebagai saran awal sebelum pembaca mengetik.
+const tags = await trendingTags(6).catch(() => []);
+---
+
+<a href="/cari/" data-search-open class="rounded-md p-2 text-muted hover:bg-surface hover:text-ink" aria-label="Cari artikel" title="Cari (tekan /)">
+  <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+</a>
+
+<dialog id="search-modal" class="search-modal" aria-label="Cari artikel">
+  <div class="search-panel mx-auto w-full max-w-2xl overflow-hidden rounded-xl border border-line bg-bg shadow-2xl">
+    <form role="search" action="/cari/" method="get" class="flex items-center gap-3 border-b border-line px-4">
+      <svg class="size-5 shrink-0 text-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <label for="search-input" class="sr-only">Kata kunci</label>
+      <input
+        id="search-input"
+        name="q"
+        type="search"
+        autocomplete="off"
+        placeholder="Cari berita, topik, atau tag…"
+        role="combobox"
+        aria-expanded="false"
+        aria-controls="search-results"
+        aria-autocomplete="list"
+        class="min-w-0 flex-1 bg-transparent py-4 text-base text-ink placeholder:text-subtle focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+      />
+      <span data-search-spinner class="hidden size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-accent" aria-hidden="true"></span>
+      <button type="button" data-search-close class="shrink-0 rounded border border-line px-1.5 py-0.5 text-xs text-subtle hover:text-ink" aria-label="Tutup pencarian">Esc</button>
+    </form>
+
+    <div class="max-h-[min(70vh,32rem)] overflow-y-auto">
+      <div data-search-initial class="p-4">
+        {tags.length > 0 && (
+          <>
+            <p class="mb-2 text-xs font-semibold tracking-wide text-subtle uppercase">Topik trending</p>
+            <ul class="flex flex-wrap gap-2">
+              {tags.map((t) => (
+                <li><a href={`/tag/${t.slug}/`} class="inline-block rounded-full bg-surface px-3 py-1 text-sm text-muted hover:bg-accent-soft hover:text-accent-ink">#{t.name}</a></li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p class="mt-4 text-xs text-subtle">Ketik minimal 2 huruf. Gunakan ↑ ↓ untuk memilih dan Enter untuk membuka.</p>
+      </div>
+
+      <ul id="search-results" role="listbox" aria-label="Hasil pencarian" class="hidden divide-y divide-line"></ul>
+      <p data-search-empty class="hidden px-4 py-8 text-center text-sm text-muted" role="status"></p>
+      <a data-search-all href="/cari/" class="hidden border-t border-line px-4 py-3 text-center text-sm font-medium text-accent hover:bg-surface"></a>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .search-modal {
+    width: 100%;
+    max-width: 100vw;
+    max-height: 100vh;
+    margin: 0;
+    padding: 4.5rem 1rem 1rem;
+    border: 0;
+    background: transparent;
+  }
+  .search-modal::backdrop {
+    background: rgb(0 0 0 / 0.5);
+    backdrop-filter: blur(2px);
+  }
+  .search-modal[open] .search-panel {
+    animation: search-in 140ms ease-out;
+  }
+  @keyframes search-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .search-modal[open] .search-panel {
+      animation: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .search-modal {
+      padding: 0;
+    }
+    .search-panel {
+      min-height: 100vh;
+      border-radius: 0;
+      border: 0;
+    }
+  }
+</style>
+
+<script>
+  type Result = { title: string; href: string; category: string; date: string; image: string };
+
+  const modal = document.getElementById('search-modal') as HTMLDialogElement;
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  const list = document.getElementById('search-results')!;
+  const initial = modal.querySelector<HTMLElement>('[data-search-initial]')!;
+  const empty = modal.querySelector<HTMLElement>('[data-search-empty]')!;
+  const all = modal.querySelector<HTMLAnchorElement>('[data-search-all]')!;
+  const spinner = modal.querySelector<HTMLElement>('[data-search-spinner]')!;
+  let timer: ReturnType<typeof setTimeout>;
+  let controller: AbortController | null = null;
+  let active = -1;
+
+  const open = () => {
+    if (modal.open) return;
+    modal.showModal();
+    input.focus();
+    input.select();
+  };
+  // Bersihkan saat ditutup agar popup berikutnya mulai dari awal. Dipanggil langsung (bukan hanya
+  // lewat event "close") karena browser bisa menunda event itu di tab latar belakang.
+  const reset = () => {
+    clearTimeout(timer);
+    controller?.abort();
+    input.value = '';
+    show('initial');
+  };
+  const close = () => {
+    reset();
+    modal.close();
+  };
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-search-open]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      open();
+    }),
+  );
+  modal.querySelector('[data-search-close]')?.addEventListener('click', close);
+  // Klik di luar panel menutup popup.
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) close();
+  });
+
+  // Pintasan keyboard: "/" atau Ctrl/⌘+K membuka pencarian (kecuali sedang mengetik di kolom lain).
+  document.addEventListener('keydown', (e) => {
+    const typing = (e.target as HTMLElement)?.closest('input, textarea, select, [contenteditable="true"]');
+    if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+      e.preventDefault();
+      open();
+    }
+  });
+
+  function show(state: 'initial' | 'results' | 'empty') {
+    initial.classList.toggle('hidden', state !== 'initial');
+    list.classList.toggle('hidden', state !== 'results');
+    empty.classList.toggle('hidden', state !== 'empty');
+    all.classList.toggle('hidden', state === 'initial');
+    input.setAttribute('aria-expanded', String(state === 'results'));
+  }
+
+  function setActive(i: number) {
+    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    active = options.length ? (i + options.length) % options.length : -1;
+    options.forEach((o, n) => {
+      o.setAttribute('aria-selected', String(n === active));
+      o.classList.toggle('bg-surface', n === active);
+    });
+    if (active >= 0) {
+      input.setAttribute('aria-activedescendant', options[active].id);
+      options[active].scrollIntoView({ block: 'nearest' });
+    } else input.removeAttribute('aria-activedescendant');
+  }
+
+  function render(q: string, items: Result[]) {
+    list.replaceChildren();
+    all.href = `/cari/?q=${encodeURIComponent(q)}`;
+    all.textContent = `Lihat semua hasil untuk "${q}"`;
+    if (!items.length) {
+      empty.textContent = `Tidak ada artikel yang cocok dengan "${q}".`;
+      show('empty');
+      return;
+    }
+    items.forEach((item, i) => {
+      const li = document.createElement('li');
+      li.id = `search-opt-${i}`;
+      li.setAttribute('role', 'option');
+      const a = document.createElement('a');
+      a.href = item.href;
+      a.className = 'flex items-center gap-3 px-4 py-3 hover:bg-surface';
+      const thumb = document.createElement(item.image ? 'img' : 'div');
+      thumb.className = 'size-14 shrink-0 rounded-md bg-surface object-cover';
+      if (item.image) Object.assign(thumb, { src: item.image, alt: '', loading: 'lazy' });
+      const box = document.createElement('div');
+      box.className = 'min-w-0';
+      const meta = document.createElement('p');
+      meta.className = 'text-xs text-subtle';
+      meta.textContent = `${item.category} · ${item.date}`;
+      const title = document.createElement('p');
+      title.className = 'mt-0.5 line-clamp-2 font-serif font-semibold leading-snug text-ink';
+      title.textContent = item.title;
+      box.append(meta, title);
+      a.append(thumb, box);
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+    show('results');
+    setActive(-1);
+  }
+
+  async function search(q: string) {
+    controller?.abort();
+    controller = new AbortController();
+    spinner.classList.remove('hidden');
+    try {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+      render(q, await res.json());
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') {
+        empty.textContent = 'Pencarian sedang bermasalah. Coba lagi sebentar.';
+        show('empty');
+      }
+    } finally {
+      spinner.classList.add('hidden');
+    }
+  }
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) {
+      controller?.abort();
+      spinner.classList.add('hidden');
+      return show('initial');
+    }
+    timer = setTimeout(() => search(q), 250);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+    } else if (e.key === 'Enter') {
+      // Enter membuka artikel yang dipilih (atau hasil pertama); tidak pindah ke halaman pencarian.
+      const options = list.querySelectorAll<HTMLAnchorElement>('[role="option"] a');
+      if (!list.classList.contains('hidden') && options.length) {
+        e.preventDefault();
+        location.assign(options[Math.max(0, active)].href);
+      } else if (input.value.trim().length < 2) e.preventDefault();
+    }
+  });
+
+  // Tombol Esc menutup dialog secara bawaan; reset juga di jalur itu.
+  modal.addEventListener('cancel', reset);
+  modal.addEventListener('close', reset);
+</script>
