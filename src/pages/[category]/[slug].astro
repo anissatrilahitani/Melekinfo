@@ -12,7 +12,14 @@ const canonicalPath = articlePath(article);
 // Kategori artikel diganti → arahkan URL lama secara permanen agar ranking tidak hilang.
 if (article.categorySlug !== Astro.params.category) return Astro.redirect(canonicalPath, 301);
 
-const [{ html, toc }, related] = await Promise.all([renderContent(article.id, article.updatedAt, article.html), relatedArticles(article)]);
+// 2 artikel terkait untuk "Baca juga" di dalam isi, sisanya untuk grid di akhir artikel.
+const relatedAll = await relatedArticles(article, 5);
+const inline = relatedAll.slice(0, 2);
+const related = relatedAll.length >= 5 ? relatedAll.slice(2) : relatedAll.slice(0, 3);
+const { html, toc } = await renderContent(article.id, article.updatedAt, article.html, {
+  sponsored: article.sponsored,
+  readAlso: inline.map((a) => ({ title: a.title, href: articlePath(a) })),
+});
 const url = new URL(canonicalPath, Astro.site).href;
 
 const articleLd = {

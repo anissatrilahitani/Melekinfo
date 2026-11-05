@@ -14,7 +14,7 @@ if (!verifyPreviewToken(id, exp, sig)) {
 }
 
 const article = await getPreview(id);
-const { html, toc } = await renderContentUncached(article.html);
+const { html, toc } = await renderContentUncached(article.html, { sponsored: article.sponsored });
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 

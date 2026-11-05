@@ -58,6 +58,23 @@ Hindari page builder dan tema berat: tema WordPress tidak dipakai sama sekali.
 - **Kategori pertama** (urut abjad, selain "Uncategorized") menentukan URL artikel
 - **Menu kategori** diatur di **Pos → Kategori**: tambah, ubah, atau hapus kategori, isi **Urutan menu** (angka kecil tampil lebih dulu), dan centang **Tampilkan di menu**. Kategori yang disembunyikan tetap bisa dibuka lewat URL-nya. Kategori baru yang belum punya artikel tetap tampil di menu, tapi halamannya diberi `noindex` sampai ada isinya.
 - **Sematkan (sticky)** → jadi headline beranda dan "Pilihan redaksi"
+- Kotak **Penanda artikel MelekInfo** di sidebar editor:
+  - **Advertorial**: wajib dicentang untuk artikel berbayar atau backlink (misalnya dari Seedbacklink). Artikel diberi label "Advertorial", link keluarnya otomatis `rel="sponsored"`, dan tidak masuk Google News maupun Terpopuler.
+  - **Breaking news**: badge merah "Breaking" tampil selama 24 jam sejak terbit.
+- Bar **Trending** di bawah header berisi tag dengan artikel terbanyak, jadi pakai tag yang konsisten.
+- **Terpopuler** di sidebar dihitung dari views 7 hari terakhir (bot diabaikan) dan muncul otomatis setelah datanya cukup.
+- **"Baca juga"** disisipkan otomatis di tengah artikel (setelah paragraf ke-4 dan ke-10) dari artikel terkait.
+
+## Fitur ala portal berita
+
+| Halaman | Fungsi |
+|---|---|
+| `/indeks/` | Semua berita urut waktu, filter tanggal dan kategori |
+| `/cari/?q=` | Pencarian (tidak diindeks Google) |
+| `/pedoman-media-siber/` | Komitmen terhadap Pedoman Pemberitaan Media Siber Dewan Pers |
+| `/news-sitemap.xml` | Google News sitemap (artikel 48 jam terakhir, tanpa advertorial) |
+
+Untuk masuk Google News, daftarkan situs di [Google Publisher Center](https://publishercenter.google.com/) setelah ada cukup artikel. Isi juga `FOLLOW` di `src/site.config.ts` (link WhatsApp Channel dan Google News) supaya ajakan "Ikuti kami" muncul di akhir artikel.
 - Peran bawaan WordPress berlaku: Kontributor (draf), Penulis (terbitkan miliknya), Editor (semua), Administrator
 
 ## Development lokal

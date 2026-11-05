@@ -2,6 +2,7 @@
 import '@/styles/global.css';
 import SEO from '@/components/SEO.astro';
 import Header from '@/components/Header.astro';
+import TrendingBar from '@/components/TrendingBar.astro';
 import Footer from '@/components/Footer.astro';
 import AdSlot from '@/components/AdSlot.astro';
 import { SITE, SOCIAL, getAds, isAdEnabled } from '@/site.config';
@@ -48,6 +49,7 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
       Langsung ke konten
     </a>
     <Header />
+    <TrendingBar />
     {showTopAd && isAdEnabled('leaderboard') && (
       <div class="container-page pt-4">
         <AdSlot placement="leaderboard" />

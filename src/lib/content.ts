@@ -17,6 +17,10 @@ export type ArticleSummary = {
   categoryId: number;
   categorySlug: string;
   categoryName: string;
+  /** Konten berbayar: wajib diberi label "Advertorial" (Pedoman Media Siber). */
+  sponsored: boolean;
+  /** Badge "Breaking" hanya selama 24 jam sejak terbit. */
+  breaking: boolean;
 };
 
 export type Author = { id: number; slug: string; name: string; bio: string; url: string; avatar: string };
@@ -54,10 +58,13 @@ const toAuthor = (u: WpUser | undefined): Author => ({
   avatar: u?.avatar_urls?.['96'] ?? '',
 });
 
+const BREAKING_HOURS = 24;
+
 function toSummary(p: WpPost): ArticleSummary {
   const terms = p._embedded?.['wp:term']?.flat() ?? [];
   const cats = terms.filter((t) => t.taxonomy === 'category');
   const cat = cats.find((c) => !HIDDEN_CATEGORIES.has(c.slug)) ?? cats[0];
+  const publishedAt = p.date_gmt ? new Date(`${p.date_gmt}Z`) : new Date();
   return {
     id: p.id,
     slug: p.slug,
@@ -66,12 +73,14 @@ function toSummary(p: WpPost): ArticleSummary {
     cover: toCover(p._embedded?.['wp:featuredmedia']?.[0]),
     featured: p.sticky,
     // Draf belum punya date_gmt yang valid; pakai waktu sekarang agar tetap bisa dipratinjau.
-    publishedAt: p.date_gmt ? new Date(`${p.date_gmt}Z`) : new Date(),
+    publishedAt,
     updatedAt: new Date(`${p.modified_gmt}Z`),
     readingMinutes: readingMinutes(p.content?.rendered),
     categoryId: cat?.id ?? 0,
     categorySlug: cat?.slug ?? 'berita',
     categoryName: cat ? decodeEntities(cat.name) : 'Berita',
+    sponsored: Boolean(p.meta?.melekinfo_sponsored),
+    breaking: Boolean(p.meta?.melekinfo_breaking) && Date.now() - publishedAt.valueOf() < BREAKING_HOURS * 3_600_000,
   };
 }
 
@@ -94,6 +103,11 @@ type ListOptions = {
   excludeId?: number;
   limit?: number;
   page?: number;
+  search?: string;
+  /** Rentang waktu terbit (ISO 8601), dipakai halaman Indeks dan Google News sitemap. */
+  after?: string;
+  before?: string;
+  includeIds?: number[];
 };
 
 /** Daftar artikel terbit, terbaru dulu, beserta total untuk paginasi. */
@@ -107,12 +121,18 @@ export async function listArticles(o: ListOptions = {}) {
     author: o.authorId,
     sticky: o.featured,
     exclude: o.excludeId,
+    search: o.search,
+    after: o.after,
+    before: o.before,
+    include: o.includeIds?.join(','),
   }).catch((e) => {
     // WordPress membalas 400 untuk halaman di luar jangkauan; anggap kosong.
     if (e instanceof WpError && e.status === 400) return { data: [] as WpPost[], total: 0, totalPages: 0 };
     throw e;
   });
-  return { items: data.map(toSummary), total, totalPages };
+  // WordPress mengabaikan `exclude` bila `sticky=true` (post__in menimpa post__not_in), jadi saring ulang di sini.
+  const items = data.filter((p) => p.id !== o.excludeId).map(toSummary);
+  return { items, total, totalPages };
 }
 
 /** Pilihan redaksi: post "sticky" (Sematkan di WordPress) dulu, lalu dilengkapi artikel terbaru. */
@@ -123,6 +143,27 @@ export async function editorPicks(limit = 5, excludeId?: number) {
   const ids = new Set(pinned.map((a) => a.id));
   return [...pinned, ...rest.filter((a) => !ids.has(a.id))].slice(0, limit);
 }
+
+/**
+ * Terpopuler: artikel dengan views terbanyak dalam N hari terakhir (dihitung mu-plugin).
+ * Advertorial tidak diikutkan. Kosong bila belum ada data views.
+ */
+export const popularArticles = (limit = 5, days = 7) =>
+  cached(`popular:${limit}:${days}`, 600, async () => {
+    const { data: ids } = await wpGet<number[]>('/melekinfo/v1/popular', { limit, days }, 600).catch(() => ({ data: [] as number[] }));
+    if (!ids.length) return [];
+    const { items } = await listArticles({ includeIds: ids, limit: ids.length });
+    return ids.map((id) => items.find((a) => a.id === id)).filter((a): a is ArticleSummary => Boolean(a));
+  });
+
+/** Tag dengan artikel terbanyak, untuk bar "Trending" di bawah header. */
+export const trendingTags = (limit = 8) =>
+  cached(`trending:${limit}`, 600, async () => {
+    const { data } = await wpGet<WpTerm[]>('/wp/v2/tags', { per_page: limit, orderby: 'count', order: 'desc', hide_empty: true }).catch(
+      () => ({ data: [] as WpTerm[] }),
+    );
+    return data.map((t): Tag => ({ id: t.id, slug: t.slug, name: decodeEntities(t.name) }));
+  });
 
 /** Semua kategori, diurutkan sesuai "Urutan menu" yang diatur di WordPress → Pos → Kategori. */
 export const getCategories = () =>
@@ -190,7 +231,7 @@ export async function getPreview(id: number) {
 
 /** Artikel terkait: tag yang sama dulu, lalu kategori yang sama. */
 export async function relatedArticles(a: Article, limit = 3) {
-  return cached(`related:${a.id}`, 300, async () => {
+  return cached(`related:${a.id}:${limit}`, 300, async () => {
     const byTag = a.tags.length
       ? (await wpGet<WpPost[]>('/wp/v2/posts', { _embed: EMBED, per_page: limit, tags: a.tags.map((t) => t.id).join(','), exclude: a.id })).data
       : [];

@@ -1,12 +1,14 @@
 ---
+import ArticleBadges from './ArticleBadges.astro';
 import ArticleCard from './ArticleCard.astro';
+import FollowCta from './FollowCta.astro';
 import Breadcrumb from './Breadcrumb.astro';
 import ShareButtons from './ShareButtons.astro';
 import Sidebar from './Sidebar.astro';
 import TableOfContents from './TableOfContents.astro';
 import { articlePath, type Article, type ArticleSummary } from '@/lib/content';
 import type { TocItem } from '@/lib/html';
-import { formatDate } from '@/lib/text';
+import { formatDate, formatDateTime } from '@/lib/text';
 
 interface Props {
   article: Article;
@@ -38,12 +40,13 @@ const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() 
     <Breadcrumb items={[{ name: article.categoryName, href: `/${article.categorySlug}/` }, { name: article.title, href: path }]} />
 
     <header class="mt-4">
+      {(article.breaking || article.sponsored) && <div class="mb-3"><ArticleBadges article={article} showCategory={false} /></div>}
       <h1 class="font-serif text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-[2.6rem]">{article.title}</h1>
       <p class="mt-4 text-lg text-muted">{article.description}</p>
       <div class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 border-y border-line py-3 text-sm text-subtle">
         <a href={authorUrl} translate="no" class="notranslate font-medium text-ink hover:text-accent">{article.author.name}</a>
         <span aria-hidden="true">·</span>
-        <time datetime={article.publishedAt.toISOString()}>{formatDate(article.publishedAt)}</time>
+        <time datetime={article.publishedAt.toISOString()}>{formatDateTime(article.publishedAt)}</time>
         {showUpdated && (
           <>
             <span aria-hidden="true">·</span>
@@ -96,6 +99,8 @@ const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() 
       </div>
     )}
 
+    {!preview && <FollowCta />}
+
     <section class="mt-8 flex gap-4 rounded-lg bg-surface p-5" aria-label="Tentang penulis">
       {article.author.avatar && <img src={article.author.avatar} alt="" width="56" height="56" loading="lazy" class="size-14 shrink-0 rounded-full" />}
       <div>
@@ -118,7 +123,23 @@ const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() 
   <Sidebar excludeId={article.id} />
 </div>
 
+{!preview && <div hidden data-view-id={article.id}></div>}
+
 <script>
+  // Hitung satu view per artikel per sesi browser, untuk daftar "Terpopuler".
+  const viewEl = document.querySelector<HTMLElement>('[data-view-id]');
+  if (viewEl && !navigator.webdriver) {
+    const id = viewEl.dataset.viewId!;
+    const key = `viewed:${id}`;
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(key) === '1';
+      sessionStorage.setItem(key, '1');
+    } catch {}
+    if (!seen) navigator.sendBeacon?.('/api/view', id);
+  }
+
+
   const bar = document.getElementById('reading-progress');
   if (bar) {
     const update = () => {

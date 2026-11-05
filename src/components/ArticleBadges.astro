@@ -1,0 +1,25 @@
+---
+import type { ArticleSummary } from '@/lib/content';
+
+interface Props {
+  article: Pick<ArticleSummary, 'sponsored' | 'breaking' | 'categoryName'>;
+  showCategory?: boolean;
+}
+
+const { article, showCategory = true } = Astro.props;
+---
+
+<span class="inline-flex flex-wrap items-center gap-1.5">
+  {article.breaking && (
+    <span class="inline-flex items-center gap-1 rounded bg-red-600 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white uppercase">
+      <span class="size-1.5 animate-pulse rounded-full bg-white" aria-hidden="true"></span>
+      Breaking
+    </span>
+  )}
+  {article.sponsored && (
+    <span class="rounded border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold tracking-wide text-muted uppercase" title="Konten ini berbayar">
+      Advertorial
+    </span>
+  )}
+  {showCategory && <span class="kicker">{article.categoryName}</span>}
+</span>

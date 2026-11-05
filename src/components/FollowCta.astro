@@ -1,0 +1,41 @@
+---
+import { FOLLOW, SITE } from '@/site.config';
+
+const links = [
+  FOLLOW.whatsappChannel && {
+    href: FOLLOW.whatsappChannel,
+    label: 'WhatsApp Channel',
+    color: '#25D366',
+    path: 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1-1.7-.8c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.1-2.9c-.2-.4.2-.4.6-1.2.1-.2 0-.3 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s1 2.6 1.1 2.8c.1.2 1.9 2.9 4.6 4 1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2l-.5-.3z',
+  },
+  FOLLOW.googleNews && {
+    href: FOLLOW.googleNews,
+    label: 'Google News',
+    color: '#1A73E8',
+    path: 'M4 4h11v3H4zm0 5h16v2H4zm0 4h16v2H4zm0 4h11v3H4zM17 4h3v3h-3z',
+  },
+].filter(Boolean) as { href: string; label: string; color: string; path: string }[];
+---
+
+{links.length > 0 && (
+  <section class="mt-8 flex flex-col gap-3 rounded-lg border border-line p-5 sm:flex-row sm:items-center sm:justify-between" aria-label={`Ikuti ${SITE.name}`}>
+    <div>
+      <p class="font-serif text-lg font-semibold">Jangan ketinggalan berita terbaru</p>
+      <p class="text-sm text-muted">Ikuti {SITE.name} dan dapatkan update langsung di ponselmu.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {links.map((l) => (
+        <a
+          href={l.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          style={`background-color:${l.color}`}
+        >
+          <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={l.path} /></svg>
+          {l.label}
+        </a>
+      ))}
+    </div>
+  </section>
+)}

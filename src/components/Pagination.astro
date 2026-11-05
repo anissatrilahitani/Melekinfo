@@ -5,7 +5,14 @@ interface Props {
 }
 
 const { page, totalPages } = Astro.props;
-const href = (p: number) => (p <= 1 ? Astro.url.pathname : `${Astro.url.pathname}?page=${p}`);
+// Pertahankan filter lain (tanggal, kategori, kata kunci) saat berpindah halaman.
+const href = (p: number) => {
+  const params = new URLSearchParams(Astro.url.searchParams);
+  if (p <= 1) params.delete('page');
+  else params.set('page', String(p));
+  const qs = params.toString();
+  return qs ? `${Astro.url.pathname}?${qs}` : Astro.url.pathname;
+};
 ---
 
 {totalPages > 1 && (

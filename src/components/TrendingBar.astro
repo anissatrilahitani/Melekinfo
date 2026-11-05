@@ -1,0 +1,25 @@
+---
+import { trendingTags } from '@/lib/content';
+
+const tags = await trendingTags(10).catch(() => []);
+---
+
+{tags.length > 0 && (
+  <div class="border-b border-line">
+    <nav aria-label="Topik trending" class="container-page flex items-center gap-3 overflow-x-auto py-2.5 text-sm whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <span class="inline-flex shrink-0 items-center gap-1.5 font-semibold text-accent">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8M15 7h6v6" /></svg>
+        Trending
+      </span>
+      <ul class="flex items-center gap-2">
+        {tags.map((t) => (
+          <li>
+            <a href={`/tag/${t.slug}/`} class="rounded-full bg-surface px-3 py-1 text-muted transition-colors hover:bg-accent-soft hover:text-accent-ink">
+              #{t.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+)}

@@ -27,3 +27,7 @@ export function truncate(s: string, max = 160) {
 
 const dateFmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
 export const formatDate = (d: Date) => dateFmt.format(d);
+
+const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' });
+/** "5 November 2026, 20:00 WIB", seperti format portal berita. */
+export const formatDateTime = (d: Date) => `${dateFmt.format(d)}, ${timeFmt.format(d).replace('.', ':')} WIB`;

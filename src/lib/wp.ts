@@ -34,6 +34,8 @@ export type WpPost = {
   categories: number[];
   tags: number[];
   yoast_head_json?: { description?: string; og_image?: { url: string }[] };
+  // Diisi mu-plugin melekinfo-headless.
+  meta?: { melekinfo_sponsored?: boolean; melekinfo_breaking?: boolean };
   _embedded?: {
     author?: WpUser[];
     'wp:featuredmedia'?: WpMedia[];
@@ -71,6 +73,16 @@ async function request<T>(path: string, query: Query = {}, auth = false) {
 /** GET publik yang di-cache. Cache dibersihkan oleh webhook /api/revalidate saat konten berubah. */
 export const wpGet = <T>(path: string, query: Query = {}, ttlSeconds = 300) =>
   cached(`wp:${path}?${new URLSearchParams(query as Record<string, string>)}`, ttlSeconds, () => request<T>(path, query));
+
+/** POST server-ke-server ke endpoint mu-plugin, diamankan dengan secret bersama. */
+export async function wpPostSecret(path: string) {
+  const res = await fetch(`${apiBase()}${path}`, {
+    method: 'POST',
+    headers: { 'X-Melekinfo-Secret': env('REVALIDATE_SECRET') },
+    signal: AbortSignal.timeout(5_000),
+  });
+  return res.ok;
+}
 
 /** GET terautentikasi tanpa cache (pratinjau draf). */
 export const wpGetAuth = <T>(path: string, query: Query = {}) => request<T>(path, query, true);

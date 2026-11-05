@@ -33,7 +33,9 @@ function walk(node: any, fn: (n: any, parent: any, i: number) => void) {
 /** Gambar lazy (kecuali yang pertama), link keluar di tab baru, iframe hanya dari layanan embed tepercaya. */
 function rehypeEnhance() {
   const siteHost = new URL(env('SITE_URL') || 'https://melekinfo.com').hostname;
-  return (tree: any) => {
+  return (tree: any, file: any) => {
+    // Link keluar di artikel Advertorial wajib rel="sponsored" (pedoman Google untuk link berbayar).
+    const sponsored = Boolean(file.data.sponsored);
     let firstImage = true;
     walk(tree, (n, parent, i) => {
       if (n.type !== 'element') return;
@@ -45,7 +47,7 @@ function rehypeEnhance() {
       if (n.tagName === 'a' && /^https?:\/\//.test(n.properties.href ?? '')) {
         if (new URL(n.properties.href).hostname !== siteHost) {
           n.properties.target = '_blank';
-          n.properties.rel = ['noopener', 'noreferrer'];
+          n.properties.rel = sponsored ? ['sponsored', 'noopener', 'noreferrer'] : ['noopener', 'noreferrer'];
         }
       }
       if (n.tagName === 'iframe') {
@@ -92,20 +94,68 @@ function rehypeToc() {
   };
 }
 
-// Sanitasi sebelum slot iklan disisipkan, supaya slot kita tidak ikut dibersihkan.
+export type ReadAlso = { title: string; href: string };
+
+/**
+ * "Baca juga:" di tengah artikel (seperti portal besar): setelah paragraf ke-4 dan ke-10.
+ * Menambah halaman per kunjungan, sehingga impresi iklan ikut naik. Berupa <aside>,
+ * bukan <p>, supaya tidak menggeser hitungan paragraf untuk slot iklan.
+ */
+function rehypeReadAlso() {
+  return (tree: any, file: any) => {
+    const items: ReadAlso[] = file.data.readAlso ?? [];
+    if (!items.length) return;
+    const positions = [4, 10];
+    const out: any[] = [];
+    let paragraphs = 0;
+    let used = 0;
+    for (const node of tree.children) {
+      out.push(node);
+      if (node.type !== 'element' || node.tagName !== 'p') continue;
+      paragraphs++;
+      if (paragraphs === positions[used] && items[used]) {
+        out.push({
+          type: 'element',
+          tagName: 'aside',
+          properties: { className: ['read-also', 'not-prose'] },
+          children: [
+            { type: 'element', tagName: 'span', properties: { className: ['read-also-label'] }, children: [{ type: 'text', value: 'Baca juga:' }] },
+            { type: 'text', value: ' ' },
+            { type: 'element', tagName: 'a', properties: { href: items[used].href }, children: [{ type: 'text', value: items[used].title }] },
+          ],
+        });
+        used++;
+      }
+    }
+    tree.children = out;
+  };
+}
+
+// Sanitasi sebelum slot iklan dan "Baca juga" disisipkan, supaya keduanya tidak ikut dibersihkan.
 const base = () =>
-  unified().use(rehypeParse, { fragment: true }).use(rehypeSanitize, schema).use(rehypeEnhance).use(rehypeToc);
+  unified()
+    .use(rehypeParse, { fragment: true })
+    .use(rehypeSanitize, schema)
+    .use(rehypeEnhance)
+    .use(rehypeToc)
+    .use(rehypeReadAlso);
 const withAds = base().use(rehypeInArticleAds, { firstAfter: 2, every: 5 }).use(rehypeStringify);
 const withoutAds = base().use(rehypeStringify);
 
+type RenderOptions = { sponsored?: boolean; readAlso?: ReadAlso[] };
+
 // Slot in-article hanya disisipkan bila iklannya sudah diatur di .env.
-const render = async (html: string) => {
-  const file = await (isAdEnabled('inArticle') ? withAds : withoutAds).process(html);
+const render = async (html: string, opts: RenderOptions = {}) => {
+  const file = await (isAdEnabled('inArticle') ? withAds : withoutAds).process({ value: html, data: { ...opts } });
   return { html: String(file), toc: (file.data.toc ?? []) as TocItem[] };
 };
 
-export const renderContent = (id: number, updatedAt: Date, html: string) =>
-  cached(`html:${id}:${updatedAt.valueOf()}:${isAdEnabled('inArticle')}`, 3600, () => render(html));
+export const renderContent = (id: number, updatedAt: Date, html: string, opts: RenderOptions = {}) =>
+  cached(
+    `html:${id}:${updatedAt.valueOf()}:${isAdEnabled('inArticle')}:${opts.sponsored}:${opts.readAlso?.map((r) => r.href).join(',')}`,
+    3600,
+    () => render(html, opts),
+  );
 
 /** Untuk pratinjau: tanpa cache, karena isi draf berubah terus. */
 export const renderContentUncached = render;

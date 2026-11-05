@@ -25,6 +25,17 @@ export const SOCIAL = {
 } satisfies Record<string, string>;
 
 /**
+ * Ajakan "Ikuti kami" di akhir artikel: pembaca kembali tanpa lewat pencarian.
+ * - whatsappChannel: link channel, mis. https://whatsapp.com/channel/XXXX
+ * - googleNews: link publikasi di Google News (setelah terdaftar di Publisher Center)
+ * Yang kosong tidak ditampilkan.
+ */
+export const FOLLOW = {
+  whatsappChannel: '',
+  googleNews: '',
+};
+
+/**
  * Iklan, dibaca saat runtime dari env server (lihat .env.example). Isi ADSENSE_CLIENT
  * (contoh: ca-pub-1234567890123456) dan slot ID dari dashboard AdSense. Slot yang
  * belum diisi tidak di-render sama sekali (tidak ada kotak kosong).

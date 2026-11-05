@@ -1,4 +1,5 @@
 ---
+import ArticleBadges from './ArticleBadges.astro';
 import { articlePath, type ArticleSummary } from '@/lib/content';
 import { formatDate } from '@/lib/text';
 
@@ -44,7 +45,10 @@ const layout = {
   </div>
 
   <div class:list={[variant !== 'compact' && 'mt-3', 'min-w-0']}>
-    {variant !== 'compact' && <span class="kicker">{categoryName}</span>}
+    {variant !== 'compact' && <ArticleBadges article={article} />}
+    {variant === 'compact' && (article.breaking || article.sponsored) && (
+      <div class="mb-1"><ArticleBadges article={article} showCategory={false} /></div>
+    )}
     <H
       class:list={[
         'font-serif font-semibold tracking-tight text-ink group-hover:text-accent',

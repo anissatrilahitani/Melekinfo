@@ -129,6 +129,16 @@
   .prose-article :where(.wp-block-table table) {
     @apply w-full;
   }
+  /* "Baca juga:" di tengah artikel */
+  .prose-article .read-also {
+    @apply my-7 border-l-4 border-accent bg-surface py-3 pr-4 pl-4 font-sans text-[15px] leading-snug;
+  }
+  .prose-article .read-also-label {
+    @apply font-semibold text-accent;
+  }
+  .prose-article .read-also a {
+    @apply font-medium text-ink no-underline hover:text-accent hover:underline;
+  }
   .prose-article :where(h2, h3) {
     @apply font-serif font-semibold tracking-tight;
   }

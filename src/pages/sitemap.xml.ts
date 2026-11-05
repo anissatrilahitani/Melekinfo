@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCategories, sitemapEntries } from '@/lib/content';
 
-const STATIC_PATHS = ['/', '/tentang/', '/redaksi/', '/kontak/', '/kebijakan-privasi/', '/disclaimer/', '/syarat-ketentuan/'];
+const STATIC_PATHS = ['/', '/tentang/', '/redaksi/', '/kontak/', '/kebijakan-privasi/', '/disclaimer/', '/syarat-ketentuan/', '/pedoman-media-siber/', '/indeks/'];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export const GET: APIRoute = async ({ site }) => {

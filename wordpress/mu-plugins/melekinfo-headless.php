@@ -130,6 +130,117 @@ add_filter('manage_category_custom_column', function ($out, $column, $term_id) {
 }, 10, 3);
 
 // ---------------------------------------------------------------------------
+// 2b. Penanda artikel: Advertorial (konten berbayar) dan Breaking news
+// ---------------------------------------------------------------------------
+add_action('init', function () {
+	foreach (['melekinfo_sponsored', 'melekinfo_breaking'] as $key) {
+		register_post_meta('post', $key, [
+			'type' => 'boolean',
+			'single' => true,
+			'default' => false,
+			'show_in_rest' => true,
+			'auth_callback' => fn() => current_user_can('edit_posts'),
+		]);
+	}
+});
+
+add_action('add_meta_boxes_post', function () {
+	add_meta_box('melekinfo_flags', 'Penanda artikel MelekInfo', function ($post) {
+		wp_nonce_field('melekinfo_flags', 'melekinfo_flags_nonce');
+		printf(
+			'<p><label><input type="checkbox" name="melekinfo_sponsored" value="1" %s> <strong>Advertorial</strong> (konten berbayar / backlink)</label></p>'
+			. '<p class="description" style="margin-top:-6px">Tampil label "Advertorial", link keluar diberi rel="sponsored", dan tidak masuk Google News. Wajib menurut Pedoman Media Siber.</p>'
+			. '<p><label><input type="checkbox" name="melekinfo_breaking" value="1" %s> <strong>Breaking news</strong></label></p>'
+			. '<p class="description" style="margin-top:-6px">Badge "Breaking" tampil selama 24 jam sejak terbit.</p>',
+			checked((bool) get_post_meta($post->ID, 'melekinfo_sponsored', true), true, false),
+			checked((bool) get_post_meta($post->ID, 'melekinfo_breaking', true), true, false)
+		);
+	}, 'post', 'side', 'high');
+});
+
+add_action('save_post_post', function ($post_id) {
+	if (!isset($_POST['melekinfo_flags_nonce']) || !wp_verify_nonce($_POST['melekinfo_flags_nonce'], 'melekinfo_flags')) {
+		return;
+	}
+	if (wp_is_post_autosave($post_id) || !current_user_can('edit_post', $post_id)) {
+		return;
+	}
+	update_post_meta($post_id, 'melekinfo_sponsored', !empty($_POST['melekinfo_sponsored']));
+	update_post_meta($post_id, 'melekinfo_breaking', !empty($_POST['melekinfo_breaking']));
+});
+
+// ---------------------------------------------------------------------------
+// 2c. Penghitung views untuk "Terpopuler"
+//     Frontend mengirim view lewat /api/view (server-ke-server, pakai secret),
+//     disimpan per hari di post meta selama 30 hari terakhir.
+// ---------------------------------------------------------------------------
+function melekinfo_secret_ok(WP_REST_Request $req): bool {
+	$secret = defined('MELEKINFO_REVALIDATE_SECRET') ? MELEKINFO_REVALIDATE_SECRET : '';
+	return $secret !== '' && hash_equals($secret, (string) $req->get_header('x-melekinfo-secret'));
+}
+
+add_action('rest_api_init', function () {
+	register_rest_route('melekinfo/v1', '/view/(?P<id>\d+)', [
+		'methods' => 'POST',
+		'permission_callback' => 'melekinfo_secret_ok',
+		'callback' => function (WP_REST_Request $req) {
+			$id = (int) $req['id'];
+			if (get_post_type($id) !== 'post' || get_post_status($id) !== 'publish') {
+				return new WP_Error('not_found', 'Artikel tidak ditemukan', ['status' => 404]);
+			}
+			$today = wp_date('Ymd');
+			$days = get_post_meta($id, 'melekinfo_views_daily', true) ?: [];
+			$days[$today] = ($days[$today] ?? 0) + 1;
+			// Simpan 30 hari terakhir saja.
+			krsort($days);
+			$days = array_slice($days, 0, 30, true);
+			update_post_meta($id, 'melekinfo_views_daily', $days);
+			update_post_meta($id, 'melekinfo_views', (int) get_post_meta($id, 'melekinfo_views', true) + 1);
+			return ['ok' => true];
+		},
+	]);
+
+	register_rest_route('melekinfo/v1', '/popular', [
+		'methods' => 'GET',
+		'permission_callback' => '__return_true',
+		'args' => [
+			'days' => ['default' => 7, 'sanitize_callback' => 'absint'],
+			'limit' => ['default' => 5, 'sanitize_callback' => 'absint'],
+		],
+		'callback' => function (WP_REST_Request $req) {
+			$days = max(1, min(30, $req['days']));
+			$limit = max(1, min(20, $req['limit']));
+			$since = wp_date('Ymd', time() - ($days - 1) * DAY_IN_SECONDS);
+			// Artikel yang dilihat dalam 30 hari terakhir; cukup untuk situs berskala kecil–menengah.
+			$ids = get_posts([
+				'post_type' => 'post',
+				'post_status' => 'publish',
+				'posts_per_page' => 300,
+				'fields' => 'ids',
+				'meta_key' => 'melekinfo_views',
+				'orderby' => 'meta_value_num',
+				'order' => 'DESC',
+				'no_found_rows' => true,
+			]);
+			$scores = [];
+			foreach ($ids as $id) {
+				$total = 0;
+				foreach ((get_post_meta($id, 'melekinfo_views_daily', true) ?: []) as $day => $n) {
+					if ((string) $day >= $since) {
+						$total += $n;
+					}
+				}
+				if ($total > 0 && !get_post_meta($id, 'melekinfo_sponsored', true)) {
+					$scores[$id] = $total;
+				}
+			}
+			arsort($scores);
+			return array_slice(array_keys($scores), 0, $limit);
+		},
+	]);
+});
+
+// ---------------------------------------------------------------------------
 // 3. Pratinjau draf di frontend (link bertanda tangan HMAC, berlaku 1 jam)
 // ---------------------------------------------------------------------------
 function melekinfo_preview_sig(int $id, int $exp): string {

@@ -1,0 +1,96 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArticleBadges from '@/components/ArticleBadges.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import Pagination from '@/components/Pagination.astro';
+import Sidebar from '@/components/Sidebar.astro';
+import { articlePath, getCategories, listArticles } from '@/lib/content';
+import { formatDate } from '@/lib/text';
+
+const PAGE_SIZE = 20;
+const params = Astro.url.searchParams;
+const page = Math.max(1, Number(params.get('page')) || 1);
+const rawDate = params.get('tanggal') ?? '';
+const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : '';
+const categories = await getCategories();
+const category = categories.find((c) => c.slug === params.get('kategori'));
+
+// Tanggal dibaca dalam zona waktu situs WordPress (atur ke Asia/Jakarta di Pengaturan → Umum).
+const { items, totalPages } = await listArticles({
+  limit: PAGE_SIZE,
+  page,
+  categoryId: category?.id,
+  after: date ? `${date}T00:00:00` : undefined,
+  before: date ? `${date}T23:59:59` : undefined,
+});
+if (page > 1 && items.length === 0) return new Response(null, { status: 404 });
+
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+const time = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' });
+const isFiltered = Boolean(date || category);
+// Satu hari per kelompok judul, seperti indeks portal berita.
+const groups = Object.entries(
+  items.reduce<Record<string, typeof items>>((acc, a) => {
+    (acc[formatDate(a.publishedAt)] ??= []).push(a);
+    return acc;
+  }, {}),
+);
+---
+
+<BaseLayout
+  title={date ? `Indeks berita ${formatDate(new Date(`${date}T12:00:00+07:00`))}` : 'Indeks berita'}
+  description="Daftar lengkap berita terbaru MelekInfo, urut berdasarkan waktu terbit."
+  noindex={isFiltered || page > 1}
+  canonical="/indeks/"
+>
+  <div class="container-page mt-8">
+    <Breadcrumb items={[{ name: 'Indeks berita', href: '/indeks/' }]} />
+    <header class="mt-4 border-b border-line pb-6">
+      <h1 class="font-serif text-4xl font-semibold tracking-tight">Indeks berita</h1>
+      <p class="mt-2 text-muted">Semua berita terbaru, urut berdasarkan waktu terbit.</p>
+      <form method="get" class="mt-5 flex flex-wrap items-end gap-3">
+        <label class="text-sm">
+          <span class="mb-1 block text-muted">Tanggal</span>
+          <input type="date" name="tanggal" value={date} max={today} class="rounded-md border border-line bg-bg px-3 py-2" />
+        </label>
+        <label class="text-sm">
+          <span class="mb-1 block text-muted">Kategori</span>
+          <select name="kategori" class="rounded-md border border-line bg-bg px-3 py-2">
+            <option value="">Semua kategori</option>
+            {categories.filter((c) => c.count > 0).map((c) => <option value={c.slug} selected={c.id === category?.id}>{c.name}</option>)}
+          </select>
+        </label>
+        <button class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90">Tampilkan</button>
+        {isFiltered && <a href="/indeks/" class="py-2 text-sm text-muted hover:text-accent">Hapus filter</a>}
+      </form>
+    </header>
+  </div>
+
+  <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div>
+      {items.length === 0 && <p class="text-muted">Tidak ada berita untuk filter ini.</p>}
+      {groups.map(([day, list]) => (
+        <section class="mb-8">
+          <h2 class="mb-2 text-sm font-semibold text-accent">{day}</h2>
+          <ol class="divide-y divide-line border-y border-line">
+            {list.map((a) => (
+              <li class="flex gap-4 py-4">
+                <time datetime={a.publishedAt.toISOString()} class="w-12 shrink-0 pt-0.5 text-sm text-subtle tabular-nums">
+                  {time.format(a.publishedAt).replace('.', ':')}
+                </time>
+                <div class="min-w-0">
+                  <ArticleBadges article={a} />
+                  <h3 class="mt-1 font-serif text-lg leading-snug font-semibold">
+                    <a href={articlePath(a)} class="hover:text-accent">{a.title}</a>
+                  </h3>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+      <Pagination page={page} totalPages={Math.max(1, totalPages)} />
+    </div>
+    <Sidebar />
+  </div>
+</BaseLayout>
