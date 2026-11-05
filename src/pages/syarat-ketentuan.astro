@@ -1,0 +1,21 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+---
+
+<PageLayout title="Syarat dan ketentuan" description={`Ketentuan penggunaan situs ${SITE.name}.`}>
+  <p>Dengan mengakses {SITE.name}, kamu menyetujui syarat dan ketentuan berikut.</p>
+  <h2>Hak cipta</h2>
+  <p>
+    Seluruh konten (teks, gambar, grafis) adalah milik {SITE.name} kecuali disebutkan lain. Mengutip diperbolehkan
+    dengan mencantumkan sumber dan tautan aktif ke artikel asli. Menyalin artikel secara utuh tidak diperbolehkan.
+  </p>
+  <h2>Penggunaan yang dilarang</h2>
+  <ul>
+    <li>Scraping otomatis untuk menerbitkan ulang konten.</li>
+    <li>Upaya mengganggu keamanan atau ketersediaan situs.</li>
+    <li>Klik iklan secara tidak wajar atau otomatis.</li>
+  </ul>
+  <h2>Perubahan</h2>
+  <p>Kami dapat memperbarui ketentuan ini sewaktu-waktu. Perubahan berlaku sejak dipublikasikan di halaman ini.</p>
+</PageLayout>

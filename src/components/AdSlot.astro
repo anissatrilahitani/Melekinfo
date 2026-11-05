@@ -1,0 +1,14 @@
+---
+import { isAdEnabled, type AdPlacement } from '@/site.config';
+
+interface Props {
+  placement: AdPlacement;
+  class?: string;
+}
+
+const { placement, class: className } = Astro.props;
+// Tanpa ID AdSense untuk slot ini, tidak ada elemen apa pun yang di-render.
+const enabled = isAdEnabled(placement);
+---
+
+{enabled && <div class:list={['ad-slot', className]} data-ad-placement={placement} aria-label="Iklan" role="complementary"></div>}

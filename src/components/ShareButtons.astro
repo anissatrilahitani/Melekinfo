@@ -1,0 +1,116 @@
+---
+interface Props {
+  url: string;
+  title: string;
+  /** Gambar untuk Pinterest (wajib di sana; tanpa gambar, tombol Pinterest disembunyikan). */
+  image?: string;
+  label?: string;
+}
+
+const { url, title, image, label } = Astro.props;
+const u = encodeURIComponent(url);
+const t = encodeURIComponent(title);
+
+// Ikon 24×24 sederhana (bentuk mengikuti logo resmi masing-masing platform).
+const networks = [
+  {
+    name: 'Facebook',
+    color: '#1877F2',
+    href: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
+    path: 'M14 8h3V4h-3c-2.8 0-4.6 1.9-4.6 4.7V11H7v4h2.4v9h4.1v-9h3l.5-4h-3.5V8.9c0-.6.2-.9.5-.9z',
+  },
+  {
+    name: 'X',
+    color: '#000000',
+    href: `https://x.com/intent/post?url=${u}&text=${t}`,
+    path: 'M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4z',
+  },
+  image && {
+    name: 'Pinterest',
+    color: '#E60023',
+    href: `https://pinterest.com/pin/create/button/?url=${u}&media=${encodeURIComponent(image)}&description=${t}`,
+    path: 'M12.3 2C6.9 2 4 5.6 4 9.2c0 1.7.9 3.8 2.4 4.4.2.1.4 0 .4-.2l.3-1.3c0-.2 0-.3-.1-.4-.5-.6-.9-1.6-.9-2.6 0-2.6 1.9-5 5.2-5 2.8 0 4.8 1.9 4.8 4.7 0 3.1-1.6 5.3-3.6 5.3-1.1 0-2-.9-1.7-2.1.3-1.4 1-2.9 1-3.9 0-.9-.5-1.6-1.5-1.6-1.2 0-2.1 1.2-2.1 2.8 0 1 .3 1.7.3 1.7l-1.4 5.7c-.4 1.7 0 4.2.1 4.5 0 .1.2.2.3.1.1-.2 1.6-2.3 2-3.9l.8-3c.4.8 1.6 1.4 2.8 1.4 3.7 0 6.2-3.4 6.2-7.8C20.2 5.2 17 2 12.3 2z',
+  },
+  {
+    name: 'LinkedIn',
+    color: '#0A66C2',
+    href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
+    path: 'M5 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.8h4V21H3zM9.5 9.8h3.8v1.6c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6.1V21h-4v-5c0-1.2 0-2.8-1.7-2.8s-1.9 1.3-1.9 2.7V21h-4z',
+  },
+  {
+    name: 'Tumblr',
+    color: '#36465D',
+    href: `https://www.tumblr.com/widgets/share/tool?canonicalUrl=${u}&title=${t}`,
+    path: 'M14.6 22c-3 0-5.2-1.5-5.2-5.2V11H7V8c3-.8 4.3-3.4 4.4-5.6h3.1v5h3.6V11h-3.6v5.1c0 1.5.8 2.1 2 2.1h1.7V22h-3.6z',
+  },
+  {
+    name: 'WhatsApp',
+    color: '#25D366',
+    href: `https://wa.me/?text=${t}%20${u}`,
+    path: 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1-1.7-.8c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.1-2.9c-.2-.4.2-.4.6-1.2.1-.2 0-.3 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s1 2.6 1.1 2.8c.1.2 1.9 2.9 4.6 4 1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2l-.5-.3z',
+  },
+  {
+    name: 'Telegram',
+    color: '#229ED9',
+    href: `https://t.me/share/url?url=${u}&text=${t}`,
+    path: 'M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9-8.2c.4-.4-.1-.6-.6-.2L6.3 13l-4.8-1.5c-1-.3-1.1-1 .2-1.5L20.5 2.8c.9-.3 1.7.2 1.4 1.5z',
+  },
+].filter(Boolean) as { name: string; color: string; href: string; path: string }[];
+
+const btn = 'flex size-9 sm:size-10 items-center justify-center rounded-full text-white transition-transform hover:-translate-y-0.5 hover:opacity-90 focus-visible:outline-offset-2';
+---
+
+<div class="flex flex-wrap items-center gap-2">
+  {label && <span class="mr-1 text-sm text-subtle">{label}</span>}
+  <ul class="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label="Bagikan artikel">
+    {networks.map((n) => (
+      <li>
+        <a
+          href={n.href}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          class:list={[btn, n.name === 'X' && 'ring-1 ring-white/15']}
+          style={`background-color:${n.color}`}
+          aria-label={`Bagikan ke ${n.name}`}
+          title={`Bagikan ke ${n.name}`}
+        >
+          <svg class="size-4 sm:size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={n.path} /></svg>
+        </a>
+      </li>
+    ))}
+    <li>
+      <button
+        type="button"
+        data-copy={url}
+        class:list={[btn, 'cursor-pointer']}
+        style="background-color:#5F5E5A"
+        aria-label="Salin link artikel"
+        title="Salin link"
+      >
+        <svg data-icon="link" class="size-4 sm:size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
+        <svg data-icon="check" class="hidden size-4 sm:size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+      </button>
+    </li>
+  </ul>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy!);
+      } catch {
+        return;
+      }
+      const [link, check] = ['link', 'check'].map((n) => btn.querySelector(`[data-icon="${n}"]`)!);
+      link.classList.add('hidden');
+      check.classList.remove('hidden');
+      btn.setAttribute('aria-label', 'Link tersalin');
+      setTimeout(() => {
+        link.classList.remove('hidden');
+        check.classList.add('hidden');
+        btn.setAttribute('aria-label', 'Salin link artikel');
+      }, 1600);
+    }),
+  );
+</script>

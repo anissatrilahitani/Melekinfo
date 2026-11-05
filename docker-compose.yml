@@ -1,0 +1,132 @@
+# Produksi: docker compose up -d --build
+# Development lokal (hanya CMS): docker compose up -d wordpress
+name: melekinfo
+
+x-wp-db: &wp-db
+  MARIADB_DATABASE: ${WP_DB_NAME:-wordpress}
+  MARIADB_USER: ${WP_DB_USER:-wordpress}
+  MARIADB_PASSWORD: ${WP_DB_PASSWORD:?Isi WP_DB_PASSWORD di .env}
+
+services:
+  # Database WordPress (WordPress hanya mendukung MySQL/MariaDB).
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      <<: *wp-db
+      MARIADB_RANDOM_ROOT_PASSWORD: '1'
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # CMS untuk redaksi di https://cms.<domain>/wp-admin
+  wordpress:
+    image: wordpress:6-php8.3-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${WP_DB_NAME:-wordpress}
+      WORDPRESS_DB_USER: ${WP_DB_USER:-wordpress}
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', '${CMS_URL:-https://cms.melekinfo.com}');
+        define('WP_SITEURL', '${CMS_URL:-https://cms.melekinfo.com}');
+        if (($$_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') { $$_SERVER['HTTPS'] = 'on'; }
+        define('DISALLOW_FILE_EDIT', true);
+        define('WP_POST_REVISIONS', 20);
+        define('AUTOMATIC_UPDATER_DISABLED', false);
+        define('WP_AUTO_UPDATE_CORE', 'minor');
+        define('MELEKINFO_FRONTEND_URL', '${SITE_URL:-https://melekinfo.com}');
+        define('MELEKINFO_REVALIDATE_URL', 'http://app:4321/api/revalidate');
+        define('MELEKINFO_REVALIDATE_SECRET', '${REVALIDATE_SECRET:?Isi REVALIDATE_SECRET di .env}');
+        define('MELEKINFO_PREVIEW_SECRET', '${PREVIEW_SECRET:?Isi PREVIEW_SECRET di .env}');
+    volumes:
+      - wpdata:/var/www/html
+      - ./wordpress/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
+      - ./wordpress/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
+    # Untuk development lokal: buka http://localhost:8080/wp-admin
+    ports:
+      - '127.0.0.1:8080:80'
+
+  # Frontend Astro di https://<domain>
+  app:
+    build:
+      context: .
+      args:
+        SITE_URL: ${SITE_URL:-https://melekinfo.com}
+    restart: unless-stopped
+    depends_on:
+      - wordpress
+    environment:
+      SITE_URL: ${SITE_URL:-https://melekinfo.com}
+      WP_API_URL: http://wordpress/wp-json
+      WP_APP_USER: ${WP_APP_USER:-}
+      WP_APP_PASSWORD: ${WP_APP_PASSWORD:-}
+      PREVIEW_SECRET: ${PREVIEW_SECRET}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+      ADSENSE_CLIENT: ${ADSENSE_CLIENT:-}
+      AD_SLOT_LEADERBOARD: ${AD_SLOT_LEADERBOARD:-}
+      AD_SLOT_SIDEBAR: ${AD_SLOT_SIDEBAR:-}
+      AD_SLOT_IN_ARTICLE: ${AD_SLOT_IN_ARTICLE:-}
+      AD_SLOT_IN_FEED: ${AD_SLOT_IN_FEED:-}
+      NEWSLETTER_ACTION: ${NEWSLETTER_ACTION:-}
+    expose:
+      - '4321'
+
+  # Reverse proxy + HTTPS otomatis (Let's Encrypt, gratis) untuk kedua domain.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+      - wordpress
+    environment:
+      DOMAIN: ${DOMAIN:-melekinfo.com}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Backup harian: database + folder upload WordPress ke ./backups, simpan 14 hari.
+  backup:
+    image: mariadb:11
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_NAME: ${WP_DB_NAME:-wordpress}
+      DB_USER: ${WP_DB_USER:-wordpress}
+      MYSQL_PWD: ${WP_DB_PASSWORD}
+    volumes:
+      - ./backups:/backups
+      - wpdata:/wp:ro
+    entrypoint:
+      - bash
+      - -c
+      - |
+        while true; do
+          t=$$(date +%Y%m%d-%H%M)
+          mariadb-dump -h db -u "$$DB_USER" --single-transaction "$$DB_NAME" | gzip > /backups/db-$$t.sql.gz
+          tar -czf /backups/uploads-$$t.tar.gz -C /wp/wp-content uploads 2>/dev/null
+          echo "Backup selesai: $$t"
+          find /backups -name '*.gz' -mtime +14 -delete
+          sleep 86400
+        done
+
+volumes:
+  dbdata:
+  wpdata:
+  caddy_data:
+  caddy_config:

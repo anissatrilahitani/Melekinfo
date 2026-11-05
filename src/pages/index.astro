@@ -1,0 +1,70 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import Sidebar from '@/components/Sidebar.astro';
+import { SITE } from '@/site.config';
+import { getMenuCategories, listArticles } from '@/lib/content';
+
+// Headline = post yang di-"Sematkan" (sticky) di WordPress; kalau tidak ada, artikel terbaru.
+const [{ items: pinned }, { items: recent }, categories] = await Promise.all([
+  listArticles({ featured: true, limit: 1 }),
+  listArticles({ limit: 7 }),
+  getMenuCategories(),
+]);
+const hero = pinned[0] ?? recent[0];
+const latest = recent.filter((a) => a.id !== hero?.id).slice(0, 6);
+const sections = (
+  await Promise.all(categories.slice(0, 6).map(async (c) => ({ ...c, items: (await listArticles({ categoryId: c.id, limit: 3 })).items })))
+).filter((s) => s.items.length > 0);
+
+const websiteLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE.name,
+  url: Astro.site?.href,
+  inLanguage: SITE.lang,
+};
+---
+
+<BaseLayout title={SITE.name} jsonLd={websiteLd}>
+  <h1 class="sr-only">{SITE.name} — {SITE.tagline}</h1>
+
+  <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div>
+      {hero ? (
+        <ArticleCard article={hero} variant="hero" priority headingLevel="h2" />
+      ) : (
+        <p class="text-muted">Belum ada artikel. Tulis dan terbitkan artikel pertama dari WordPress.</p>
+      )}
+
+      {latest.length > 0 && (
+        <section aria-labelledby="terbaru" class="mt-10 border-t border-line pt-6">
+          <h2 id="terbaru" class="mb-6 font-serif text-2xl font-semibold">Terbaru</h2>
+          <div class="grid gap-8 sm:grid-cols-2">
+            {latest.map((a, i) => (
+              <>
+                <ArticleCard article={a} />
+                {i === 3 && <AdSlot placement="inFeed" class="sm:col-span-2" />}
+              </>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+
+    <Sidebar excludeId={hero?.id} />
+  </div>
+
+  {sections.map((s) => (
+    <section aria-labelledby={`sec-${s.slug}`} class="container-page mt-14">
+      <div class="mb-6 flex items-baseline justify-between border-t-2 border-ink pt-3">
+        <h2 id={`sec-${s.slug}`} class="font-serif text-2xl font-semibold">{s.name}</h2>
+        <a href={`/${s.slug}/`} class="text-sm text-muted hover:text-accent">Lihat semua →</a>
+      </div>
+      <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        {s.items.map((a) => <ArticleCard article={a} />)}
+      </div>
+    </section>
+  ))}
+</BaseLayout>

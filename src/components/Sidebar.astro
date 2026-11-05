@@ -1,0 +1,32 @@
+---
+import AdSlot from './AdSlot.astro';
+import ArticleCard from './ArticleCard.astro';
+import Newsletter from './Newsletter.astro';
+import { editorPicks } from '@/lib/content';
+
+interface Props {
+  excludeId?: number;
+}
+
+const picks = await editorPicks(5, Astro.props.excludeId);
+---
+
+<aside class="space-y-8 lg:sticky lg:top-20 lg:self-start">
+  <AdSlot placement="sidebar" />
+
+  {picks.length > 0 && (
+    <section aria-labelledby="pilihan-redaksi">
+      <h2 id="pilihan-redaksi" class="mb-4 border-b border-line pb-2 text-sm font-semibold">Pilihan redaksi</h2>
+      <ol class="space-y-4">
+        {picks.map((a, i) => (
+          <li class="flex gap-3">
+            <span class="font-serif text-2xl leading-none text-accent" aria-hidden="true">{i + 1}</span>
+            <ArticleCard article={a} variant="compact" />
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <Newsletter />
+</aside>

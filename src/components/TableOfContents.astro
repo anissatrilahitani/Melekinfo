@@ -1,0 +1,65 @@
+---
+import type { TocItem } from '@/lib/html';
+
+interface Props {
+  items: TocItem[];
+}
+
+const { items } = Astro.props;
+// Daftar isi hanya berguna bila artikel punya minimal 2 subjudul.
+const show = items.length >= 2;
+---
+
+{show && (
+  <nav aria-labelledby="toc-title" class="toc mt-6">
+    <details class="group rounded-lg border border-line bg-surface open:bg-bg">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+        <span id="toc-title" class="flex items-center gap-2 text-sm font-medium">
+          <svg class="size-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+          Daftar isi
+          <span class="font-normal text-subtle">({items.length})</span>
+        </span>
+        <svg class="size-4 text-subtle transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </summary>
+      <ol class="space-y-1 border-t border-line px-4 py-3 text-[15px]">
+        {items.map((item) => (
+          <li class:list={[item.level === 3 && 'pl-4']}>
+            <a
+              href={`#${item.id}`}
+              data-toc-link={item.id}
+              class:list={[
+                'block rounded py-1 leading-snug transition-colors hover:text-accent',
+                item.level === 2 ? 'text-ink' : 'text-sm text-muted',
+              ]}
+            >
+              {item.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </details>
+  </nav>
+)}
+
+<script>
+  // Tandai bagian yang sedang dibaca di daftar isi.
+  const links = new Map(
+    [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')].map((a) => [a.dataset.tocLink!, a]),
+  );
+  if (links.size) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          links.forEach((a) => a.classList.remove('text-accent', 'font-medium'));
+          links.get(e.target.id)?.classList.add('text-accent', 'font-medium');
+        }
+      },
+      { rootMargin: '-80px 0px -70% 0px' },
+    );
+    links.forEach((_, id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+  }
+</script>

@@ -1,0 +1,51 @@
+# Frontend publik
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Aset build Astro punya hash di nama file, aman di-cache selamanya.
+	@assets path /_astro/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# Webhook cache hanya untuk WordPress di jaringan internal Docker, bukan dari internet.
+	respond /api/revalidate 404
+
+	reverse_proxy app:4321
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+}
+
+# CMS WordPress untuk redaksi
+cms.{$DOMAIN} {
+	encode zstd gzip
+
+	# Celah serangan umum WordPress yang tidak dipakai.
+	respond /xmlrpc.php 403
+	respond /wp-config.php 404
+	@phpInUploads path_regexp ^/wp-content/uploads/.*\.php$
+	respond @phpInUploads 403
+
+	@uploads path /wp-content/uploads/*
+	header @uploads Cache-Control "public, max-age=31536000"
+
+	request_body {
+		max_size 20MB
+	}
+
+	reverse_proxy wordpress:80
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+		-X-Powered-By
+	}
+}
+
+# Arahkan www ke domain utama agar tidak ada konten duplikat.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

@@ -1,0 +1,17 @@
+---
+interface Props {
+  page: number;
+  totalPages: number;
+}
+
+const { page, totalPages } = Astro.props;
+const href = (p: number) => (p <= 1 ? Astro.url.pathname : `${Astro.url.pathname}?page=${p}`);
+---
+
+{totalPages > 1 && (
+  <nav aria-label="Halaman" class="mt-10 flex items-center justify-between border-t border-line pt-6 text-sm">
+    {page > 1 ? <a href={href(page - 1)} rel="prev" class="hover:text-accent">← Sebelumnya</a> : <span />}
+    <span class="text-subtle">Halaman {page} dari {totalPages}</span>
+    {page < totalPages ? <a href={href(page + 1)} rel="next" class="hover:text-accent">Berikutnya →</a> : <span />}
+  </nav>
+)}

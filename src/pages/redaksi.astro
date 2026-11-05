@@ -1,0 +1,18 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+import { getAuthors } from '@/lib/content';
+
+const authors = await getAuthors();
+---
+
+<PageLayout title="Redaksi" description={`Tim redaksi dan penulis ${SITE.name}.`}>
+  <p>Kenali orang-orang di balik setiap tulisan di {SITE.name}.</p>
+  {authors.map((a) => (
+    <section>
+      <h2><a href={`/penulis/${a.slug}/`}>{a.name}</a></h2>
+      {a.bio && <p>{a.bio}</p>}
+    </section>
+  ))}
+  <p>Email redaksi: <a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+</PageLayout>

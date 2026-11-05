@@ -1,0 +1,19 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import { listArticles } from '@/lib/content';
+
+const { items: latest } = await listArticles({ limit: 3 }).catch(() => ({ items: [] }));
+---
+
+<BaseLayout title="Halaman tidak ditemukan" noindex showTopAd={false}>
+  <div class="container-page mt-16 text-center">
+    <p class="font-serif text-7xl font-semibold text-accent">404</p>
+    <h1 class="mt-4 font-serif text-3xl font-semibold">Halaman ini tidak ditemukan</h1>
+    <p class="mt-2 text-muted">Mungkin sudah dipindah atau alamatnya salah ketik.</p>
+    <a href="/" class="mt-6 inline-block rounded-md bg-accent px-4 py-2 font-medium text-white hover:opacity-90">Kembali ke beranda</a>
+  </div>
+  <div class="container-page mt-16 grid gap-8 sm:grid-cols-3">
+    {latest.map((a) => <ArticleCard article={a} />)}
+  </div>
+</BaseLayout>

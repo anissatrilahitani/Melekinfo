@@ -1,0 +1,219 @@
+import { cached } from './cache';
+import { wpGet, wpGetAuth, WpError, type WpMedia, type WpPost, type WpTerm, type WpUser } from './wp';
+import { decodeEntities, readingMinutes, stripTags, truncate } from './text';
+
+export type Cover = { src: string; srcset: string; alt: string; width: number; height: number; caption: string; og: string };
+
+export type ArticleSummary = {
+  id: number;
+  slug: string;
+  title: string;
+  description: string;
+  cover: Cover | null;
+  featured: boolean;
+  publishedAt: Date;
+  updatedAt: Date;
+  readingMinutes: number;
+  categoryId: number;
+  categorySlug: string;
+  categoryName: string;
+};
+
+export type Author = { id: number; slug: string; name: string; bio: string; url: string; avatar: string };
+export type Tag = { id: number; slug: string; name: string };
+export type Article = ArticleSummary & { html: string; author: Author; tags: Tag[]; status: string };
+export type Category = { id: number; slug: string; name: string; description: string; count: number; order: number; inMenu: boolean };
+
+const EMBED = 'author,wp:featuredmedia,wp:term';
+// Kategori bawaan WordPress tidak ditampilkan di navigasi.
+const HIDDEN_CATEGORIES = new Set(['uncategorized', 'tak-berkategori', 'tanpa-kategori']);
+
+export const articlePath = (a: { categorySlug: string; slug: string }) => `/${a.categorySlug}/${a.slug}/`;
+
+function toCover(m: WpMedia | undefined): Cover | null {
+  if (!m?.source_url) return null;
+  const sizes = Object.values(m.media_details?.sizes ?? {}).filter((s) => s.width >= 300);
+  const pick = (min: number) => sizes.filter((s) => s.width >= min).sort((a, b) => a.width - b.width)[0]?.source_url ?? m.source_url;
+  return {
+    src: pick(960),
+    srcset: sizes.map((s) => `${s.source_url} ${s.width}w`).join(', '),
+    alt: m.alt_text ?? '',
+    width: m.media_details?.width ?? 1600,
+    height: m.media_details?.height ?? 900,
+    caption: stripTags(m.caption?.rendered ?? ''),
+    og: pick(1200),
+  };
+}
+
+const toAuthor = (u: WpUser | undefined): Author => ({
+  id: u?.id ?? 0,
+  slug: u?.slug ?? 'redaksi',
+  name: u?.name ?? 'Redaksi',
+  bio: stripTags(u?.description ?? ''),
+  url: u?.url ?? '',
+  avatar: u?.avatar_urls?.['96'] ?? '',
+});
+
+function toSummary(p: WpPost): ArticleSummary {
+  const terms = p._embedded?.['wp:term']?.flat() ?? [];
+  const cats = terms.filter((t) => t.taxonomy === 'category');
+  const cat = cats.find((c) => !HIDDEN_CATEGORIES.has(c.slug)) ?? cats[0];
+  return {
+    id: p.id,
+    slug: p.slug,
+    title: decodeEntities(p.title.rendered),
+    description: truncate(p.yoast_head_json?.description || stripTags(p.excerpt.rendered), 180),
+    cover: toCover(p._embedded?.['wp:featuredmedia']?.[0]),
+    featured: p.sticky,
+    // Draf belum punya date_gmt yang valid; pakai waktu sekarang agar tetap bisa dipratinjau.
+    publishedAt: p.date_gmt ? new Date(`${p.date_gmt}Z`) : new Date(),
+    updatedAt: new Date(`${p.modified_gmt}Z`),
+    readingMinutes: readingMinutes(p.content?.rendered),
+    categoryId: cat?.id ?? 0,
+    categorySlug: cat?.slug ?? 'berita',
+    categoryName: cat ? decodeEntities(cat.name) : 'Berita',
+  };
+}
+
+function toArticle(p: WpPost): Article {
+  const terms = p._embedded?.['wp:term']?.flat() ?? [];
+  return {
+    ...toSummary(p),
+    html: p.content.rendered,
+    status: p.status,
+    author: toAuthor(p._embedded?.author?.[0]),
+    tags: terms.filter((t) => t.taxonomy === 'post_tag').map((t) => ({ id: t.id, slug: t.slug, name: decodeEntities(t.name) })),
+  };
+}
+
+type ListOptions = {
+  categoryId?: number;
+  tagId?: number;
+  authorId?: number;
+  featured?: boolean;
+  excludeId?: number;
+  limit?: number;
+  page?: number;
+};
+
+/** Daftar artikel terbit, terbaru dulu, beserta total untuk paginasi. */
+export async function listArticles(o: ListOptions = {}) {
+  const { data, total, totalPages } = await wpGet<WpPost[]>('/wp/v2/posts', {
+    _embed: EMBED,
+    per_page: o.limit ?? 12,
+    page: o.page ?? 1,
+    categories: o.categoryId,
+    tags: o.tagId,
+    author: o.authorId,
+    sticky: o.featured,
+    exclude: o.excludeId,
+  }).catch((e) => {
+    // WordPress membalas 400 untuk halaman di luar jangkauan; anggap kosong.
+    if (e instanceof WpError && e.status === 400) return { data: [] as WpPost[], total: 0, totalPages: 0 };
+    throw e;
+  });
+  return { items: data.map(toSummary), total, totalPages };
+}
+
+/** Pilihan redaksi: post "sticky" (Sematkan di WordPress) dulu, lalu dilengkapi artikel terbaru. */
+export async function editorPicks(limit = 5, excludeId?: number) {
+  const { items: pinned } = await listArticles({ featured: true, excludeId, limit });
+  if (pinned.length >= limit) return pinned;
+  const { items: rest } = await listArticles({ excludeId, limit: limit + pinned.length });
+  const ids = new Set(pinned.map((a) => a.id));
+  return [...pinned, ...rest.filter((a) => !ids.has(a.id))].slice(0, limit);
+}
+
+/** Semua kategori, diurutkan sesuai "Urutan menu" yang diatur di WordPress → Pos → Kategori. */
+export const getCategories = () =>
+  cached('categories', 300, async () => {
+    const { data } = await wpGet<WpTerm[]>('/wp/v2/categories', { per_page: 100, hide_empty: false });
+    return data
+      .filter((c) => !HIDDEN_CATEGORIES.has(c.slug))
+      .map(
+        (c): Category => ({
+          id: c.id,
+          slug: c.slug,
+          name: decodeEntities(c.name),
+          description: stripTags(c.description),
+          count: c.count,
+          order: c.meta?.melekinfo_order ?? 0,
+          inMenu: c.meta?.melekinfo_in_menu ?? true,
+        }),
+      )
+      .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'id'));
+  });
+
+/** Kategori untuk menu navigasi: yang dicentang "Tampilkan di menu". */
+export const getMenuCategories = async () => (await getCategories()).filter((c) => c.inMenu);
+
+export async function getCategory(slug: string) {
+  return (await getCategories()).find((c) => c.slug === slug);
+}
+
+export async function getTag(slug: string): Promise<Tag | undefined> {
+  const { data } = await wpGet<WpTerm[]>('/wp/v2/tags', { slug });
+  return data[0] && { id: data[0].id, slug: data[0].slug, name: decodeEntities(data[0].name) };
+}
+
+export async function getAuthor(slug: string) {
+  const { data } = await wpGet<WpUser[]>('/wp/v2/users', { slug });
+  return data[0] ? toAuthor(data[0]) : undefined;
+}
+
+/** WordPress hanya mengembalikan pengguna yang punya artikel terbit (tanpa autentikasi). */
+export async function getAuthors() {
+  const { data } = await wpGet<WpUser[]>('/wp/v2/users', { per_page: 100 });
+  return data.map(toAuthor);
+}
+
+export async function getArticle(slug: string) {
+  const { data } = await wpGet<WpPost[]>('/wp/v2/posts', { slug, _embed: EMBED });
+  return data[0] ? toArticle(data[0]) : undefined;
+}
+
+/**
+ * Draf untuk pratinjau, memakai Application Password. Bila ada autosave yang lebih baru
+ * (perubahan yang belum disimpan), isi autosave yang ditampilkan.
+ */
+export async function getPreview(id: number) {
+  const { data: post } = await wpGetAuth<WpPost>(`/wp/v2/posts/${id}`, { _embed: EMBED, context: 'edit' });
+  const { data: autosaves } = await wpGetAuth<WpPost[]>(`/wp/v2/posts/${id}/autosaves`, { context: 'edit' }).catch(() => ({ data: [] }));
+  const latest = autosaves.sort((a, b) => b.modified_gmt.localeCompare(a.modified_gmt))[0];
+  if (latest && latest.modified_gmt > post.modified_gmt) {
+    post.title = latest.title;
+    post.content = latest.content;
+    post.excerpt = latest.excerpt;
+  }
+  return toArticle(post);
+}
+
+/** Artikel terkait: tag yang sama dulu, lalu kategori yang sama. */
+export async function relatedArticles(a: Article, limit = 3) {
+  return cached(`related:${a.id}`, 300, async () => {
+    const byTag = a.tags.length
+      ? (await wpGet<WpPost[]>('/wp/v2/posts', { _embed: EMBED, per_page: limit, tags: a.tags.map((t) => t.id).join(','), exclude: a.id })).data
+      : [];
+    const seen = new Set([a.id, ...byTag.map((p) => p.id)]);
+    const byCat =
+      byTag.length < limit && a.categoryId
+        ? (await wpGet<WpPost[]>('/wp/v2/posts', { _embed: EMBED, per_page: limit + 1, categories: a.categoryId, exclude: a.id })).data
+        : [];
+    return [...byTag, ...byCat.filter((p) => !seen.has(p.id))].slice(0, limit).map(toSummary);
+  });
+}
+
+/** Semua artikel untuk sitemap (maksimal 100 per request, sesuai batas WordPress). */
+export const sitemapEntries = () =>
+  cached('sitemap', 600, async () => {
+    const entries: { path: string; updatedAt: Date }[] = [];
+    for (let page = 1; page <= 500; page++) {
+      const { data, totalPages } = await wpGet<WpPost[]>('/wp/v2/posts', { per_page: 100, page, _embed: 'wp:term', _fields: 'slug,modified_gmt,_links,_embedded' });
+      for (const p of data) {
+        const cat = (p._embedded?.['wp:term']?.flat() ?? []).find((t) => t.taxonomy === 'category' && !HIDDEN_CATEGORIES.has(t.slug));
+        entries.push({ path: `/${cat?.slug ?? 'berita'}/${p.slug}/`, updatedAt: new Date(`${p.modified_gmt}Z`) });
+      }
+      if (page >= totalPages) break;
+    }
+    return entries;
+  });

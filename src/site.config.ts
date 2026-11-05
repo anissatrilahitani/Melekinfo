@@ -1,0 +1,47 @@
+import { env } from '@/lib/env';
+
+export const SITE = {
+  name: 'MelekInfo',
+  tagline: 'Berita dan panduan yang bikin kamu melek informasi',
+  description:
+    'MelekInfo menyajikan berita teknologi, bisnis, dan gaya hidup yang ringkas, akurat, dan mudah dipahami.',
+  locale: 'id_ID',
+  lang: 'id',
+  email: 'redaksi@melekinfo.com',
+  twitter: '@melekinfo',
+  pageSize: 12,
+};
+
+/**
+ * Akun media sosial resmi. Isi URL lengkap setelah akunnya dibuat; yang kosong tidak ditampilkan.
+ * Juga dipakai sebagai `sameAs` di data terstruktur Organization (sinyal kepercayaan untuk Google).
+ */
+export const SOCIAL = {
+  instagram: '',
+  x: '',
+  facebook: '',
+  youtube: '',
+  tiktok: '',
+} satisfies Record<string, string>;
+
+/**
+ * Iklan, dibaca saat runtime dari env server (lihat .env.example). Isi ADSENSE_CLIENT
+ * (contoh: ca-pub-1234567890123456) dan slot ID dari dashboard AdSense. Slot yang
+ * belum diisi tidak di-render sama sekali (tidak ada kotak kosong).
+ */
+export const getAds = () => ({
+  client: env('ADSENSE_CLIENT'),
+  slots: {
+    leaderboard: env('AD_SLOT_LEADERBOARD'),
+    sidebar: env('AD_SLOT_SIDEBAR'),
+    inArticle: env('AD_SLOT_IN_ARTICLE'),
+    inFeed: env('AD_SLOT_IN_FEED'),
+  },
+});
+
+export type AdPlacement = keyof ReturnType<typeof getAds>['slots'];
+
+export function isAdEnabled(placement: AdPlacement) {
+  const ads = getAds();
+  return Boolean(ads.client && ads.slots[placement]);
+}

@@ -1,0 +1,65 @@
+---
+import { articlePath, type ArticleSummary } from '@/lib/content';
+import { formatDate } from '@/lib/text';
+
+interface Props {
+  article: ArticleSummary;
+  variant?: 'hero' | 'standard' | 'compact';
+  /** Hanya untuk gambar di atas lipatan (LCP). */
+  priority?: boolean;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { article, variant = 'standard', priority = false, headingLevel: H = 'h3' } = Astro.props;
+const { title, description, cover, categoryName, publishedAt, readingMinutes } = article;
+const url = articlePath(article);
+
+const layout = {
+  hero: { sizes: '(min-width: 1024px) 720px, 100vw', aspect: 'aspect-[16/9]' },
+  standard: { sizes: '(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw', aspect: 'aspect-[3/2]' },
+  compact: { sizes: '96px', aspect: 'aspect-square' },
+}[variant];
+---
+
+<article class:list={['group relative', variant === 'compact' && 'flex gap-3']}>
+  <div class:list={['overflow-hidden rounded-lg bg-surface', layout.aspect, variant === 'compact' && 'w-24 shrink-0']}>
+    {cover ? (
+      <img
+        src={cover.src}
+        srcset={cover.srcset || undefined}
+        sizes={layout.sizes}
+        width={cover.width}
+        height={cover.height}
+        alt={cover.alt}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchpriority={priority ? 'high' : 'auto'}
+        decoding="async"
+        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+      />
+    ) : (
+      <div class="flex h-full w-full items-center justify-center font-serif text-3xl text-subtle" aria-hidden="true">
+        {categoryName.charAt(0)}
+      </div>
+    )}
+  </div>
+
+  <div class:list={[variant !== 'compact' && 'mt-3', 'min-w-0']}>
+    {variant !== 'compact' && <span class="kicker">{categoryName}</span>}
+    <H
+      class:list={[
+        'font-serif font-semibold tracking-tight text-ink group-hover:text-accent',
+        variant === 'hero' && 'mt-2 text-2xl leading-tight sm:text-3xl',
+        variant === 'standard' && 'mt-2 text-lg leading-snug',
+        variant === 'compact' && 'line-clamp-3 text-[15px] leading-snug',
+      ]}
+    >
+      <a href={url} class="after:absolute after:inset-0">{title}</a>
+    </H>
+    {variant !== 'compact' && (
+      <p class:list={['mt-2 text-muted', variant === 'hero' ? 'text-base' : 'line-clamp-2 text-sm']}>{description}</p>
+    )}
+    <p class="mt-2 text-xs text-subtle">
+      <time datetime={publishedAt.toISOString()}>{formatDate(publishedAt)}</time> · {readingMinutes} menit baca
+    </p>
+  </div>
+</article>

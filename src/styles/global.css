@@ -1,0 +1,140 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/source-serif-4';
+@plugin '@tailwindcss/typography';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens — ubah warna brand cukup di sini. */
+:root {
+  --bg: #ffffff;
+  --surface: #f6f5f1;
+  --text: #1c1b18;
+  --muted: #5f5e5a;
+  --subtle: #888780;
+  --border: #e4e2da;
+  --accent: #c2410c;
+  --accent-soft: #fbece4;
+  --accent-text: #8a2e0a;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #141412;
+  --surface: #1e1d1a;
+  --text: #ecebe6;
+  --muted: #b4b2a9;
+  --subtle: #888780;
+  --border: #33322e;
+  --accent: #f0895a;
+  --accent-soft: #3a2017;
+  --accent-text: #f5c4b3;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-text);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+}
+
+@layer base {
+  html {
+    @apply bg-bg text-ink antialiased;
+    scroll-padding-top: 5rem;
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    @apply font-sans text-[16px] leading-relaxed;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+
+  .kicker {
+    @apply inline-block rounded bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-ink;
+  }
+
+  /* Prose artikel memakai token, sehingga dark mode otomatis mengikuti. */
+  .prose-article {
+    @apply prose prose-lg max-w-none font-serif;
+    --tw-prose-body: var(--text);
+    --tw-prose-headings: var(--text);
+    --tw-prose-links: var(--accent);
+    --tw-prose-bold: var(--text);
+    --tw-prose-quotes: var(--muted);
+    --tw-prose-quote-borders: var(--accent);
+    --tw-prose-bullets: var(--subtle);
+    --tw-prose-counters: var(--subtle);
+    --tw-prose-hr: var(--border);
+    --tw-prose-captions: var(--subtle);
+    --tw-prose-code: var(--text);
+    --tw-prose-th-borders: var(--border);
+    --tw-prose-td-borders: var(--border);
+  }
+  /* Markup blok Gutenberg dari WordPress */
+  .prose-article :where(figure.wp-block-image, .wp-block-embed) {
+    @apply my-8;
+  }
+  .prose-article :where(img) {
+    @apply h-auto rounded-lg;
+  }
+  .prose-article :where(.aligncenter) {
+    @apply mx-auto;
+  }
+  .prose-article :where(.wp-block-embed iframe, iframe) {
+    @apply aspect-video h-auto w-full rounded-lg;
+  }
+  .prose-article :where(.wp-block-pullquote, .wp-block-quote) {
+    @apply border-l-4 border-accent pl-4 italic;
+  }
+  .prose-article :where(.wp-block-table table) {
+    @apply w-full;
+  }
+  .prose-article :where(h2, h3) {
+    @apply font-serif font-semibold tracking-tight;
+  }
+
+  /*
+   * Slot iklan: tinggi dicadangkan sejak awal supaya tidak ada layout shift (CLS).
+   */
+  .ad-slot {
+    @apply relative mx-auto flex w-full items-center justify-center overflow-hidden rounded-md bg-surface;
+  }
+  .ad-slot::before {
+    content: 'Iklan';
+    @apply absolute top-1 left-2 text-[10px] tracking-wide text-subtle uppercase;
+  }
+  .ad-slot[data-ad-placement='leaderboard'] {
+    @apply min-h-[100px] max-w-[970px] md:min-h-[110px];
+  }
+  .ad-slot[data-ad-placement='sidebar'] {
+    @apply min-h-[280px] max-w-[300px];
+  }
+  .ad-slot[data-ad-placement='inArticle'] {
+    @apply my-8 min-h-[280px];
+  }
+  .ad-slot[data-ad-placement='inFeed'] {
+    @apply min-h-[250px];
+  }
+  /* AdSense tidak punya iklan untuk slot ini: sembunyikan (JS juga menghapusnya). */
+  .ad-slot:has(ins[data-ad-status='unfilled']) {
+    display: none;
+  }
+}

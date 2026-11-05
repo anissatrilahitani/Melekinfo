@@ -1,0 +1,23 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+---
+
+<PageLayout title="Disclaimer" description={`Batasan tanggung jawab atas informasi di ${SITE.name}.`}>
+  <p>
+    Seluruh informasi di {SITE.name} disajikan dengan itikad baik dan hanya untuk tujuan informasi umum. Kami tidak
+    memberikan jaminan apa pun atas kelengkapan, keandalan, dan keakuratan informasi tersebut.
+  </p>
+  <h2>Bukan nasihat profesional</h2>
+  <p>
+    Artikel tentang keuangan, kesehatan, atau hukum bukan pengganti nasihat dari profesional berlisensi. Konsultasikan
+    keputusan penting dengan ahlinya.
+  </p>
+  <h2>Tautan eksternal dan afiliasi</h2>
+  <p>
+    Situs ini dapat memuat tautan ke situs lain dan tautan afiliasi. Kami dapat menerima komisi dari pembelian melalui
+    tautan tersebut tanpa biaya tambahan bagi kamu. Hal ini tidak memengaruhi penilaian redaksi.
+  </p>
+  <h2>Iklan</h2>
+  <p>Iklan yang tampil disediakan oleh pihak ketiga dan tidak berarti dukungan dari {SITE.name}.</p>
+</PageLayout>

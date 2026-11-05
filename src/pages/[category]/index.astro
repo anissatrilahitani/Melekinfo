@@ -1,0 +1,53 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import Pagination from '@/components/Pagination.astro';
+import Sidebar from '@/components/Sidebar.astro';
+import { SITE } from '@/site.config';
+import { getCategory, listArticles } from '@/lib/content';
+
+const category = await getCategory(Astro.params.category!);
+if (!category) return new Response(null, { status: 404 });
+
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const { items: articles, totalPages: pages } = await listArticles({ categoryId: category.id, limit: SITE.pageSize, page });
+const totalPages = Math.max(1, pages);
+if (page > totalPages) return new Response(null, { status: 404 });
+const path = `/${category.slug}/`;
+---
+
+<BaseLayout
+  title={page > 1 ? `${category.name} — halaman ${page}` : category.name}
+  description={category.description || `Artikel ${category.name} terbaru di MelekInfo.`}
+  canonical={page > 1 ? `${path}?page=${page}` : path}
+  noindex={articles.length === 0}
+>
+  <div class="container-page mt-8">
+    <Breadcrumb items={[{ name: category.name, href: path }]} />
+    <header class="mt-4 border-b border-line pb-6">
+      <h1 class="font-serif text-4xl font-semibold tracking-tight">{category.name}</h1>
+      <p class="mt-2 text-muted">{category.description}</p>
+    </header>
+  </div>
+
+  <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div>
+      {articles.length > 0 ? (
+        <div class="grid content-start gap-8 sm:grid-cols-2">
+          {articles.map((a, i) => (
+            <>
+              <ArticleCard article={a} priority={page === 1 && i < 2} headingLevel="h2" />
+              {i % 6 === 3 && <AdSlot placement="inFeed" class="sm:col-span-2" />}
+            </>
+          ))}
+        </div>
+      ) : (
+        <p class="text-muted">Artikel untuk kategori ini segera hadir.</p>
+      )}
+      <Pagination page={page} totalPages={totalPages} />
+    </div>
+    <Sidebar />
+  </div>
+</BaseLayout>

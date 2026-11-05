@@ -1,0 +1,22 @@
+---
+// Halaman statis (tentang, kebijakan, dll.) tanpa iklan: lebih bersih dan disukai reviewer AdSense.
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} showTopAd={false}>
+  <div class="container-page mt-8">
+    <Breadcrumb items={[{ name: title, href: Astro.url.pathname }]} />
+    <article class="prose-article mt-6 max-w-[68ch]">
+      <h1>{title}</h1>
+      <slot />
+    </article>
+  </div>
+</BaseLayout>

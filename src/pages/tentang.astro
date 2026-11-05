@@ -1,0 +1,23 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+---
+
+<PageLayout title="Tentang kami" description={`Mengenal ${SITE.name}, misi, dan cara kami bekerja.`}>
+  <p>
+    <strong>{SITE.name}</strong> adalah media digital independen yang membantu pembaca memahami berita teknologi,
+    bisnis, dan gaya hidup dengan cara yang ringkas, akurat, dan mudah dicerna.
+  </p>
+  <h2>Misi kami</h2>
+  <p>
+    Kami percaya informasi yang baik harus mudah diakses siapa saja. Setiap artikel kami tulis dengan riset dari sumber
+    terpercaya, diperiksa oleh redaksi, dan diperbarui ketika ada perkembangan baru.
+  </p>
+  <h2>Standar redaksi</h2>
+  <ul>
+    <li>Fakta diverifikasi dari minimal dua sumber kredibel.</li>
+    <li>Konten bersponsor selalu diberi label yang jelas.</li>
+    <li>Koreksi dicantumkan secara terbuka di artikel terkait.</li>
+  </ul>
+  <p>Punya saran atau koreksi? <a href="/kontak/">Hubungi redaksi</a>.</p>
+</PageLayout>

@@ -1,0 +1,33 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import Pagination from '@/components/Pagination.astro';
+import { SITE } from '@/site.config';
+import { getTag, listArticles } from '@/lib/content';
+
+const tag = await getTag(Astro.params.tag!);
+if (!tag) return new Response(null, { status: 404 });
+
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const { items: articles, total, totalPages } = await listArticles({ tagId: tag.id, limit: SITE.pageSize, page });
+if (articles.length === 0) return new Response(null, { status: 404 });
+const href = `/tag/${tag.slug}/`;
+// Halaman tag tipis rawan dianggap konten duplikat; noindex sampai isinya cukup banyak.
+---
+
+<BaseLayout
+  title={`Tag: ${tag.name}`}
+  description={`Kumpulan artikel tentang ${tag.name}.`}
+  noindex={total < 5}
+  canonical={page > 1 ? `${href}?page=${page}` : href}
+>
+  <div class="container-page mt-8">
+    <Breadcrumb items={[{ name: `#${tag.name}`, href }]} />
+    <h1 class="mt-4 border-b border-line pb-6 font-serif text-4xl font-semibold">#{tag.name}</h1>
+    <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      {articles.map((a) => <ArticleCard article={a} headingLevel="h2" />)}
+    </div>
+    <Pagination page={page} totalPages={totalPages} />
+  </div>
+</BaseLayout>

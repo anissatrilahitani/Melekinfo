@@ -1,0 +1,43 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+---
+
+<PageLayout title="Kebijakan privasi" description={`Bagaimana ${SITE.name} mengumpulkan dan menggunakan data pengunjung.`}>
+  <p><em>Terakhir diperbarui: 5 November 2026</em></p>
+  <p>
+    Privasi pengunjung {SITE.name} penting bagi kami. Halaman ini menjelaskan jenis informasi yang kami kumpulkan dan
+    bagaimana informasi tersebut digunakan.
+  </p>
+
+  <h2>File log</h2>
+  <p>
+    Seperti kebanyakan situs, kami mencatat data standar seperti alamat IP, jenis browser, penyedia internet, waktu akses,
+    dan halaman yang dikunjungi. Data ini dipakai untuk menganalisis tren dan tidak dikaitkan dengan identitas pribadi.
+  </p>
+
+  <h2>Cookie dan web beacon</h2>
+  <p>Kami menggunakan cookie untuk menyimpan preferensi pengunjung (misalnya tema terang/gelap) dan mengukur traffic.</p>
+
+  <h2>Google AdSense dan cookie DoubleClick</h2>
+  <p>
+    Google, sebagai vendor pihak ketiga, menggunakan cookie untuk menayangkan iklan di situs ini. Cookie DART memungkinkan
+    Google dan mitranya menayangkan iklan berdasarkan kunjungan kamu ke situs ini dan situs lain di internet. Kamu dapat
+    menonaktifkan iklan yang dipersonalisasi melalui
+    <a href="https://adssettings.google.com" rel="nofollow noopener" target="_blank">Setelan Iklan Google</a>
+    atau mempelajari lebih lanjut di
+    <a href="https://policies.google.com/technologies/ads" rel="nofollow noopener" target="_blank">kebijakan iklan Google</a>.
+  </p>
+
+  <h2>Analitik</h2>
+  <p>Kami dapat menggunakan Google Analytics untuk memahami cara pengunjung memakai situs ini. Data yang dikumpulkan bersifat agregat.</p>
+
+  <h2>Hak kamu</h2>
+  <p>
+    Kamu dapat mengatur browser untuk menolak cookie. Untuk permintaan terkait data pribadi, hubungi
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+  </p>
+
+  <h2>Persetujuan</h2>
+  <p>Dengan menggunakan situs ini, kamu menyetujui kebijakan privasi ini.</p>
+</PageLayout>

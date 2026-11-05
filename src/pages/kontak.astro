@@ -1,0 +1,17 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+---
+
+<PageLayout title="Kontak" description={`Cara menghubungi redaksi ${SITE.name}.`}>
+  <p>Kami senang mendengar dari kamu, baik untuk saran, koreksi, maupun kerja sama.</p>
+  <h2>Redaksi dan koreksi</h2>
+  <p>Saran liputan, laporan kesalahan, atau hak jawab: <a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+  <h2 id="kerja-sama">Kerja sama dan iklan</h2>
+  <p>
+    Untuk artikel bersponsor, penempatan banner, atau kerja sama konten, kirim email ke
+    <a href={`mailto:${SITE.email}?subject=Kerja%20sama%20iklan`}>{SITE.email}</a> dengan subjek "Kerja sama iklan".
+    Konten bersponsor selalu diberi label yang jelas.
+  </p>
+  <p>Kami berusaha membalas setiap email dalam 2×24 jam kerja.</p>
+</PageLayout>

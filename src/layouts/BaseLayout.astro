@@ -1,0 +1,65 @@
+---
+import '@/styles/global.css';
+import SEO from '@/components/SEO.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import { SITE, SOCIAL, getAds, isAdEnabled } from '@/site.config';
+
+type Props = Parameters<typeof SEO>[0] & { showTopAd?: boolean };
+const { showTopAd = true, ...seo } = Astro.props;
+const ADS = getAds();
+
+const organization = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsMediaOrganization',
+  name: SITE.name,
+  url: Astro.site?.href,
+  logo: new URL('/favicon.svg', Astro.site).href,
+  email: SITE.email,
+  sameAs: Object.values(SOCIAL).filter(Boolean),
+};
+const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.jsonLd]) : [];
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141412" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap.xml" />
+    {ADS.client && <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />}
+    <SEO {...seo} jsonLd={[organization, ...extraLd]} />
+    <script is:inline>
+      (() => {
+        let t = null;
+        try { t = localStorage.getItem('theme'); } catch {}
+        const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <a href="#konten" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-bg focus:px-3 focus:py-2">
+      Langsung ke konten
+    </a>
+    <Header />
+    {showTopAd && isAdEnabled('leaderboard') && (
+      <div class="container-page pt-4">
+        <AdSlot placement="leaderboard" />
+      </div>
+    )}
+    <main id="konten" class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+    {ADS.client && <script type="application/json" id="ads-config" set:html={JSON.stringify(ADS)} />}
+    <script>
+      import '@/scripts/ads';
+    </script>
+  </body>
+</html>

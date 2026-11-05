@@ -1,0 +1,17 @@
+# Build
+dist/
+.astro/
+node_modules/
+
+# Rahasia: hanya .env.example yang di-commit
+.env
+.env.*
+!.env.example
+
+# Data lokal
+backups/
+
+# Tool lokal
+.claude/
+npm-debug.log*
+.DS_Store

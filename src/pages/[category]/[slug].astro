@@ -1,0 +1,49 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArticleView from '@/components/ArticleView.astro';
+import { SITE } from '@/site.config';
+import { articlePath, getArticle, relatedArticles } from '@/lib/content';
+import { renderContent } from '@/lib/html';
+
+const article = await getArticle(Astro.params.slug!);
+if (!article) return new Response(null, { status: 404 });
+
+const canonicalPath = articlePath(article);
+// Kategori artikel diganti → arahkan URL lama secara permanen agar ranking tidak hilang.
+if (article.categorySlug !== Astro.params.category) return Astro.redirect(canonicalPath, 301);
+
+const [{ html, toc }, related] = await Promise.all([renderContent(article.id, article.updatedAt, article.html), relatedArticles(article)]);
+const url = new URL(canonicalPath, Astro.site).href;
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsArticle',
+  headline: article.title,
+  description: article.description,
+  datePublished: article.publishedAt.toISOString(),
+  dateModified: article.updatedAt.toISOString(),
+  mainEntityOfPage: url,
+  image: article.cover ? [article.cover.og] : undefined,
+  articleSection: article.categoryName,
+  keywords: article.tags.map((t) => t.name).join(', '),
+  inLanguage: SITE.lang,
+  author: { '@type': 'Person', name: article.author.name, url: new URL(`/penulis/${article.author.slug}/`, Astro.site).href },
+  publisher: {
+    '@type': 'Organization',
+    name: SITE.name,
+    logo: { '@type': 'ImageObject', url: new URL('/favicon.svg', Astro.site).href },
+  },
+};
+---
+
+<BaseLayout
+  title={article.title}
+  description={article.description}
+  type="article"
+  image={article.cover?.og}
+  publishedTime={article.publishedAt}
+  modifiedTime={article.updatedAt}
+  jsonLd={articleLd}
+>
+  <ArticleView article={article} html={html} toc={toc} related={related} />
+</BaseLayout>
