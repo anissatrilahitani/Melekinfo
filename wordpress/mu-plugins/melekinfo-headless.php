@@ -171,9 +171,54 @@ add_action('save_post_post', function ($post_id) {
 
 // ---------------------------------------------------------------------------
 // 2c. Penghitung views untuk "Terpopuler"
-//     Frontend mengirim view lewat /api/view (server-ke-server, pakai secret),
-//     disimpan per hari di post meta selama 30 hari terakhir.
+//     Frontend mengirim view lewat /api/view (server-ke-server, pakai secret).
+//     Disimpan di tabel sendiri, satu baris per artikel per hari, dengan penambahan
+//     atomik di SQL: view tidak hilang walau banyak pembaca membuka artikel bersamaan.
 // ---------------------------------------------------------------------------
+const MELEKINFO_VIEWS_DB_VERSION = '1';
+
+function melekinfo_views_table(): string {
+	global $wpdb;
+	return $wpdb->prefix . 'melekinfo_views';
+}
+
+add_action('init', function () {
+	if (get_option('melekinfo_views_db') === MELEKINFO_VIEWS_DB_VERSION) {
+		return;
+	}
+	global $wpdb;
+	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	$table = melekinfo_views_table();
+	dbDelta("CREATE TABLE {$table} (
+		post_id bigint(20) unsigned NOT NULL,
+		day int(10) unsigned NOT NULL,
+		views int(10) unsigned NOT NULL DEFAULT 0,
+		PRIMARY KEY  (post_id,day),
+		KEY day (day)
+	) {$wpdb->get_charset_collate()};");
+
+	// Pindahkan data dari versi lama (post meta per hari) bila ada.
+	foreach (get_posts(['post_type' => 'post', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_key' => 'melekinfo_views_daily']) as $id) {
+		foreach ((array) get_post_meta($id, 'melekinfo_views_daily', true) as $day => $n) {
+			$wpdb->query($wpdb->prepare("INSERT INTO {$table} (post_id, day, views) VALUES (%d, %d, %d) ON DUPLICATE KEY UPDATE views = views + VALUES(views)", $id, (int) $day, (int) $n));
+		}
+		delete_post_meta($id, 'melekinfo_views_daily');
+		delete_post_meta($id, 'melekinfo_views');
+	}
+	update_option('melekinfo_views_db', MELEKINFO_VIEWS_DB_VERSION);
+});
+
+// Artikel dihapus permanen → hapus juga datanya.
+add_action('deleted_post', function ($post_id) {
+	global $wpdb;
+	$wpdb->delete(melekinfo_views_table(), ['post_id' => (int) $post_id], ['%d']);
+});
+
+function melekinfo_total_views(int $post_id): int {
+	global $wpdb;
+	return (int) $wpdb->get_var($wpdb->prepare('SELECT SUM(views) FROM ' . melekinfo_views_table() . ' WHERE post_id = %d', $post_id));
+}
+
 function melekinfo_secret_ok(WP_REST_Request $req): bool {
 	$secret = defined('MELEKINFO_REVALIDATE_SECRET') ? MELEKINFO_REVALIDATE_SECRET : '';
 	return $secret !== '' && hash_equals($secret, (string) $req->get_header('x-melekinfo-secret'));
@@ -188,14 +233,13 @@ add_action('rest_api_init', function () {
 			if (get_post_type($id) !== 'post' || get_post_status($id) !== 'publish') {
 				return new WP_Error('not_found', 'Artikel tidak ditemukan', ['status' => 404]);
 			}
-			$today = wp_date('Ymd');
-			$days = get_post_meta($id, 'melekinfo_views_daily', true) ?: [];
-			$days[$today] = ($days[$today] ?? 0) + 1;
-			// Simpan 30 hari terakhir saja.
-			krsort($days);
-			$days = array_slice($days, 0, 30, true);
-			update_post_meta($id, 'melekinfo_views_daily', $days);
-			update_post_meta($id, 'melekinfo_views', (int) get_post_meta($id, 'melekinfo_views', true) + 1);
+			global $wpdb;
+			// Satu query atomik: baris hari ini dibuat atau ditambah 1, tanpa baca-lalu-tulis.
+			$wpdb->query($wpdb->prepare(
+				'INSERT INTO ' . melekinfo_views_table() . ' (post_id, day, views) VALUES (%d, %d, 1) ON DUPLICATE KEY UPDATE views = views + 1',
+				$id,
+				(int) wp_date('Ymd')
+			));
 			return ['ok' => true];
 		},
 	]);
@@ -226,32 +270,24 @@ add_action('rest_api_init', function () {
 		'callback' => function (WP_REST_Request $req) {
 			$days = max(1, min(30, $req['days']));
 			$limit = max(1, min(20, $req['limit']));
-			$since = wp_date('Ymd', time() - ($days - 1) * DAY_IN_SECONDS);
-			// Artikel yang dilihat dalam 30 hari terakhir; cukup untuk situs berskala kecil–menengah.
-			$ids = get_posts([
-				'post_type' => 'post',
-				'post_status' => 'publish',
-				'posts_per_page' => 300,
-				'fields' => 'ids',
-				'meta_key' => 'melekinfo_views',
-				'orderby' => 'meta_value_num',
-				'order' => 'DESC',
-				'no_found_rows' => true,
-			]);
-			$scores = [];
-			foreach ($ids as $id) {
-				$total = 0;
-				foreach ((get_post_meta($id, 'melekinfo_views_daily', true) ?: []) as $day => $n) {
-					if ((string) $day >= $since) {
-						$total += $n;
-					}
-				}
-				if ($total > 0 && !get_post_meta($id, 'melekinfo_sponsored', true)) {
-					$scores[$id] = $total;
-				}
-			}
-			arsort($scores);
-			return array_slice(array_keys($scores), 0, $limit);
+			// "7 hari" = hari ini + 6 hari sebelumnya, menurut zona waktu situs.
+			$since = (int) wp_date('Ymd', time() - ($days - 1) * DAY_IN_SECONDS);
+			global $wpdb;
+			// Jumlah views dalam rentang waktu untuk SEMUA artikel (bukan hanya kandidat tertentu),
+			// hanya artikel terbit, tanpa advertorial. Seri diurutkan oleh views terbaru.
+			$rows = $wpdb->get_col($wpdb->prepare(
+				'SELECT v.post_id
+				FROM ' . melekinfo_views_table() . " v
+				INNER JOIN {$wpdb->posts} p ON p.ID = v.post_id AND p.post_type = 'post' AND p.post_status = 'publish'
+				LEFT JOIN {$wpdb->postmeta} s ON s.post_id = v.post_id AND s.meta_key = 'melekinfo_sponsored' AND s.meta_value = '1'
+				WHERE v.day >= %d AND s.meta_id IS NULL
+				GROUP BY v.post_id
+				ORDER BY SUM(v.views) DESC, MAX(v.day) DESC, v.post_id DESC
+				LIMIT %d",
+				$since,
+				$limit
+			));
+			return array_map('intval', $rows);
 		},
 	]);
 });
@@ -334,7 +370,7 @@ add_filter('manage_post_posts_columns', function ($cols) {
 });
 add_action('manage_post_posts_custom_column', function ($column, $post_id) {
 	if ($column === 'melekinfo_views') {
-		echo number_format_i18n((int) get_post_meta($post_id, 'melekinfo_views', true));
+		echo number_format_i18n(melekinfo_total_views((int) $post_id));
 	}
 	if ($column === 'melekinfo_feedback') {
 		$up = (int) get_post_meta($post_id, 'melekinfo_feedback_up', true);
