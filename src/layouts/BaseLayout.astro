@@ -9,14 +9,40 @@ import AdSlot from '@/components/AdSlot.astro';
 import { SITE, SOCIAL, getAds, isAdEnabled } from '@/site.config';
 import { env } from '@/lib/env';
 
-type Props = Parameters<typeof SEO>[0] & { showTopAd?: boolean };
-const { showTopAd = true, ...seo } = Astro.props;
+type Props = Parameters<typeof SEO>[0] & {
+  showTopAd?: boolean;
+  /** Data halaman untuk dataLayer (GTM → GA4), mis. kategori dan penulis artikel. */
+  analytics?: Record<string, string | number>;
+};
+const { showTopAd = true, analytics = {}, ...seo } = Astro.props;
 const ADS = getAds();
 // Kode verifikasi Google Search Console dan Bing Webmaster (hanya nilai content-nya).
 const GOOGLE_VERIFICATION = env('GOOGLE_SITE_VERIFICATION');
 const BING_VERIFICATION = env('BING_SITE_VERIFICATION');
+// Google Tag Manager (GTM-XXXXXXX). Bila diisi, GA4 dimuat lewat GTM; GA_MEASUREMENT_ID hanya
+// dipakai langsung selama GTM belum diisi, agar kunjungan tidak terhitung dua kali.
+const GTM_ID = /^GTM-[A-Z0-9]+$/.test(env('GTM_ID')) ? env('GTM_ID') : '';
 // Measurement ID Google Analytics 4 (G-XXXXXXXXXX). Nilai yang formatnya salah diabaikan.
-const GA_ID = /^G-[A-Z0-9]+$/.test(env('GA_MEASUREMENT_ID')) ? env('GA_MEASUREMENT_ID') : '';
+const GA_ID = !GTM_ID && /^G-[A-Z0-9]+$/.test(env('GA_MEASUREMENT_ID')) ? env('GA_MEASUREMENT_ID') : '';
+
+// Jenis halaman untuk laporan GA4, dari pola rute Astro.
+const PAGE_TYPES: Record<string, string> = {
+  '/': 'beranda',
+  '/[category]/[slug]': 'artikel',
+  '/[category]': 'kategori',
+  '/tag/[tag]': 'tag',
+  '/penulis/[author]': 'penulis',
+  '/cari': 'pencarian',
+  '/indeks': 'indeks',
+  '/tersimpan': 'tersimpan',
+  '/preview': 'pratinjau',
+  '/404': 'tidak_ditemukan',
+};
+const pageData = {
+  page_type: PAGE_TYPES[Astro.routePattern] ?? 'halaman',
+  content_group: PAGE_TYPES[Astro.routePattern] ?? 'halaman',
+  ...analytics,
+};
 
 const organization = {
   '@context': 'https://schema.org',
@@ -45,6 +71,32 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
     <link rel="sitemap" href="/sitemap.xml" />
     {GOOGLE_VERIFICATION && <meta name="google-site-verification" content={GOOGLE_VERIFICATION} />}
     {BING_VERIFICATION && <meta name="msvalidate.01" content={BING_VERIFICATION} />}
+    {GTM_ID && (
+      <>
+        {/* Data halaman masuk dataLayer sebelum GTM dimuat, supaya ikut terkirim bersama page_view.
+            Umur artikel dihitung di browser karena HTML artikel disimpan di cache. */}
+        <script is:inline define:vars={{ pageData }}>
+          if (pageData.publish_date) {
+            const days = Math.floor((Date.now() - Date.parse(pageData.publish_date)) / 86400000);
+            pageData.content_age = days < 1 ? '0-1 hari' : days <= 7 ? '2-7 hari' : days <= 30 ? '8-30 hari' : days <= 180 ? '1-6 bulan' : '6+ bulan';
+          }
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push(pageData);
+        </script>
+        <script is:inline define:vars={{ GTM_ID }}>
+          (function (w, d, s, l, i) {
+            w[l] = w[l] || [];
+            w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+            var f = d.getElementsByTagName(s)[0],
+              j = d.createElement(s),
+              dl = l != 'dataLayer' ? '&l=' + l : '';
+            j.async = true;
+            j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+            f.parentNode.insertBefore(j, f);
+          })(window, document, 'script', 'dataLayer', GTM_ID);
+        </script>
+      </>
+    )}
     {GA_ID && (
       <>
         <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}></script>
@@ -91,6 +143,9 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
     </script>
   </head>
   <body class="flex min-h-screen flex-col">
+    {GTM_ID && (
+      <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`} height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    )}
     <a href="#konten" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-bg focus:px-3 focus:py-2">
       Langsung ke konten
     </a>
@@ -109,6 +164,7 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
     {ADS.client && <script type="application/json" id="ads-config" set:html={JSON.stringify(ADS)} />}
     <script>
       import '@/scripts/ads';
+      import '@/scripts/analytics';
 
       // Service worker hanya di produksi (di dev akan mengganggu hot reload).
       if (import.meta.env.PROD && 'serviceWorker' in navigator) {

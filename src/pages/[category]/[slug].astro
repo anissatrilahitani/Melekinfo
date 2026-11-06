@@ -57,6 +57,17 @@ const articleLd = {
   publishedTime={article.publishedAt}
   modifiedTime={article.updatedAt}
   jsonLd={articleLd}
+  analytics={{
+    content_group: article.categoryName,
+    article_id: article.id,
+    article_category: article.categoryName,
+    article_author: article.author.name,
+    article_tags: article.tags.map((t) => t.name).join(', ').slice(0, 100),
+    article_type: article.sponsored ? 'advertorial' : 'berita',
+    is_breaking: article.breaking ? 'ya' : 'tidak',
+    publish_date: article.publishedAt.toISOString().slice(0, 10),
+    reading_minutes: article.readingMinutes,
+  }}
 >
   <ArticleView article={article} html={html} toc={toc} related={related} next={next} />
 </BaseLayout>

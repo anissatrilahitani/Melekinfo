@@ -24,6 +24,7 @@ const personLd = {
 ---
 
 <BaseLayout
+  analytics={{ article_author: author.name }}
   title={author.name}
   description={author.bio || `Tulisan ${author.name} di ${SITE.name}.`}
   noindex={total === 0}

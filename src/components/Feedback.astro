@@ -23,6 +23,8 @@ const btn =
 </section>
 
 <script>
+  import { track } from '@/scripts/analytics';
+
   document.querySelectorAll<HTMLElement>('[data-feedback]').forEach((box) => {
     const id = box.dataset.feedback!;
     const key = `melek:vote:${id}`;
@@ -36,6 +38,7 @@ const btn =
     box.querySelectorAll<HTMLButtonElement>('[data-vote]').forEach((btn) =>
       btn.addEventListener('click', () => {
         const vote = btn.dataset.vote!;
+        track('article_feedback', { vote, item_id: Number(id) });
         fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Number(id), vote }) }).catch(() => {});
         try {
           localStorage.setItem(key, vote);

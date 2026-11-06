@@ -8,6 +8,8 @@
  * - Bila script AdSense gagal dimuat (mis. ad blocker), semua slot dihapus.
  * Hasilnya: pengunjung tidak pernah melihat kotak iklan kosong.
  */
+import { trackOnce } from './analytics';
+
 type AdsConfig = { client: string; slots: Record<string, string> };
 
 declare global {
@@ -83,6 +85,7 @@ async function fill(slot: HTMLElement) {
     await loadAdSense(config.client);
     (window.adsbygoogle = window.adsbygoogle || []).push({});
   } catch {
+    trackOnce('adblock_detected');
     document.querySelectorAll<HTMLElement>('.ad-slot').forEach(hide);
   }
 }

@@ -47,7 +47,7 @@ const tags = await trendingTags(6).catch(() => []);
         <p class="mt-4 text-xs text-subtle">Ketik minimal 2 huruf. Gunakan ↑ ↓ untuk memilih dan Enter untuk membuka.</p>
       </div>
 
-      <ul id="search-results" role="listbox" aria-label="Hasil pencarian" class="hidden divide-y divide-line"></ul>
+      <ul id="search-results" data-track-list="pencarian_popup" role="listbox" aria-label="Hasil pencarian" class="hidden divide-y divide-line"></ul>
       <p data-search-empty class="hidden px-4 py-8 text-center text-sm text-muted" role="status"></p>
       <a data-search-all href="/cari/" class="hidden border-t border-line px-4 py-3 text-center text-sm font-medium text-accent hover:bg-surface"></a>
     </div>
@@ -95,6 +95,8 @@ const tags = await trendingTags(6).catch(() => []);
 </style>
 
 <script>
+  import { track } from '@/scripts/analytics';
+
   type Result = { title: string; href: string; category: string; date: string; image: string };
 
   const modal = document.getElementById('search-modal') as HTMLDialogElement;
@@ -134,6 +136,10 @@ const tags = await trendingTags(6).catch(() => []);
     }),
   );
   modal.querySelector('[data-search-close]')?.addEventListener('click', close);
+  // Kata kunci yang berujung klik hasil (halaman /cari/ dicatat otomatis oleh GA4 lewat parameter ?q=).
+  list.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a')) track('search', { search_term: input.value.trim() });
+  });
   // Klik di luar panel menutup popup.
   modal.addEventListener('click', (e) => {
     if (e.target === modal) close();

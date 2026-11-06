@@ -64,7 +64,7 @@ const websiteLd = {
   <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
     <div class="min-w-0">
       {hero ? (
-        <ArticleCard article={hero} variant="hero" priority headingLevel="h2" />
+        <div data-track-list="headline"><ArticleCard article={hero} variant="hero" priority headingLevel="h2" /></div>
       ) : (
         <p class="text-muted">Belum ada artikel. Tulis dan terbitkan artikel pertama dari WordPress.</p>
       )}

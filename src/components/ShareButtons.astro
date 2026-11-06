@@ -67,6 +67,7 @@ const btn = 'flex size-9 sm:size-10 items-center justify-center rounded-full tex
       <li>
         <a
           href={n.href}
+          data-share={n.name}
           target="_blank"
           rel="noopener noreferrer nofollow"
           class:list={[btn, n.name === 'X' && 'ring-1 ring-white/15']}
@@ -95,10 +96,17 @@ const btn = 'flex size-9 sm:size-10 items-center justify-center rounded-full tex
 </div>
 
 <script>
+  import { track } from '@/scripts/analytics';
+
+  const itemId = document.querySelector<HTMLElement>('[data-view-id]')?.dataset.viewId ?? location.pathname;
+  document.querySelectorAll<HTMLAnchorElement>('[data-share]').forEach((a) =>
+    a.addEventListener('click', () => track('share', { method: a.dataset.share!.toLowerCase(), content_type: 'article', item_id: itemId })),
+  );
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) =>
     btn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(btn.dataset.copy!);
+        track('share', { method: 'copy_link', content_type: 'article', item_id: itemId });
       } catch {
         return;
       }

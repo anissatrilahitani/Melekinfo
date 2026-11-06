@@ -1,3 +1,4 @@
+import { track } from './analytics';
 import { isSaved, recordProgress, toggleSaved } from './library';
 
 /** Interaksi pembaca di halaman artikel: ukuran huruf, dengarkan, simpan, posisi baca, lightbox. */
@@ -18,6 +19,7 @@ tools?.querySelectorAll<HTMLButtonElement>('[data-font]').forEach((btn) =>
   btn.addEventListener('click', () => {
     const next = SCALES[Math.min(SCALES.length - 1, Math.max(0, currentScale() + Number(btn.dataset.font)))];
     document.documentElement.style.setProperty('--reader-scale', String(next));
+    track('font_size_change', { font_scale: next });
     try {
       localStorage.setItem('melek:font', String(next));
     } catch {}
@@ -53,6 +55,7 @@ if (listenBtn && 'speechSynthesis' in window && content) {
 
   listenBtn.addEventListener('click', () => {
     speechSynthesis.cancel();
+    track('listen_article', { action: speaking ? 'stop' : 'start' });
     if (speaking) return setState(false);
     // Ikuti bahasa halaman (berubah bila diterjemahkan Google Translate).
     const lang = document.documentElement.lang || 'id';
@@ -85,7 +88,11 @@ if (saveBtn && meta?.id) {
     saveBtn.querySelector('path')?.setAttribute('fill', saved ? 'currentColor' : 'none');
   };
   render(isSaved(meta.id));
-  saveBtn.addEventListener('click', () => render(toggleSaved(meta)));
+  saveBtn.addEventListener('click', () => {
+    const saved = toggleSaved(meta);
+    render(saved);
+    track('article_save', { action: saved ? 'save' : 'unsave', item_id: meta.id });
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -93,9 +100,17 @@ if (saveBtn && meta?.id) {
 // ---------------------------------------------------------------------------
 if (meta?.id && content) {
   let last = 0;
-  const track = () => {
+  // Tonggak baca untuk GA4 (25/50/75/100% isi artikel) dan waktu aktif membaca.
+  const milestones = [25, 50, 75, 100];
+  const startedAt = Date.now();
+  const check = () => {
     const rect = content.getBoundingClientRect();
     const progress = Math.min(1, Math.max(0, (innerHeight - rect.top) / (rect.height || 1)));
+    while (milestones.length && progress * 100 >= milestones[0] - 2) {
+      const percent = milestones.shift()!;
+      track('article_progress', { percent_read: percent, item_id: meta.id });
+      if (percent === 100) track('article_complete', { item_id: meta.id, engaged_seconds: Math.round((Date.now() - startedAt) / 1000) });
+    }
     if (Math.abs(progress - last) >= 0.05 || progress >= 0.99) {
       last = progress;
       recordProgress(meta, progress);
@@ -109,13 +124,13 @@ if (meta?.id && content) {
       ticking = true;
       setTimeout(() => {
         ticking = false;
-        track();
+        check();
       }, 500);
     },
     { passive: true },
   );
   // Tercatat walau pembaca belum menggulir.
-  setTimeout(track, 3000);
+  setTimeout(check, 3000);
 }
 
 // ---------------------------------------------------------------------------

@@ -78,6 +78,7 @@ const LANGUAGES = [
 
 <script>
   import { activeLanguage, setLanguage, initTranslate } from '@/scripts/translate';
+  import { track } from '@/scripts/analytics';
 
   const switcher = document.querySelector<HTMLDetailsElement>('.lang-switcher');
   const current = switcher?.querySelector('[data-lang-current]');
@@ -98,6 +99,7 @@ const LANGUAGES = [
     switcher.open = false;
     mark(btn.dataset.lang!);
     setLanguage(btn.dataset.lang!);
+    track('language_change', { language: btn.dataset.lang! });
   });
 
   // Tutup menu saat klik di luar.
