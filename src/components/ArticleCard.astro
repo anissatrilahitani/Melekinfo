@@ -50,7 +50,7 @@ const side = variant === 'compact' || variant === 'list';
         loading={priority ? 'eager' : 'lazy'}
         fetchpriority={priority ? 'high' : 'auto'}
         decoding="async"
-        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+        class="h-full w-full object-cover transition-transform duration-[400ms] ease-[cubic-bezier(0.2,0.6,0.2,1)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
       />
     ) : (
       <div class="flex h-full w-full items-center justify-center font-serif text-3xl text-subtle" aria-hidden="true">
@@ -66,14 +66,14 @@ const side = variant === 'compact' || variant === 'list';
     )}
     <H
       class:list={[
-        'font-serif font-semibold tracking-tight text-ink group-hover:text-accent',
+        'font-serif font-semibold tracking-tight text-ink transition-colors duration-150 group-hover:text-accent',
         variant === 'hero' && 'mt-1.5 text-[1.75rem] leading-[1.15] text-balance sm:text-[2.35rem]',
         variant === 'standard' && 'mt-1.5 text-lg leading-snug',
         variant === 'list' && 'mt-1 text-lg leading-snug',
         variant === 'compact' && 'line-clamp-3 text-[15px] leading-snug',
       ]}
     >
-      <a href={url} class="after:absolute after:inset-0">{title}</a>
+      <a href={url} class="headline-link after:absolute after:inset-0">{title}</a>
     </H>
     {variant !== 'compact' && !hideDescription && (
       <p class:list={['mt-2 text-muted', variant === 'hero' ? 'text-[17px] leading-relaxed' : 'line-clamp-2 text-sm']}>{description}</p>

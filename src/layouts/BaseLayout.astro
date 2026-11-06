@@ -165,6 +165,7 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
     <script>
       import '@/scripts/ads';
       import '@/scripts/analytics';
+      import '@/scripts/motion';
 
       // Service worker hanya di produksi (di dev akan mengganggu hot reload).
       if (import.meta.env.PROD && 'serviceWorker' in navigator) {

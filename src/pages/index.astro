@@ -70,7 +70,7 @@ const websiteLd = {
       )}
 
       {secondary.length > 0 && (
-        <div class="rule-row mt-8 border-t border-line pt-6" data-track-list="headline_pendamping">
+        <div class="rule-row mt-8 border-t border-line pt-6" data-track-list="headline_pendamping" data-reveal>
           {secondary.map((a) => <ArticleCard article={a} />)}
         </div>
       )}
@@ -82,7 +82,7 @@ const websiteLd = {
   {(latest.length > 0 || opinions.length > 0) && (
     <div class="container-page mt-14 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
       {latest.length > 0 && (
-        <section aria-labelledby="terbaru" class="min-w-0">
+        <section aria-labelledby="terbaru" class="min-w-0" data-reveal>
           <div class="section-head">
             <h2 id="terbaru">Berita terbaru</h2>
             <a href="/indeks/">Indeks berita →</a>
@@ -99,7 +99,7 @@ const websiteLd = {
       )}
 
       {opinions.length > 0 && (
-        <section aria-labelledby="kolom" class="lg:col-start-2">
+        <section aria-labelledby="kolom" class="lg:col-start-2" data-reveal>
           <div class="section-head">
             <h2 id="kolom">Kolom &amp; Opini</h2>
             <a href={`/${OPINION}/`}>Semua →</a>
@@ -127,7 +127,7 @@ const websiteLd = {
   )}
 
   {charts.length > 0 && (
-    <section aria-labelledby="data" class="container-page mt-14">
+    <section aria-labelledby="data" class="container-page mt-14" data-reveal>
       <div class="section-head">
         <h2 id="data">Data &amp; Grafik</h2>
         <span class="text-[13px] text-subtle">Angka di balik berita</span>
@@ -147,7 +147,7 @@ const websiteLd = {
   )}
 
   {sections.map((s) => (
-    <section aria-labelledby={`sec-${s.slug}`} class="container-page mt-14">
+    <section aria-labelledby={`sec-${s.slug}`} class="container-page mt-14" data-reveal>
       <div class="section-head">
         <h2 id={`sec-${s.slug}`}>{s.name}</h2>
         <a href={`/${s.slug}/`}>Lihat semua →</a>
