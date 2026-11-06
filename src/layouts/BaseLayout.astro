@@ -42,6 +42,17 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
         {/* Verifikasi kepemilikan situs untuk peninjauan AdSense (sebelum ada slot iklan). */}
         <meta name="google-adsense-account" content={ADS.client} />
         <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />
+        {/* Kode AdSense resmi: dibutuhkan untuk peninjauan situs dan Iklan Otomatis. Status muatnya
+            dicatat agar scripts/ads.ts tahu bila diblokir ad blocker. */}
+        <script
+          is:inline
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADS.client}`}
+          crossorigin="anonymous"
+          id="adsense-script"
+          onload="this.dataset.state='ok'"
+          onerror="this.dataset.state='error'"
+        ></script>
       </>
     )}
     <SEO {...seo} jsonLd={[organization, ...extraLd]} />

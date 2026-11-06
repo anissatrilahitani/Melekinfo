@@ -23,6 +23,15 @@ let scriptLoaded: Promise<void> | null = null;
 
 function loadAdSense(client: string) {
   scriptLoaded ??= new Promise((resolve, reject) => {
+    // Biasanya script sudah dipasang di <head> oleh BaseLayout; cukup tunggu hasil muatnya.
+    const existing = document.getElementById('adsense-script') as HTMLScriptElement | null;
+    if (existing) {
+      if (existing.dataset.state === 'ok') return resolve();
+      if (existing.dataset.state === 'error') return reject(new Error('AdSense diblokir atau gagal dimuat'));
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('AdSense diblokir atau gagal dimuat')), { once: true });
+      return;
+    }
     const s = document.createElement('script');
     s.async = true;
     s.crossOrigin = 'anonymous';
