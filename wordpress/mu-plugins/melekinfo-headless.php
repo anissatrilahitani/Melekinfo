@@ -490,6 +490,12 @@ add_action('personal_options_update', $melekinfo_save_avatar);
 add_action('edit_user_profile_update', $melekinfo_save_avatar);
 
 // ---------------------------------------------------------------------------
+// 2f. Site Kit by Google: properti yang dihubungkan adalah frontend (melekinfo.com),
+//     bukan alamat CMS. Tanpa ini Site Kit mendaftarkan dan membaca data cms.melekinfo.com.
+// ---------------------------------------------------------------------------
+add_filter('googlesitekit_site_url', fn() => melekinfo_frontend_url());
+
+// ---------------------------------------------------------------------------
 // 3. Pratinjau draf di frontend (link bertanda tangan HMAC, berlaku 1 jam)
 // ---------------------------------------------------------------------------
 function melekinfo_preview_sig(int $id, int $exp): string {
