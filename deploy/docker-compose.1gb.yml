@@ -27,3 +27,6 @@ services:
 
   backup:
     mem_limit: 128m
+
+  wpcli:
+    mem_limit: 192m

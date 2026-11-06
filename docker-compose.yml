@@ -7,6 +7,30 @@ x-wp-db: &wp-db
   MARIADB_USER: ${WP_DB_USER:-wordpress}
   MARIADB_PASSWORD: ${WP_DB_PASSWORD:?Isi WP_DB_PASSWORD di .env}
 
+# Konfigurasi WordPress, dipakai bersama oleh service "wordpress" dan "wpcli".
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: ${WP_DB_NAME:-wordpress}
+  WORDPRESS_DB_USER: ${WP_DB_USER:-wordpress}
+  WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD}
+  WORDPRESS_CONFIG_EXTRA: |
+    define('WP_HOME', '${CMS_URL:-https://cms.melekinfo.com}');
+    define('WP_SITEURL', '${CMS_URL:-https://cms.melekinfo.com}');
+    if (($$_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') { $$_SERVER['HTTPS'] = 'on'; }
+    // IP asli pengunjung dari Caddy (satu-satunya pintu masuk ke WordPress). Caddy menimpa
+    // X-Forwarded-For dari klien biasa, jadi nilai pertama bisa dipercaya. Tanpa ini semua
+    // pengunjung terlihat ber-IP Caddy dan plugin pembatas login akan mengunci semua orang.
+    if (!empty($$_SERVER['HTTP_X_FORWARDED_FOR'])) { $$_SERVER['REMOTE_ADDR'] = trim(explode(',', $$_SERVER['HTTP_X_FORWARDED_FOR'])[0]); }
+    define('DISALLOW_FILE_EDIT', true);
+    define('WP_POST_REVISIONS', 20);
+    define('AUTOMATIC_UPDATER_DISABLED', false);
+    define('WP_AUTO_UPDATE_CORE', 'minor');
+    define('MELEKINFO_FRONTEND_URL', '${SITE_URL:-https://melekinfo.com}');
+    define('MELEKINFO_REVALIDATE_URL', 'http://app:4321/api/revalidate');
+    define('MELEKINFO_PUSH_URL', 'http://app:4321/api/push/send');
+    define('MELEKINFO_REVALIDATE_SECRET', '${REVALIDATE_SECRET:?Isi REVALIDATE_SECRET di .env}');
+    define('MELEKINFO_PREVIEW_SECRET', '${PREVIEW_SECRET:?Isi PREVIEW_SECRET di .env}');
+
 services:
   # Database WordPress (WordPress hanya mendukung MySQL/MariaDB).
   db:
@@ -30,24 +54,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      WORDPRESS_DB_HOST: db
-      WORDPRESS_DB_NAME: ${WP_DB_NAME:-wordpress}
-      WORDPRESS_DB_USER: ${WP_DB_USER:-wordpress}
-      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD}
-      WORDPRESS_CONFIG_EXTRA: |
-        define('WP_HOME', '${CMS_URL:-https://cms.melekinfo.com}');
-        define('WP_SITEURL', '${CMS_URL:-https://cms.melekinfo.com}');
-        if (($$_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') { $$_SERVER['HTTPS'] = 'on'; }
-        define('DISALLOW_FILE_EDIT', true);
-        define('WP_POST_REVISIONS', 20);
-        define('AUTOMATIC_UPDATER_DISABLED', false);
-        define('WP_AUTO_UPDATE_CORE', 'minor');
-        define('MELEKINFO_FRONTEND_URL', '${SITE_URL:-https://melekinfo.com}');
-        define('MELEKINFO_REVALIDATE_URL', 'http://app:4321/api/revalidate');
-        define('MELEKINFO_PUSH_URL', 'http://app:4321/api/push/send');
-        define('MELEKINFO_REVALIDATE_SECRET', '${REVALIDATE_SECRET:?Isi REVALIDATE_SECRET di .env}');
-        define('MELEKINFO_PREVIEW_SECRET', '${PREVIEW_SECRET:?Isi PREVIEW_SECRET di .env}');
+    environment: *wp-env
     volumes:
       - wpdata:/var/www/html
       - ./wordpress/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
@@ -55,6 +62,20 @@ services:
     # Untuk development lokal: buka http://localhost:8080/wp-admin
     ports:
       - '127.0.0.1:8080:80'
+
+  # WP-CLI untuk administrasi dari terminal; tidak berjalan terus, hanya saat dipanggil:
+  #   docker compose run --rm wpcli wp plugin list
+  wpcli:
+    image: wordpress:cli-php8.3
+    profiles: ['tools']
+    user: '33:33'
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *wp-env
+    volumes:
+      - wpdata:/var/www/html
+      - ./wordpress/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
 
   # Frontend Astro di https://<domain>
   app:
