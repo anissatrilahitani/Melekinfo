@@ -15,6 +15,8 @@ const ADS = getAds();
 // Kode verifikasi Google Search Console dan Bing Webmaster (hanya nilai content-nya).
 const GOOGLE_VERIFICATION = env('GOOGLE_SITE_VERIFICATION');
 const BING_VERIFICATION = env('BING_SITE_VERIFICATION');
+// Measurement ID Google Analytics 4 (G-XXXXXXXXXX). Nilai yang formatnya salah diabaikan.
+const GA_ID = /^G-[A-Z0-9]+$/.test(env('GA_MEASUREMENT_ID')) ? env('GA_MEASUREMENT_ID') : '';
 
 const organization = {
   '@context': 'https://schema.org',
@@ -43,6 +45,19 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
     <link rel="sitemap" href="/sitemap.xml" />
     {GOOGLE_VERIFICATION && <meta name="google-site-verification" content={GOOGLE_VERIFICATION} />}
     {BING_VERIFICATION && <meta name="msvalidate.01" content={BING_VERIFICATION} />}
+    {GA_ID && (
+      <>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}></script>
+        <script is:inline define:vars={{ GA_ID }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() {
+            dataLayer.push(arguments);
+          }
+          gtag('js', new Date());
+          gtag('config', GA_ID);
+        </script>
+      </>
+    )}
     {ADS.client && (
       <>
         {/* Verifikasi kepemilikan situs untuk peninjauan AdSense (sebelum ada slot iklan). */}
