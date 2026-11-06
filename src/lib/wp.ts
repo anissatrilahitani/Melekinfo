@@ -59,7 +59,12 @@ async function request<T>(path: string, query: Query = {}, auth = false) {
 
   const headers: Record<string, string> = { Accept: 'application/json' };
   // Application Password WordPress, hanya untuk pratinjau draf (tidak pernah dikirim ke browser).
-  if (auth) headers.Authorization = `Basic ${Buffer.from(`${env('WP_APP_USER')}:${env('WP_APP_PASSWORD')}`).toString('base64')}`;
+  if (auth) {
+    headers.Authorization = `Basic ${Buffer.from(`${env('WP_APP_USER')}:${env('WP_APP_PASSWORD')}`).toString('base64')}`;
+    // WordPress hanya menerima Application Password lewat HTTPS. Jaringan internal Docker memakai
+    // HTTP, jadi tandai sebagai HTTPS (wp-config menyalakan $_SERVER['HTTPS'] dari header ini).
+    headers['X-Forwarded-Proto'] = 'https';
+  }
 
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(Number(env('WP_TIMEOUT_MS')) || 10_000) });
   if (!res.ok) throw new WpError(res.status, `WordPress ${res.status} untuk ${url.pathname}`);
