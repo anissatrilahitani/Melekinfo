@@ -99,7 +99,8 @@ function melekinfo_category_fields(int $order, bool $in_menu, bool $table): void
 add_action('category_add_form_fields', fn() => melekinfo_category_fields(0, true, false));
 add_action('category_edit_form_fields', fn($term) => melekinfo_category_fields(
 	(int) get_term_meta($term->term_id, 'melekinfo_order', true),
-	get_term_meta($term->term_id, 'melekinfo_in_menu', true) !== '0',
+	// Meta boolean tersimpan sebagai '' (false) atau '1'; bila belum ada, default-nya true.
+	(bool) get_term_meta($term->term_id, 'melekinfo_in_menu', true),
 	true
 ));
 
@@ -125,7 +126,7 @@ add_filter('manage_category_custom_column', function ($out, $column, $term_id) {
 	if ($term_id === (int) get_option('default_category')) {
 		return '<span style="color:#999">Tidak tampil (kategori bawaan)</span>';
 	}
-	$in_menu = get_term_meta($term_id, 'melekinfo_in_menu', true) !== '0';
+	$in_menu = (bool) get_term_meta($term_id, 'melekinfo_in_menu', true);
 	return $in_menu ? '#' . (int) get_term_meta($term_id, 'melekinfo_order', true) : '<span style="color:#999">Disembunyikan</span>';
 }, 10, 3);
 
