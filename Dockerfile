@@ -3,8 +3,15 @@
 # ---- build ----
 FROM node:22-alpine AS build
 WORKDIR /app
+# Server kecil (RAM 1 GiB): batasi heap Node supaya build tidak menghabiskan RAM,
+# dan kurangi pekerjaan npm yang tidak perlu.
+ARG BUILD_NODE_HEAP_MB=640
+ENV NODE_OPTIONS=--max-old-space-size=${BUILD_NODE_HEAP_MB} \
+    npm_config_audit=false \
+    npm_config_fund=false \
+    npm_config_update_notifier=false
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --no-progress
 COPY . .
 ARG SITE_URL=https://melekinfo.com
 ENV SITE_URL=$SITE_URL
