@@ -25,6 +25,8 @@ Semuanya open-source dan gratis; biaya hanya domain dan server.
 
 ## Deploy ke VPS
 
+Panduan lengkap langkah demi langkah (termasuk server RAM 1 GiB, deploy key GitHub, dan Cloudflare) ada di [DEPLOY.md](DEPLOY.md). Ringkasnya:
+
 Kebutuhan: VPS Linux minimal 2 GB RAM, Docker, dan DNS record `A` untuk `melekinfo.com`, `www.melekinfo.com`, dan `cms.melekinfo.com` yang mengarah ke IP VPS.
 
 ```bash

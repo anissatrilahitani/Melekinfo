@@ -1,0 +1,29 @@
+# Override untuk server kecil (RAM 1 GiB + swap 2 GiB), mis. Alibaba Simple Application Server.
+# Aktifkan dengan menambahkan baris ini di .env (tanpa perlu flag -f):
+#   COMPOSE_FILE=docker-compose.yml:deploy/docker-compose.1gb.yml
+#
+# Tujuannya: setiap container punya batas memori, sehingga satu proses yang rakus
+# tidak membuat seluruh server kehabisan RAM (yang dimatikan Linux biasanya database).
+
+services:
+  db:
+    mem_limit: 280m
+    volumes:
+      - ./deploy/mariadb-small.cnf:/etc/mysql/conf.d/zz-small.cnf:ro
+
+  wordpress:
+    mem_limit: 360m
+    volumes:
+      - ./deploy/apache-small.conf:/etc/apache2/conf-enabled/zz-small.conf:ro
+
+  app:
+    mem_limit: 256m
+    environment:
+      # Batasi heap Node agar tidak melewati mem_limit container.
+      NODE_OPTIONS: --max-old-space-size=160
+
+  caddy:
+    mem_limit: 96m
+
+  backup:
+    mem_limit: 128m
