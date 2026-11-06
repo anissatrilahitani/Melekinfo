@@ -28,8 +28,9 @@ step "Zona waktu Asia/Jakarta"
 timedatectl set-timezone Asia/Jakarta
 
 step "Swap 2 GiB"
-if swapon --show | grep -q '/swapfile'; then
-  echo "Swap sudah ada, dilewati."
+if [[ -n "$(swapon --show --noheadings)" ]]; then
+  # Banyak penyedia VPS (mis. Tencent Lighthouse) sudah memasang swap sendiri.
+  echo "Swap sudah ada, dilewati:"; swapon --show
 else
   fallocate -l 2G /swapfile
   chmod 600 /swapfile
