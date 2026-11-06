@@ -24,7 +24,7 @@ if (!picks) {
   <AdSlot placement="sidebar" />
 
   {picks.length > 0 && (
-    <section aria-labelledby="pilihan-redaksi">
+    <section aria-labelledby="pilihan-redaksi" data-track-list={`sidebar_${heading.toLowerCase().replace(/\W+/g, '_')}`}>
       <div class="section-head !mb-4"><h2 id="pilihan-redaksi">{heading}</h2></div>
       <ol class="divide-y divide-line">
         {picks.map((a, i) => (

@@ -132,7 +132,7 @@ const notice = {
     </section>
 
     {next && (
-      <a href={articlePath(next)} class="group mt-10 flex items-center gap-4 border-y-[3px] border-ink py-4">
+      <a href={articlePath(next)} data-track-list="artikel_berikutnya" class="group mt-10 flex items-center gap-4 border-y-[3px] border-ink py-4">
         <div class="min-w-0 flex-1">
           <p class="kicker">Artikel berikutnya</p>
           <p class="mt-1 font-serif text-xl leading-snug font-semibold group-hover:text-accent">{next.title}</p>
