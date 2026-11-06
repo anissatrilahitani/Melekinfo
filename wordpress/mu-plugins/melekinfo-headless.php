@@ -130,6 +130,49 @@ add_filter('manage_category_custom_column', function ($out, $column, $term_id) {
 }, 10, 3);
 
 // ---------------------------------------------------------------------------
+// 2a. Topik pilihan: tag yang dicentang tampil di bar "Topik" di bawah header situs
+// ---------------------------------------------------------------------------
+add_action('init', function () {
+	register_term_meta('post_tag', 'melekinfo_topic', [
+		'type' => 'boolean',
+		'single' => true,
+		'default' => false,
+		'show_in_rest' => true,
+		'sanitize_callback' => 'rest_sanitize_boolean',
+	]);
+});
+
+function melekinfo_topic_field(bool $checked, bool $table): void {
+	wp_nonce_field('melekinfo_topic', 'melekinfo_topic_nonce');
+	$input = sprintf('<label><input type="checkbox" name="melekinfo_topic" value="1" %s> Tampilkan sebagai Topik pilihan di bawah header situs</label>', checked($checked, true, false));
+	$hint = '<p class="description">Untuk isu yang sedang berjalan (mis. "Gejolak Pasar"). Isi Deskripsi tag sebagai pengantar di halaman topik.</p>';
+	if ($table) {
+		printf('<tr class="form-field"><th scope="row">Topik pilihan</th><td>%s%s</td></tr>', $input, $hint);
+	} else {
+		printf('<div class="form-field">%s%s</div>', $input, $hint);
+	}
+}
+add_action('post_tag_add_form_fields', fn() => melekinfo_topic_field(false, false));
+add_action('post_tag_edit_form_fields', fn($term) => melekinfo_topic_field((bool) get_term_meta($term->term_id, 'melekinfo_topic', true), true));
+
+$melekinfo_save_topic = function ($term_id) {
+	if (!isset($_POST['melekinfo_topic_nonce']) || !wp_verify_nonce($_POST['melekinfo_topic_nonce'], 'melekinfo_topic')) {
+		return;
+	}
+	if (!current_user_can('manage_categories')) {
+		return;
+	}
+	update_term_meta($term_id, 'melekinfo_topic', empty($_POST['melekinfo_topic']) ? '0' : '1');
+};
+add_action('created_post_tag', $melekinfo_save_topic);
+add_action('edited_post_tag', $melekinfo_save_topic);
+
+add_filter('manage_edit-post_tag_columns', fn($cols) => array_slice($cols, 0, 2, true) + ['melekinfo_topic' => 'Topik'] + array_slice($cols, 2, null, true));
+add_filter('manage_post_tag_custom_column', function ($out, $column, $term_id) {
+	return $column === 'melekinfo_topic' && get_term_meta($term_id, 'melekinfo_topic', true) ? '★ Topik pilihan' : $out;
+}, 10, 3);
+
+// ---------------------------------------------------------------------------
 // 2b. Penanda artikel: Advertorial (konten berbayar) dan Breaking news
 // ---------------------------------------------------------------------------
 add_action('init', function () {

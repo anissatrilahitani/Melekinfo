@@ -1,29 +1,44 @@
 ---
 import ArticleBadges from './ArticleBadges.astro';
 import { articlePath, type ArticleSummary } from '@/lib/content';
-import { formatDate } from '@/lib/text';
+import { formatDateTime } from '@/lib/text';
 
 interface Props {
   article: ArticleSummary;
-  variant?: 'hero' | 'standard' | 'compact';
+  /**
+   * hero: headline utama · standard: kartu bergambar · list: baris dengan gambar kecil di kanan ·
+   * compact: judul + gambar kecil (sidebar).
+   */
+  variant?: 'hero' | 'standard' | 'list' | 'compact';
   /** Hanya untuk gambar di atas lipatan (LCP). */
   priority?: boolean;
   headingLevel?: 'h2' | 'h3';
+  /** Sembunyikan ringkasan (untuk kartu kecil di kluster headline). */
+  hideDescription?: boolean;
 }
 
-const { article, variant = 'standard', priority = false, headingLevel: H = 'h3' } = Astro.props;
-const { title, description, cover, categoryName, publishedAt, readingMinutes } = article;
+const { article, variant = 'standard', priority = false, headingLevel: H = 'h3', hideDescription = false } = Astro.props;
+const { title, description, cover, categoryName, publishedAt, readingMinutes, author } = article;
 const url = articlePath(article);
 
 const layout = {
   hero: { sizes: '(min-width: 1024px) 720px, 100vw', aspect: 'aspect-[16/9]' },
   standard: { sizes: '(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw', aspect: 'aspect-[3/2]' },
+  list: { sizes: '160px', aspect: 'aspect-[4/3]' },
   compact: { sizes: '96px', aspect: 'aspect-square' },
 }[variant];
+const side = variant === 'compact' || variant === 'list';
 ---
 
-<article class:list={['group relative', variant === 'compact' && 'flex gap-3']}>
-  <div class:list={['overflow-hidden rounded-lg bg-surface', layout.aspect, variant === 'compact' && 'w-24 shrink-0']}>
+<article class:list={['group relative', side && 'flex gap-4', variant === 'list' && 'flex-row-reverse items-start']}>
+  <div
+    class:list={[
+      'overflow-hidden bg-surface',
+      layout.aspect,
+      variant === 'compact' && 'w-20 shrink-0',
+      variant === 'list' && 'w-28 shrink-0 sm:w-40',
+    ]}
+  >
     {cover ? (
       <img
         src={cover.src}
@@ -44,7 +59,7 @@ const layout = {
     )}
   </div>
 
-  <div class:list={[variant !== 'compact' && 'mt-3', 'min-w-0']}>
+  <div class:list={[!side && 'mt-3', 'min-w-0 flex-1']}>
     {variant !== 'compact' && <ArticleBadges article={article} />}
     {variant === 'compact' && (article.breaking || article.sponsored) && (
       <div class="mb-1"><ArticleBadges article={article} showCategory={false} /></div>
@@ -52,18 +67,26 @@ const layout = {
     <H
       class:list={[
         'font-serif font-semibold tracking-tight text-ink group-hover:text-accent',
-        variant === 'hero' && 'mt-2 text-2xl leading-tight sm:text-3xl',
-        variant === 'standard' && 'mt-2 text-lg leading-snug',
+        variant === 'hero' && 'mt-1.5 text-[1.75rem] leading-[1.15] text-balance sm:text-[2.35rem]',
+        variant === 'standard' && 'mt-1.5 text-lg leading-snug',
+        variant === 'list' && 'mt-1 text-lg leading-snug',
         variant === 'compact' && 'line-clamp-3 text-[15px] leading-snug',
       ]}
     >
       <a href={url} class="after:absolute after:inset-0">{title}</a>
     </H>
-    {variant !== 'compact' && (
-      <p class:list={['mt-2 text-muted', variant === 'hero' ? 'text-base' : 'line-clamp-2 text-sm']}>{description}</p>
+    {variant !== 'compact' && !hideDescription && (
+      <p class:list={['mt-2 text-muted', variant === 'hero' ? 'text-[17px] leading-relaxed' : 'line-clamp-2 text-sm']}>{description}</p>
     )}
     <p class="mt-2 text-xs text-subtle">
-      <time datetime={publishedAt.toISOString()}>{formatDate(publishedAt)}</time> · {readingMinutes} menit baca
+      {variant !== 'compact' && (
+        <>
+          <span translate="no" class="notranslate font-medium text-muted">{author.name}</span>
+          <span aria-hidden="true"> · </span>
+        </>
+      )}
+      <time datetime={publishedAt.toISOString()}>{formatDateTime(publishedAt)}</time>
+      {variant === 'hero' && <span> · {readingMinutes} menit baca</span>}
     </p>
   </div>
 </article>

@@ -4,30 +4,51 @@ import ArticleCard from '@/components/ArticleCard.astro';
 import Breadcrumb from '@/components/Breadcrumb.astro';
 import Pagination from '@/components/Pagination.astro';
 import { SITE } from '@/site.config';
-import { getTag, listArticles } from '@/lib/content';
+import { featuredTopics, getTag, listArticles } from '@/lib/content';
 
 const tag = await getTag(Astro.params.tag!);
 if (!tag) return new Response(null, { status: 404 });
 
 const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
-const { items: articles, total, totalPages } = await listArticles({ tagId: tag.id, limit: SITE.pageSize, page });
+const [{ items: articles, total, totalPages }, topics] = await Promise.all([
+  listArticles({ tagId: tag.id, limit: SITE.pageSize, page }),
+  featuredTopics().catch(() => []),
+]);
 if (articles.length === 0) return new Response(null, { status: 404 });
 const href = `/tag/${tag.slug}/`;
-// Halaman tag tipis rawan dianggap konten duplikat; noindex sampai isinya cukup banyak.
+// Topik pilihan disusun redaksi dan diberi pengantar, jadi layak diindeks walau artikelnya masih sedikit.
+const topic = topics.find((t) => t.id === tag.id);
+const [lead, ...rest] = articles;
+const showLead = page === 1 && Boolean(lead);
 ---
 
 <BaseLayout
-  title={`Tag: ${tag.name}`}
-  description={`Kumpulan artikel tentang ${tag.name}.`}
-  noindex={total < 5}
+  title={topic ? `Topik: ${tag.name}` : `Tag: ${tag.name}`}
+  description={topic?.description || `Kumpulan artikel tentang ${tag.name}.`}
+  noindex={!topic && total < 5}
   canonical={page > 1 ? `${href}?page=${page}` : href}
 >
   <div class="container-page mt-8">
-    <Breadcrumb items={[{ name: `#${tag.name}`, href }]} />
-    <h1 class="mt-4 border-b border-line pb-6 font-serif text-4xl font-semibold">#{tag.name}</h1>
-    <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-      {articles.map((a) => <ArticleCard article={a} headingLevel="h2" />)}
-    </div>
+    <Breadcrumb items={[{ name: topic ? tag.name : `#${tag.name}`, href }]} />
+    <header class="mt-4 border-b border-line pb-6">
+      <p class="kicker">{topic ? 'Topik pilihan' : 'Tag'}</p>
+      <h1 class="mt-1 font-serif text-4xl font-semibold tracking-tight">{topic ? tag.name : `#${tag.name}`}</h1>
+      {topic?.description && <p class="mt-3 max-w-2xl text-lg text-muted">{topic.description}</p>}
+      <p class="mt-3 text-sm text-subtle">{total} artikel</p>
+    </header>
+
+    {showLead ? (
+      <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <ArticleCard article={lead} variant="hero" headingLevel="h2" priority />
+        <div class="divide-y divide-line">
+          {rest.map((a) => <div class="py-5 first:pt-0"><ArticleCard article={a} variant="list" headingLevel="h2" /></div>)}
+        </div>
+      </div>
+    ) : (
+      <div class="mt-8 divide-y divide-line">
+        {articles.map((a) => <div class="py-5 first:pt-0"><ArticleCard article={a} variant="list" headingLevel="h2" /></div>)}
+      </div>
+    )}
     <Pagination page={page} totalPages={totalPages} />
   </div>
 </BaseLayout>

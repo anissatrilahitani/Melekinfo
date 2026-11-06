@@ -2,16 +2,22 @@
 import AdSlot from './AdSlot.astro';
 import ArticleCard from './ArticleCard.astro';
 import Newsletter from './Newsletter.astro';
-import { editorPicks, popularArticles } from '@/lib/content';
+import { editorPicks, popularArticles, type ArticleSummary } from '@/lib/content';
 
 interface Props {
   excludeId?: number;
+  /** Daftar yang sudah disiapkan halaman (beranda memilihnya sendiri agar tidak dobel). */
+  picks?: ArticleSummary[];
+  heading?: string;
 }
 
-// Terpopuler (dari jumlah views 7 hari) bila datanya sudah ada; kalau belum, Pilihan redaksi.
-const popular = (await popularArticles(6, 7)).filter((a) => a.id !== Astro.props.excludeId).slice(0, 5);
-const picks = popular.length >= 3 ? popular : await editorPicks(5, Astro.props.excludeId);
-const heading = popular.length >= 3 ? 'Terpopuler' : 'Pilihan redaksi';
+let { picks, heading = 'Terpopuler' } = Astro.props;
+if (!picks) {
+  // Terpopuler (dari jumlah views 7 hari) bila datanya sudah ada; kalau belum, Pilihan redaksi.
+  const popular = (await popularArticles(6, 7)).filter((a) => a.id !== Astro.props.excludeId).slice(0, 5);
+  picks = popular.length >= 3 ? popular : await editorPicks(5, Astro.props.excludeId);
+  heading = popular.length >= 3 ? 'Terpopuler' : 'Pilihan redaksi';
+}
 ---
 
 <aside class="space-y-8 lg:sticky lg:top-20 lg:self-start">
@@ -19,11 +25,11 @@ const heading = popular.length >= 3 ? 'Terpopuler' : 'Pilihan redaksi';
 
   {picks.length > 0 && (
     <section aria-labelledby="pilihan-redaksi">
-      <h2 id="pilihan-redaksi" class="mb-4 border-b border-line pb-2 text-sm font-semibold">{heading}</h2>
-      <ol class="space-y-4">
+      <div class="section-head !mb-4"><h2 id="pilihan-redaksi">{heading}</h2></div>
+      <ol class="divide-y divide-line">
         {picks.map((a, i) => (
-          <li class="flex gap-3">
-            <span class="font-serif text-2xl leading-none text-accent" aria-hidden="true">{i + 1}</span>
+          <li class="flex gap-3 py-3.5 first:pt-0">
+            <span class="w-6 shrink-0 font-serif text-[1.65rem] leading-none font-semibold text-accent tabular-nums" aria-hidden="true">{i + 1}</span>
             <ArticleCard article={a} variant="compact" />
           </li>
         ))}

@@ -9,12 +9,14 @@ export type WpTerm = {
   description: string;
   count: number;
   taxonomy: string;
-  // Diisi mu-plugin melekinfo-headless (hanya untuk kategori).
-  meta?: { melekinfo_order?: number; melekinfo_in_menu?: boolean };
+  // Diisi mu-plugin melekinfo-headless (order/in_menu untuk kategori, topic untuk tag).
+  meta?: { melekinfo_order?: number; melekinfo_in_menu?: boolean; melekinfo_topic?: boolean };
 };
 export type WpUser = { id: number; slug: string; name: string; description: string; url: string; avatar_urls?: Record<string, string> };
 export type WpMedia = {
   id: number;
+  /** ID artikel tempat media ini pertama kali diunggah. */
+  post?: number | null;
   source_url: string;
   alt_text: string;
   caption?: { rendered: string };

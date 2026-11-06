@@ -17,14 +17,23 @@ interface Props {
   html: string;
   toc: TocItem[];
   related: ArticleSummary[];
+  /** Artikel yang terbit tepat sebelum artikel ini. */
+  next?: ArticleSummary;
   preview?: boolean;
 }
 
-const { article, html, toc, related, preview = false } = Astro.props;
+const { article, html, toc, related, next, preview = false } = Astro.props;
 const path = articlePath(article);
 const url = new URL(path, Astro.site).href;
 const authorUrl = `/penulis/${article.author.slug}/`;
 const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() > 86_400_000;
+
+// Opini dipisahkan tegas dari berita; artikel pasar diberi penafian (bukan saran investasi).
+const notice = {
+  opini: 'Tulisan ini adalah opini pribadi penulis dan tidak selalu mencerminkan pandangan redaksi MelekInfo. Punya pendapat berbeda? Kirim tulisan tanggapan Anda lewat halaman Kontak.',
+  investasi: 'Artikel ini bersifat informasi, bukan ajakan untuk membeli atau menjual aset tertentu. Keputusan investasi sepenuhnya tanggung jawab pembaca.',
+  kripto: 'Aset kripto sangat fluktuatif. Artikel ini bersifat informasi, bukan saran investasi. Gunakan hanya platform yang terdaftar dan diawasi OJK.',
+}[article.categorySlug];
 ---
 
 <div id="reading-progress" class="fixed top-0 left-0 z-50 h-0.5 w-full origin-left scale-x-0 bg-accent" aria-hidden="true"></div>
@@ -76,20 +85,29 @@ const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() 
           alt={article.cover.alt}
           loading="eager"
           fetchpriority="high"
-          class="aspect-[16/9] w-full rounded-lg object-cover"
+          class="aspect-[16/9] w-full object-cover"
         />
         {(article.cover.caption || article.cover.alt) && (
-          <figcaption class="mt-2 text-sm text-subtle">{article.cover.caption || article.cover.alt}</figcaption>
+          <figcaption class="mt-2 border-b border-line pb-2 text-[13px] leading-snug text-subtle">
+            {article.cover.alt && <span class="text-muted">{article.cover.alt}.</span>}
+            {article.cover.caption && article.cover.caption !== article.cover.alt && <span> {article.cover.caption}</span>}
+          </figcaption>
         )}
       </figure>
     )}
 
     <div class="prose-article mt-8 max-w-[68ch]" set:html={html} />
 
+    {notice && (
+      <aside class="mt-8 max-w-[68ch] border-l-[3px] border-line py-1 pl-4 text-sm text-muted" aria-label="Catatan redaksi">
+        <span class="font-semibold text-ink">Catatan redaksi:</span> {notice}
+      </aside>
+    )}
+
     {article.tags.length > 0 && (
       <ul class="mt-8 flex flex-wrap gap-2" aria-label="Tag">
         {article.tags.map((t) => (
-          <li><a href={`/tag/${t.slug}/`} class="rounded-full bg-surface px-3 py-1 text-sm text-muted hover:text-accent">#{t.name}</a></li>
+          <li><a href={`/tag/${t.slug}/`} class="border border-line px-2.5 py-1 text-[13px] text-muted hover:border-accent hover:text-accent">#{t.name}</a></li>
         ))}
       </ul>
     )}
@@ -113,12 +131,25 @@ const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() 
       </div>
     </section>
 
+    {next && (
+      <a href={articlePath(next)} class="group mt-10 flex items-center gap-4 border-y-[3px] border-ink py-4">
+        <div class="min-w-0 flex-1">
+          <p class="kicker">Artikel berikutnya</p>
+          <p class="mt-1 font-serif text-xl leading-snug font-semibold group-hover:text-accent">{next.title}</p>
+        </div>
+        {next.cover && <img src={next.cover.src} alt="" width="160" height="90" loading="lazy" class="hidden aspect-[16/9] w-36 object-cover sm:block" />}
+        <span class="text-2xl text-accent" aria-hidden="true">→</span>
+      </a>
+    )}
+
     {related.length > 0 && (
       <section class="mt-12" aria-labelledby="terkait">
-        <h2 id="terkait" class="mb-6 border-t-2 border-ink pt-3 font-serif text-2xl font-semibold">Baca juga</h2>
-        <div class="grid gap-8 sm:grid-cols-3">
-          {related.map((a) => <ArticleCard article={a} />)}
-        </div>
+        <div class="section-head"><h2 id="terkait">Baca juga</h2></div>
+        {related.length >= 3 ? (
+          <div class="rule-row">{related.map((a) => <ArticleCard article={a} />)}</div>
+        ) : (
+          <div class="divide-y divide-line">{related.map((a) => <div class="py-5 first:pt-0"><ArticleCard article={a} variant="list" /></div>)}</div>
+        )}
       </section>
     )}
   </article>

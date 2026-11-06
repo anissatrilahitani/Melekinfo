@@ -21,11 +21,12 @@ export type ArticleSummary = {
   sponsored: boolean;
   /** Badge "Breaking" hanya selama 24 jam sejak terbit. */
   breaking: boolean;
+  author: Author;
 };
 
 export type Author = { id: number; slug: string; name: string; bio: string; url: string; avatar: string };
-export type Tag = { id: number; slug: string; name: string };
-export type Article = ArticleSummary & { html: string; author: Author; tags: Tag[]; status: string };
+export type Tag = { id: number; slug: string; name: string; description?: string };
+export type Article = ArticleSummary & { html: string; tags: Tag[]; status: string };
 export type Category = { id: number; slug: string; name: string; description: string; count: number; order: number; inMenu: boolean };
 
 const EMBED = 'author,wp:featuredmedia,wp:term';
@@ -81,6 +82,7 @@ function toSummary(p: WpPost): ArticleSummary {
     categoryName: cat ? decodeEntities(cat.name) : 'Berita',
     sponsored: Boolean(p.meta?.melekinfo_sponsored),
     breaking: Boolean(p.meta?.melekinfo_breaking) && Date.now() - publishedAt.valueOf() < BREAKING_HOURS * 3_600_000,
+    author: toAuthor(p._embedded?.author?.[0]),
   };
 }
 
@@ -90,7 +92,6 @@ function toArticle(p: WpPost): Article {
     ...toSummary(p),
     html: p.content.rendered,
     status: p.status,
-    author: toAuthor(p._embedded?.author?.[0]),
     tags: terms.filter((t) => t.taxonomy === 'post_tag').map((t) => ({ id: t.id, slug: t.slug, name: decodeEntities(t.name) })),
   };
 }
@@ -163,6 +164,40 @@ export const trendingTags = (limit = 8) =>
       () => ({ data: [] as WpTerm[] }),
     );
     return data.map((t): Tag => ({ id: t.id, slug: t.slug, name: decodeEntities(t.name) }));
+  });
+
+/** Topik pilihan: tag yang dicentang "Topik pilihan" di WordPress → Pos → Tag, untuk bar topik di bawah header. */
+export const featuredTopics = () =>
+  cached('topics', 300, async () => {
+    const { data } = await wpGet<WpTerm[]>('/wp/v2/tags', { per_page: 100, hide_empty: true }).catch(() => ({ data: [] as WpTerm[] }));
+    return data
+      .filter((t) => t.meta?.melekinfo_topic)
+      .sort((a, b) => b.count - a.count)
+      .map((t): Tag & { count: number } => ({ id: t.id, slug: t.slug, name: decodeEntities(t.name), description: stripTags(t.description), count: t.count }));
+  });
+
+export type DataChart = { id: number; src: string; srcset: string; alt: string; width: number; height: number; article: ArticleSummary };
+
+/**
+ * Grafik data dari artikel (gambar yang nama filenya mengandung "grafik"), untuk blok "Data & Grafik" di beranda.
+ * Hanya grafik yang artikelnya sudah terbit.
+ */
+export const dataCharts = (limit = 4) =>
+  cached(`charts:${limit}`, 600, async () => {
+    const { data } = await wpGet<WpMedia[]>('/wp/v2/media', { search: 'grafik', media_type: 'image', per_page: limit * 3 }).catch(
+      () => ({ data: [] as WpMedia[] }),
+    );
+    const parents = [...new Set(data.map((m) => m.post).filter((id): id is number => Boolean(id)))];
+    if (!parents.length) return [];
+    const { items } = await listArticles({ includeIds: parents, limit: parents.length });
+    const charts: DataChart[] = [];
+    for (const m of data) {
+      const article = items.find((a) => a.id === m.post);
+      const cover = toCover(m);
+      if (!article || !cover || charts.some((c) => c.article.id === article.id)) continue;
+      charts.push({ id: m.id, src: cover.src, srcset: cover.srcset, alt: cover.alt, width: cover.width, height: cover.height, article });
+    }
+    return charts.slice(0, limit);
   });
 
 /** Semua kategori, diurutkan sesuai "Urutan menu" yang diatur di WordPress → Pos → Kategori. */

@@ -89,8 +89,30 @@
     @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
   }
 
+  /* Label rubrik di atas judul, gaya portal berita (huruf kapital kecil, tanpa kotak). */
   .kicker {
-    @apply inline-block rounded bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-ink;
+    @apply inline-block text-[11px] font-bold tracking-[0.12em] text-accent uppercase;
+  }
+  /* Judul seksi: garis tebal di atas, garis putus-putus di bawah (pola Tirto). */
+  .section-head {
+    @apply mb-6 flex items-baseline justify-between gap-4 border-t-[3px] border-b border-t-ink border-b-line pt-2.5 pb-2;
+    border-bottom-style: dashed;
+  }
+  .section-head h2 {
+    @apply font-serif text-xl font-semibold tracking-tight;
+  }
+  .section-head a {
+    @apply text-[13px] text-muted hover:text-accent;
+  }
+  /* Satu baris kartu dengan garis pemisah antarkolom (bukan kotak berbayang). */
+  .rule-row {
+    @apply grid gap-y-8 sm:auto-cols-fr sm:grid-flow-col;
+  }
+  .rule-row > * + * {
+    @apply sm:border-l sm:border-line sm:pl-6;
+  }
+  .rule-row > * {
+    @apply sm:pr-6 sm:last:pr-0;
   }
 
   /* Prose artikel memakai token, sehingga dark mode otomatis mengikuti. */
@@ -117,7 +139,7 @@
     @apply my-8;
   }
   .prose-article :where(img) {
-    @apply h-auto rounded-lg;
+    @apply h-auto;
   }
   .prose-article :where(.aligncenter) {
     @apply mx-auto;

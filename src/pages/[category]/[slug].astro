@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ArticleView from '@/components/ArticleView.astro';
 import { SITE } from '@/site.config';
-import { articlePath, getArticle, relatedArticles } from '@/lib/content';
+import { articlePath, getArticle, listArticles, relatedArticles } from '@/lib/content';
 import { renderContent } from '@/lib/html';
 
 const article = await getArticle(Astro.params.slug!);
@@ -13,7 +13,13 @@ const canonicalPath = articlePath(article);
 if (article.categorySlug !== Astro.params.category) return Astro.redirect(canonicalPath, 301);
 
 // 2 artikel terkait untuk "Baca juga" di dalam isi, sisanya untuk grid di akhir artikel.
-const relatedAll = await relatedArticles(article, 5);
+const [relatedAll, older, newest] = await Promise.all([
+  relatedArticles(article, 5),
+  listArticles({ before: article.publishedAt.toISOString(), limit: 1 }),
+  listArticles({ limit: 1, excludeId: article.id }),
+]);
+// "Artikel berikutnya" = yang terbit tepat sebelum ini; artikel tertua menyambung ke yang terbaru.
+const next = older.items[0] ?? newest.items[0];
 const inline = relatedAll.slice(0, 2);
 const related = relatedAll.length >= 5 ? relatedAll.slice(2) : relatedAll.slice(0, 3);
 const { html, toc } = await renderContent(article.id, article.updatedAt, article.html, {
@@ -52,5 +58,5 @@ const articleLd = {
   modifiedTime={article.updatedAt}
   jsonLd={articleLd}
 >
-  <ArticleView article={article} html={html} toc={toc} related={related} />
+  <ArticleView article={article} html={html} toc={toc} related={related} next={next} />
 </BaseLayout>
