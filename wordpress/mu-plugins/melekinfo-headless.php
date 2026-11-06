@@ -384,6 +384,112 @@ add_action('manage_post_posts_custom_column', function ($column, $post_id) {
 }, 10, 2);
 
 // ---------------------------------------------------------------------------
+// 2e. Foto profil penulis diunggah ke Media Library (Gravatar hanya cadangan)
+// ---------------------------------------------------------------------------
+function melekinfo_avatar_user_id($id_or_email): int {
+	if (is_numeric($id_or_email)) {
+		return (int) $id_or_email;
+	}
+	if ($id_or_email instanceof WP_User) {
+		return $id_or_email->ID;
+	}
+	if ($id_or_email instanceof WP_Post) {
+		return (int) $id_or_email->post_author;
+	}
+	if ($id_or_email instanceof WP_Comment) {
+		return (int) $id_or_email->user_id;
+	}
+	if (is_string($id_or_email) && is_email($id_or_email)) {
+		$user = get_user_by('email', $id_or_email);
+		return $user ? $user->ID : 0;
+	}
+	return 0;
+}
+
+// Dipakai juga oleh REST API (avatar_urls), sehingga frontend otomatis memakai foto ini.
+add_filter('pre_get_avatar_data', function ($args, $id_or_email) {
+	$user_id = melekinfo_avatar_user_id($id_or_email);
+	$attachment_id = $user_id ? (int) get_user_meta($user_id, 'melekinfo_avatar', true) : 0;
+	$size = (int) ($args['size'] ?? 96);
+	$url = $attachment_id ? wp_get_attachment_image_url($attachment_id, $size <= 150 ? 'thumbnail' : 'medium') : '';
+	if ($url) {
+		$args['url'] = $url;
+		$args['found_avatar'] = true;
+	}
+	return $args;
+}, 10, 2);
+
+add_action('admin_enqueue_scripts', function ($hook) {
+	if ($hook === 'profile.php' || $hook === 'user-edit.php') {
+		wp_enqueue_media();
+	}
+});
+
+add_filter('user_profile_picture_description', fn() => 'Ganti foto di bagian <strong>Foto profil</strong> di bawah.');
+
+$melekinfo_avatar_field = function (WP_User $user) {
+	$attachment_id = (int) get_user_meta($user->ID, 'melekinfo_avatar', true);
+	$url = $attachment_id ? wp_get_attachment_image_url($attachment_id, 'thumbnail') : '';
+	?>
+	<h2>Foto profil</h2>
+	<table class="form-table" role="presentation">
+		<tr>
+			<th scope="row">Foto</th>
+			<td>
+				<img id="melekinfo-avatar-preview" src="<?php echo esc_url($url); ?>" alt="" width="96" height="96"
+					style="border-radius:50%;object-fit:cover;display:<?php echo $url ? 'block' : 'none'; ?>;margin-bottom:8px">
+				<input type="hidden" name="melekinfo_avatar" id="melekinfo-avatar" value="<?php echo $attachment_id ?: ''; ?>">
+				<button type="button" class="button" id="melekinfo-avatar-pick">Pilih foto</button>
+				<button type="button" class="button-link-delete" id="melekinfo-avatar-remove" style="margin-left:8px;<?php echo $url ? '' : 'display:none'; ?>">Hapus foto</button>
+				<p class="description">Foto persegi, minimal 200×200 piksel. Tampil di kotak penulis artikel dan halaman penulis. Klik <strong>Update Profile</strong> setelah memilih.</p>
+			</td>
+		</tr>
+	</table>
+	<script>
+	(() => {
+		const input = document.getElementById('melekinfo-avatar');
+		const preview = document.getElementById('melekinfo-avatar-preview');
+		const remove = document.getElementById('melekinfo-avatar-remove');
+		let frame;
+		document.getElementById('melekinfo-avatar-pick').addEventListener('click', () => {
+			frame ??= wp.media({ title: 'Pilih foto profil', button: { text: 'Pakai foto ini' }, library: { type: 'image' }, multiple: false });
+			frame.off('select').on('select', () => {
+				const img = frame.state().get('selection').first().toJSON();
+				input.value = img.id;
+				preview.src = img.sizes?.thumbnail?.url ?? img.url;
+				preview.style.display = 'block';
+				remove.style.display = '';
+			});
+			frame.open();
+		});
+		remove.addEventListener('click', () => {
+			input.value = '';
+			preview.style.display = 'none';
+			remove.style.display = 'none';
+		});
+	})();
+	</script>
+	<?php
+};
+add_action('show_user_profile', $melekinfo_avatar_field);
+add_action('edit_user_profile', $melekinfo_avatar_field);
+
+// Nonce formulir profil sudah diperiksa WordPress sebelum hook ini berjalan.
+$melekinfo_save_avatar = function ($user_id) {
+	if (!current_user_can('edit_user', $user_id) || !isset($_POST['melekinfo_avatar'])) {
+		return;
+	}
+	$attachment_id = absint($_POST['melekinfo_avatar']);
+	if ($attachment_id && wp_attachment_is_image($attachment_id)) {
+		update_user_meta($user_id, 'melekinfo_avatar', $attachment_id);
+	} else {
+		delete_user_meta($user_id, 'melekinfo_avatar');
+	}
+};
+add_action('personal_options_update', $melekinfo_save_avatar);
+add_action('edit_user_profile_update', $melekinfo_save_avatar);
+
+// ---------------------------------------------------------------------------
 // 3. Pratinjau draf di frontend (link bertanda tangan HMAC, berlaku 1 jam)
 // ---------------------------------------------------------------------------
 function melekinfo_preview_sig(int $id, int $exp): string {
