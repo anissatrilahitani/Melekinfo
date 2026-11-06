@@ -320,3 +320,63 @@
 .headline-link:focus-visible {
   text-decoration-color: currentColor;
 }
+
+/* Ticker pasar (MarketTicker.astro): berjalan pelan, berhenti saat disorot. */
+.market-viewport {
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+}
+.market-viewport:focus-visible {
+  outline-offset: -2px;
+}
+.tick-up,
+.tick-down {
+  border-radius: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .market-track {
+    animation: ticker var(--ticker-duration, 60s) linear infinite;
+  }
+  .market-viewport:hover .market-track,
+  .market-viewport:focus-within .market-track {
+    animation-play-state: paused;
+  }
+  @keyframes ticker {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .live-dot {
+    animation: live-pulse 2s ease-in-out infinite;
+  }
+  @keyframes live-pulse {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  .tick-up {
+    animation: tick-up 1.2s ease-out;
+  }
+  .tick-down {
+    animation: tick-down 1.2s ease-out;
+  }
+  @keyframes tick-up {
+    from {
+      background-color: rgb(16 185 129 / 0.3);
+    }
+  }
+  @keyframes tick-down {
+    from {
+      background-color: rgb(220 38 38 / 0.3);
+    }
+  }
+}
+/* Tanpa animasi: baris biasa yang bisa digeser, salinan kedua disembunyikan. */
+@media (prefers-reduced-motion: reduce) {
+  .market-viewport {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .market-track > ul + ul {
+    display: none;
+  }
+}

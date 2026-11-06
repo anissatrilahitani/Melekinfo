@@ -1,49 +1,24 @@
 ---
 import { featuredTopics, trendingTags } from '@/lib/content';
-import { formatChange, marketData } from '@/lib/market';
 
 // Topik pilihan redaksi (dicentang di WordPress → Pos → Tag); kalau belum ada, tag terbanyak.
 const topics = await featuredTopics().catch(() => []);
 const items = topics.length ? topics.slice(0, 5) : await trendingTags(8).catch(() => []);
 const label = topics.length ? 'Topik' : 'Trending';
-const market = await marketData();
-const time = market && new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(market.updatedAt);
 ---
 
-{(items.length > 0 || market) && (
+{items.length > 0 && (
   <div class="border-b border-line">
-    <div class="container-page flex items-center gap-6 overflow-x-auto py-2 text-[13px] whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {market && (
-        <ul class="flex shrink-0 items-center gap-4" aria-label="Data pasar" title={`Sumber: ${market.sources.join(', ')} · ${time} WIB`}>
-          {market.quotes.map((q) => (
-            <li>
-              <a href={q.href} class="flex items-baseline gap-1.5 hover:text-accent">
-                <span class="text-subtle">{q.label}</span>
-                <span class="font-semibold tabular-nums">{q.value}</span>
-                {q.change !== null && (
-                  <span class:list={['tabular-nums', q.change >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400']}>
-                    {formatChange(q.change)}
-                  </span>
-                )}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-      {market && items.length > 0 && <span class="h-4 w-px shrink-0 bg-line" aria-hidden="true"></span>}
-      {items.length > 0 && (
-        <nav aria-label={label} class="flex items-center gap-3">
-          <span class="text-[11px] font-bold tracking-widest text-accent uppercase">{label}</span>
-          <ul class="flex items-center">
-            {items.map((t, i) => (
-              <li class="flex items-center">
-                {i > 0 && <span class="mx-2.5 text-line" aria-hidden="true">/</span>}
-                <a href={`/tag/${t.slug}/`} class="font-medium text-ink hover:text-accent">{t.name}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
-    </div>
+    <nav aria-label={label} class="container-page flex items-center gap-3 overflow-x-auto py-2 text-[13px] whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <span class="text-[11px] font-bold tracking-widest text-accent uppercase">{label}</span>
+      <ul class="flex items-center">
+        {items.map((t, i) => (
+          <li class="flex items-center">
+            {i > 0 && <span class="mx-2.5 text-line" aria-hidden="true">/</span>}
+            <a href={`/tag/${t.slug}/`} class="font-medium text-ink transition-colors duration-150 hover:text-accent">{t.name}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   </div>
 )}

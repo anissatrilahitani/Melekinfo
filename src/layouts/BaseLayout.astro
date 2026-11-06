@@ -3,6 +3,7 @@ import '@/styles/global.css';
 import SEO from '@/components/SEO.astro';
 import Header from '@/components/Header.astro';
 import TrendingBar from '@/components/TrendingBar.astro';
+import MarketTicker from '@/components/MarketTicker.astro';
 import Footer from '@/components/Footer.astro';
 import BackToTop from '@/components/BackToTop.astro';
 import AdSlot from '@/components/AdSlot.astro';
@@ -150,6 +151,7 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
       Langsung ke konten
     </a>
     <Header />
+    <MarketTicker />
     <TrendingBar />
     {showTopAd && isAdEnabled('leaderboard') && (
       <div class="container-page pt-4">

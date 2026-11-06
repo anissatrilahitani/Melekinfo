@@ -1,0 +1,100 @@
+---
+import { formatChange, marketData, MARKET_TTL_SECONDS } from '@/lib/market';
+
+/**
+ * Ticker pasar berjalan di bawah header. Isinya digandakan dua kali agar putarannya
+ * menyambung tanpa jeda; berhenti saat disorot/difokus, dan menjadi baris yang bisa digeser
+ * biasa bila pengguna memilih "kurangi gerakan". Angka diperbarui di browser tiap 15 detik.
+ */
+const market = await marketData();
+const time = (iso: string) =>
+  new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(iso)).replaceAll(':', '.');
+const changeClass = (n: number | null) =>
+  n === null ? 'hidden' : n >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400';
+---
+
+{market && (
+  <div class="market-ticker border-b border-line text-[13px]" data-market data-interval={MARKET_TTL_SECONDS}>
+    <div class="container-page flex items-center gap-3">
+      <span class="flex shrink-0 items-center gap-1.5 py-2 text-[11px] font-bold tracking-widest text-accent uppercase">
+        <span class="live-dot size-1.5 rounded-full bg-red-600" aria-hidden="true"></span>
+        Pasar
+      </span>
+      <div class="market-viewport min-w-0 flex-1 overflow-hidden" tabindex="0" aria-label="Harga pasar, digeser otomatis">
+        <div class="market-track flex w-max">
+          {[0, 1].map((copy) => (
+            <ul class="flex shrink-0 items-center gap-6 py-2 pr-6" aria-hidden={copy === 1 ? 'true' : undefined}>
+              {market.quotes.map((q) => (
+                <li data-key={q.key}>
+                  <a href={q.href} tabindex={copy === 1 ? -1 : undefined} class="flex items-baseline gap-1.5 whitespace-nowrap hover:text-accent">
+                    <span class="text-subtle">{q.label}</span>
+                    <span class="font-semibold tabular-nums" data-value>{q.value}</span>
+                    <span class:list={['tabular-nums', changeClass(q.change)]} data-change>{q.change !== null && formatChange(q.change)}</span>
+                  </a>
+                </li>
+              ))}
+              <li class="whitespace-nowrap text-subtle">
+                {market.source} · <span data-time>{time(market.updatedAt)}</span> WIB
+              </li>
+            </ul>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
+<script>
+  type Quote = { key: string; value: string; change: number | null };
+  const root = document.querySelector<HTMLElement>('[data-market]');
+  const fmtChange = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+  const fmtTime = (iso: string) =>
+    new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' })
+      .format(new Date(iso))
+      .replaceAll(':', '.');
+  const digits = (s: string) => Number(s.replace(/[^\d,]/g, '').replace(',', '.'));
+
+  function apply(data: { quotes: Quote[]; updatedAt: string }) {
+    for (const q of data.quotes) {
+      for (const li of root!.querySelectorAll<HTMLElement>(`[data-key="${q.key}"]`)) {
+        const value = li.querySelector<HTMLElement>('[data-value]')!;
+        const change = li.querySelector<HTMLElement>('[data-change]')!;
+        if (value.textContent !== q.value) {
+          // Kedip hijau/merah sebentar sesuai arah perubahan harga.
+          const up = digits(q.value) > digits(value.textContent ?? '');
+          value.textContent = q.value;
+          value.classList.remove('tick-up', 'tick-down');
+          void value.offsetWidth;
+          value.classList.add(up ? 'tick-up' : 'tick-down');
+        }
+        if (q.change !== null) {
+          change.textContent = fmtChange(q.change);
+          change.classList.remove('hidden');
+          change.classList.toggle('text-emerald-700', q.change >= 0);
+          change.classList.toggle('dark:text-emerald-400', q.change >= 0);
+          change.classList.toggle('text-red-700', q.change < 0);
+          change.classList.toggle('dark:text-red-400', q.change < 0);
+        }
+      }
+    }
+    root!.querySelectorAll('[data-time]').forEach((el) => (el.textContent = fmtTime(data.updatedAt)));
+  }
+
+  async function refresh() {
+    if (document.hidden) return;
+    try {
+      const res = await fetch('/api/market', { headers: { Accept: 'application/json' } });
+      if (res.ok) apply(await res.json());
+    } catch {}
+  }
+
+  if (root) {
+    // Kecepatan tetap ~40 px/detik berapa pun panjang isinya.
+    const lane = root.querySelector<HTMLElement>('.market-track > ul');
+    if (lane) root.style.setProperty('--ticker-duration', `${Math.max(20, lane.offsetWidth / 40)}s`);
+
+    const ms = Number(root.dataset.interval || 15) * 1000;
+    setInterval(refresh, ms);
+    document.addEventListener('visibilitychange', () => !document.hidden && refresh());
+  }
+</script>
