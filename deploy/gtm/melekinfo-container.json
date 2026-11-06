@@ -11,7 +11,7 @@
       "accountId": "0",
       "containerId": "0",
       "name": "melekinfo.com",
-      "publicId": "GTM-XXXXXXX",
+      "publicId": "GTM-KQZVFH3N",
       "usageContext": [
         "WEB"
       ],
@@ -39,6 +39,11 @@
             "value": "{{GA4 Measurement ID}}"
           },
           {
+            "type": "TEMPLATE",
+            "key": "eventSettingsVariable",
+            "value": "{{GA4 - Data halaman (shared event settings)}}"
+          },
+          {
             "type": "LIST",
             "key": "configSettingsTable",
             "list": [
@@ -48,162 +53,12 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameter",
-                    "value": "page_type"
+                    "value": "send_page_view"
                   },
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - page_type}}"
-                  }
-                ]
-              },
-              {
-                "type": "MAP",
-                "map": [
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameter",
-                    "value": "content_group"
-                  },
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameterValue",
-                    "value": "{{DLV - content_group}}"
-                  }
-                ]
-              },
-              {
-                "type": "MAP",
-                "map": [
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameter",
-                    "value": "article_id"
-                  },
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameterValue",
-                    "value": "{{DLV - article_id}}"
-                  }
-                ]
-              },
-              {
-                "type": "MAP",
-                "map": [
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameter",
-                    "value": "article_category"
-                  },
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameterValue",
-                    "value": "{{DLV - article_category}}"
-                  }
-                ]
-              },
-              {
-                "type": "MAP",
-                "map": [
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameter",
-                    "value": "article_author"
-                  },
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameterValue",
-                    "value": "{{DLV - article_author}}"
-                  }
-                ]
-              },
-              {
-                "type": "MAP",
-                "map": [
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameter",
-                    "value": "article_tags"
-                  },
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameterValue",
-                    "value": "{{DLV - article_tags}}"
-                  }
-                ]
-              },
-              {
-                "type": "MAP",
-                "map": [
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameter",
-                    "value": "article_type"
-                  },
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameterValue",
-                    "value": "{{DLV - article_type}}"
-                  }
-                ]
-              },
-              {
-                "type": "MAP",
-                "map": [
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameter",
-                    "value": "is_breaking"
-                  },
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameterValue",
-                    "value": "{{DLV - is_breaking}}"
-                  }
-                ]
-              },
-              {
-                "type": "MAP",
-                "map": [
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameter",
-                    "value": "publish_date"
-                  },
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameterValue",
-                    "value": "{{DLV - publish_date}}"
-                  }
-                ]
-              },
-              {
-                "type": "MAP",
-                "map": [
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameter",
-                    "value": "content_age"
-                  },
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameterValue",
-                    "value": "{{DLV - content_age}}"
-                  }
-                ]
-              },
-              {
-                "type": "MAP",
-                "map": [
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameter",
-                    "value": "reading_minutes"
-                  },
-                  {
-                    "type": "TEMPLATE",
-                    "key": "parameterValue",
-                    "value": "{{DLV - reading_minutes}}"
+                    "value": "false"
                   }
                 ]
               }
@@ -243,6 +98,11 @@
             "type": "TEMPLATE",
             "key": "measurementIdOverride",
             "value": "{{GA4 Measurement ID}}"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventSettingsVariable",
+            "value": "{{GA4 - Data halaman (shared event settings)}}"
           },
           {
             "type": "LIST",
@@ -479,6 +339,46 @@
         "firingTriggerId": [
           "1"
         ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": {
+          "type": "MAP"
+        },
+        "consentSettings": {
+          "consentStatus": "NOT_SET"
+        },
+        "fingerprint": "0",
+        "tagId": "3",
+        "name": "GA4 - page_view + data halaman",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "page_view"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "{{GA4 Measurement ID}}"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventSettingsVariable",
+            "value": "{{GA4 - Data halaman (shared event settings)}}"
+          }
+        ],
+        "firingTriggerId": [
+          "2147479553"
+        ]
       }
     ],
     "trigger": [
@@ -528,6 +428,187 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "2",
+        "name": "GA4 - Data halaman (shared event settings)",
+        "type": "gtes",
+        "fingerprint": "0",
+        "parameter": [
+          {
+            "type": "LIST",
+            "key": "eventSettingsTable",
+            "list": [
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "page_type"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - page_type}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "content_group"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - content_group}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "article_id"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - article_id}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "article_category"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - article_category}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "article_author"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - article_author}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "article_tags"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - article_tags}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "article_type"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - article_type}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "is_breaking"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - is_breaking}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "publish_date"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - publish_date}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "content_age"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - content_age}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "reading_minutes"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - reading_minutes}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "3",
         "name": "DLV - page_type",
         "type": "v",
         "fingerprint": "0",
@@ -552,7 +633,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "3",
+        "variableId": "4",
         "name": "DLV - content_group",
         "type": "v",
         "fingerprint": "0",
@@ -577,7 +658,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "4",
+        "variableId": "5",
         "name": "DLV - article_id",
         "type": "v",
         "fingerprint": "0",
@@ -602,7 +683,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "5",
+        "variableId": "6",
         "name": "DLV - article_category",
         "type": "v",
         "fingerprint": "0",
@@ -627,7 +708,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "6",
+        "variableId": "7",
         "name": "DLV - article_author",
         "type": "v",
         "fingerprint": "0",
@@ -652,7 +733,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "7",
+        "variableId": "8",
         "name": "DLV - article_tags",
         "type": "v",
         "fingerprint": "0",
@@ -677,7 +758,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "8",
+        "variableId": "9",
         "name": "DLV - article_type",
         "type": "v",
         "fingerprint": "0",
@@ -702,7 +783,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "9",
+        "variableId": "10",
         "name": "DLV - is_breaking",
         "type": "v",
         "fingerprint": "0",
@@ -727,7 +808,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "10",
+        "variableId": "11",
         "name": "DLV - publish_date",
         "type": "v",
         "fingerprint": "0",
@@ -752,7 +833,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "11",
+        "variableId": "12",
         "name": "DLV - content_age",
         "type": "v",
         "fingerprint": "0",
@@ -777,7 +858,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "12",
+        "variableId": "13",
         "name": "DLV - reading_minutes",
         "type": "v",
         "fingerprint": "0",
@@ -802,7 +883,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "13",
+        "variableId": "14",
         "name": "DLV - percent_read",
         "type": "v",
         "fingerprint": "0",
@@ -827,7 +908,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "14",
+        "variableId": "15",
         "name": "DLV - engaged_seconds",
         "type": "v",
         "fingerprint": "0",
@@ -852,7 +933,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "15",
+        "variableId": "16",
         "name": "DLV - method",
         "type": "v",
         "fingerprint": "0",
@@ -877,7 +958,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "16",
+        "variableId": "17",
         "name": "DLV - content_type",
         "type": "v",
         "fingerprint": "0",
@@ -902,7 +983,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "17",
+        "variableId": "18",
         "name": "DLV - item_id",
         "type": "v",
         "fingerprint": "0",
@@ -927,7 +1008,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "18",
+        "variableId": "19",
         "name": "DLV - action",
         "type": "v",
         "fingerprint": "0",
@@ -952,7 +1033,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "19",
+        "variableId": "20",
         "name": "DLV - font_scale",
         "type": "v",
         "fingerprint": "0",
@@ -977,7 +1058,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "20",
+        "variableId": "21",
         "name": "DLV - vote",
         "type": "v",
         "fingerprint": "0",
@@ -1002,7 +1083,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "21",
+        "variableId": "22",
         "name": "DLV - result",
         "type": "v",
         "fingerprint": "0",
@@ -1027,7 +1108,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "22",
+        "variableId": "23",
         "name": "DLV - search_term",
         "type": "v",
         "fingerprint": "0",
@@ -1052,7 +1133,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "23",
+        "variableId": "24",
         "name": "DLV - list_name",
         "type": "v",
         "fingerprint": "0",
@@ -1077,7 +1158,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "24",
+        "variableId": "25",
         "name": "DLV - list_position",
         "type": "v",
         "fingerprint": "0",
@@ -1102,7 +1183,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "25",
+        "variableId": "26",
         "name": "DLV - link_url",
         "type": "v",
         "fingerprint": "0",
@@ -1127,7 +1208,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "26",
+        "variableId": "27",
         "name": "DLV - language",
         "type": "v",
         "fingerprint": "0",
@@ -1152,7 +1233,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "27",
+        "variableId": "28",
         "name": "DLV - platform",
         "type": "v",
         "fingerprint": "0",
