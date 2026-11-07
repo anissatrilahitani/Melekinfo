@@ -817,6 +817,281 @@ add_action('rest_api_init', function () {
 });
 
 // ---------------------------------------------------------------------------
+// 2i. Pendapatan: ringkasan komisi afiliasi di wp-admin (hanya Administrator).
+//     AccessTrade: konversi + komisi (pending/disetujui/ditolak) dan pembayaran, disinkronkan
+//     harian lewat API resmi (gurkha.accesstrade.global). API tidak menyediakan jumlah klik.
+//     AdSense dan GA4 dilihat lewat Site Kit.
+// ---------------------------------------------------------------------------
+const MELEKINFO_AT_API = 'https://gurkha.accesstrade.global';
+
+function melekinfo_at_auth(): array {
+	return (array) get_option('melekinfo_at_auth', []);
+}
+
+function melekinfo_b64url(string $s): string {
+	return rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+}
+
+/** GET ke API publisher AccessTrade dengan JWT HS256 (sub = userUid, ditandatangani secretKey). */
+function melekinfo_at_get(string $path, array $query) {
+	$auth = melekinfo_at_auth();
+	if (empty($auth['userUid']) || empty($auth['secretKey'])) {
+		return new WP_Error('melekinfo_at', 'AccessTrade belum dihubungkan.');
+	}
+	$jwt = melekinfo_b64url('{"alg":"HS256","typ":"JWT"}') . '.' . melekinfo_b64url(wp_json_encode(['sub' => $auth['userUid'], 'iat' => time()]));
+	$jwt .= '.' . melekinfo_b64url(hash_hmac('sha256', $jwt, $auth['secretKey'], true));
+	$res = wp_remote_get(MELEKINFO_AT_API . $path . '?' . http_build_query($query), [
+		'timeout' => 20,
+		'headers' => ['Authorization' => 'Bearer ' . $jwt, 'X-Accesstrade-User-Type' => 'publisher', 'Accept' => 'application/json'],
+	]);
+	if (is_wp_error($res)) {
+		return $res;
+	}
+	$code = wp_remote_retrieve_response_code($res);
+	if ($code === 401 || $code === 403) {
+		return new WP_Error('melekinfo_at_auth', 'Kunci AccessTrade ditolak (password AccessTrade diganti?). Hubungkan ulang.');
+	}
+	if ($code !== 200) {
+		return new WP_Error('melekinfo_at', "AccessTrade membalas HTTP $code.");
+	}
+	return json_decode(wp_remote_retrieve_body($res), true);
+}
+
+/**
+ * Sinkronisasi: konversi yang dibuat atau berubah status dalam 7 hari terakhir (batas API per
+ * permintaan, maks 1 permintaan per 5 menit), lalu pembayaran 6 bulan terakhir. Disimpan per
+ * conversionId supaya perubahan pending → disetujui tercatat.
+ */
+function melekinfo_revenue_sync(): string {
+	$tz = wp_timezone();
+	$to = new DateTime('now', $tz);
+	$from = (clone $to)->modify('-7 days');
+	$stored = (array) get_option('melekinfo_at_conversions', []);
+	$first = !$stored;
+	$report = melekinfo_at_get('/v1/publishers/me/reports/conversion', [
+		'fromDate' => $from->format('Y-m-d\TH:i:s'),
+		'toDate' => $to->format('Y-m-d\TH:i:s'),
+		// Sinkron pertama: konversi baru; berikutnya: yang statusnya berubah (pending → disetujui).
+		'periodBase' => $first ? 'CONVERSION_DATE' : 'UPDATED_DATE',
+	]);
+	if (is_wp_error($report)) {
+		update_option('melekinfo_at_sync', ['time' => time(), 'error' => $report->get_error_message()], false);
+		return $report->get_error_message();
+	}
+	foreach ((array) ($report['conversionReportItems'] ?? []) as $item) {
+		$stored[(string) $item['conversionId']] = [
+			'time' => (string) ($item['conversionTime'] ?? ''),
+			'campaign' => (string) ($item['campaignName'] ?? ''),
+			'status' => (string) ($item['status'] ?? ''),
+			'reward' => (float) ($item['reward'] ?? 0),
+			'amount' => (float) ($item['transactionAmount'] ?? 0),
+		];
+	}
+	// Simpan 400 hari terakhir saja.
+	$cutoff = (new DateTime('-400 days', $tz))->format('Y-m-d');
+	$stored = array_filter($stored, fn($c) => substr($c['time'], 0, 10) >= $cutoff);
+	update_option('melekinfo_at_conversions', $stored, false);
+
+	$payments = melekinfo_at_get('/v1/publishers/me/payment', [
+		'fromMonth' => (new DateTime('-6 months', $tz))->format('Y-m'),
+		'toMonth' => $to->format('Y-m'),
+	]);
+	if (!is_wp_error($payments)) {
+		update_option('melekinfo_at_payments', (array) $payments, false);
+	}
+	update_option('melekinfo_at_sync', ['time' => time(), 'error' => is_wp_error($payments) ? $payments->get_error_message() : ''], false);
+	return '';
+}
+
+add_action('melekinfo_revenue_sync', 'melekinfo_revenue_sync');
+add_action('init', function () {
+	if (!wp_next_scheduled('melekinfo_revenue_sync')) {
+		wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'melekinfo_revenue_sync');
+	}
+});
+
+/** Ringkasan per status untuk rentang tanggal [from, to] (Y-m-d). */
+function melekinfo_revenue_totals(string $from, string $to): array {
+	$totals = ['APPROVED' => [0, 0.0], 'PENDING' => [0, 0.0], 'REJECTED' => [0, 0.0]];
+	foreach ((array) get_option('melekinfo_at_conversions', []) as $c) {
+		$day = substr($c['time'], 0, 10);
+		if ($day >= $from && $day <= $to && isset($totals[$c['status']])) {
+			$totals[$c['status']][0]++;
+			$totals[$c['status']][1] += $c['reward'];
+		}
+	}
+	return $totals;
+}
+
+function melekinfo_rupiah(float $n): string {
+	return 'Rp' . number_format($n, 0, ',', '.');
+}
+
+function melekinfo_revenue_summary_html(): string {
+	$auth = melekinfo_at_auth();
+	if (empty($auth['userUid'])) {
+		return '<p>AccessTrade belum dihubungkan. <a href="' . esc_url(admin_url('admin.php?page=melekinfo-revenue')) . '">Hubungkan sekarang</a>.</p>';
+	}
+	$today = wp_date('Y-m-d');
+	$ranges = [
+		'Bulan ini' => [wp_date('Y-m-01'), $today],
+		'30 hari terakhir' => [wp_date('Y-m-d', strtotime('-29 days')), $today],
+	];
+	$labels = ['APPROVED' => 'Disetujui', 'PENDING' => 'Pending', 'REJECTED' => 'Ditolak'];
+	$html = '<table class="widefat striped" style="margin-bottom:12px"><thead><tr><th>AccessTrade</th>';
+	foreach ($labels as $label) {
+		$html .= '<th>' . esc_html($label) . '</th>';
+	}
+	$html .= '</tr></thead><tbody>';
+	foreach ($ranges as $name => [$from, $to]) {
+		$t = melekinfo_revenue_totals($from, $to);
+		$html .= '<tr><td>' . esc_html($name) . '</td>';
+		foreach (array_keys($labels) as $s) {
+			$html .= '<td><strong>' . esc_html(melekinfo_rupiah($t[$s][1])) . '</strong><br><span class="description">' . (int) $t[$s][0] . ' konversi</span></td>';
+		}
+		$html .= '</tr>';
+	}
+	$html .= '</tbody></table>';
+	$sync = (array) get_option('melekinfo_at_sync', []);
+	$html .= '<p class="description">Komisi <strong>pending</strong> belum pasti cair: menunggu persetujuan pengiklan (biasanya 30–60 hari). ';
+	$html .= !empty($sync['time']) ? 'Sinkron terakhir: ' . esc_html(wp_date('j M Y H:i', $sync['time'])) . '.' : 'Belum pernah disinkronkan.';
+	$html .= '</p>';
+	if (!empty($sync['error'])) {
+		$html .= '<p style="color:#b32d2e">' . esc_html($sync['error']) . '</p>';
+	}
+	return $html;
+}
+
+// Widget dashboard, hanya untuk Administrator.
+add_action('wp_dashboard_setup', function () {
+	if (current_user_can('manage_options')) {
+		wp_add_dashboard_widget('melekinfo_revenue', 'Pendapatan', function () {
+			echo melekinfo_revenue_summary_html();
+			printf('<p><a href="%s">Lihat detail →</a> · AdSense dan traffic: menu <strong>Site Kit</strong>.</p>', esc_url(admin_url('admin.php?page=melekinfo-revenue')));
+		});
+	}
+});
+
+// Hubungkan akun: email + password AccessTrade ditukar dengan userUid + secretKey (User
+// Provisioning API). Password hanya dipakai untuk permintaan ini dan tidak disimpan.
+add_action('admin_post_melekinfo_at_connect', function () {
+	if (!current_user_can('manage_options') || !check_admin_referer('melekinfo_at_connect')) {
+		wp_die('Tidak diizinkan.');
+	}
+	$email = sanitize_email(wp_unslash($_POST['email'] ?? ''));
+	$password = (string) wp_unslash($_POST['password'] ?? '');
+	$msg = 'Email dan password wajib diisi.';
+	if ($email && $password !== '') {
+		$res = wp_remote_get(MELEKINFO_AT_API . '/publishers/auth/' . rawurlencode($email), [
+			'timeout' => 20,
+			'headers' => ['Authorization' => hash('sha256', $email . ':' . md5($password)), 'Accept' => 'application/json'],
+		]);
+		$body = is_wp_error($res) ? null : json_decode(wp_remote_retrieve_body($res), true);
+		if (!empty($body['userUid']) && !empty($body['secretKey'])) {
+			update_option('melekinfo_at_auth', ['userUid' => $body['userUid'], 'secretKey' => $body['secretKey'], 'email' => $email], false);
+			$sync_error = melekinfo_revenue_sync();
+			$msg = $sync_error ? "Terhubung, tapi sinkron pertama gagal: $sync_error" : 'AccessTrade terhubung dan data sudah disinkronkan.';
+		} else {
+			$msg = is_wp_error($res) ? 'Tidak bisa menghubungi AccessTrade: ' . $res->get_error_message() : 'Login AccessTrade gagal (HTTP ' . wp_remote_retrieve_response_code($res) . '). Periksa email dan password.';
+		}
+	}
+	unset($password);
+	set_transient('melekinfo_revenue_notice', $msg, 60);
+	wp_safe_redirect(admin_url('admin.php?page=melekinfo-revenue'));
+	exit;
+});
+
+add_action('admin_post_melekinfo_at_sync', function () {
+	if (!current_user_can('manage_options') || !check_admin_referer('melekinfo_at_sync')) {
+		wp_die('Tidak diizinkan.');
+	}
+	$last = (int) (((array) get_option('melekinfo_at_sync', []))['time'] ?? 0);
+	// API AccessTrade membatasi 1 permintaan laporan per 5 menit.
+	$msg = time() - $last < 5 * MINUTE_IN_SECONDS ? 'Tunggu 5 menit sejak sinkron terakhir (batas API AccessTrade).' : (melekinfo_revenue_sync() ?: 'Data diperbarui.');
+	set_transient('melekinfo_revenue_notice', $msg, 60);
+	wp_safe_redirect(admin_url('admin.php?page=melekinfo-revenue'));
+	exit;
+});
+
+add_action('admin_post_melekinfo_at_disconnect', function () {
+	if (!current_user_can('manage_options') || !check_admin_referer('melekinfo_at_disconnect')) {
+		wp_die('Tidak diizinkan.');
+	}
+	delete_option('melekinfo_at_auth');
+	set_transient('melekinfo_revenue_notice', 'AccessTrade diputus. Data yang sudah tersimpan tetap ada.', 60);
+	wp_safe_redirect(admin_url('admin.php?page=melekinfo-revenue'));
+	exit;
+});
+
+add_action('admin_menu', function () {
+	add_menu_page('Pendapatan', 'Pendapatan', 'manage_options', 'melekinfo-revenue', function () {
+		$auth = melekinfo_at_auth();
+		$notice = get_transient('melekinfo_revenue_notice');
+		delete_transient('melekinfo_revenue_notice');
+		?>
+		<div class="wrap">
+			<h1>Pendapatan</h1>
+			<?php if ($notice) : ?><div class="notice notice-info"><p><?php echo esc_html($notice); ?></p></div><?php endif; ?>
+			<p>Ringkasan komisi afiliasi. <strong>AdSense</strong> dan traffic dilihat di menu <strong>Site Kit</strong> setelah AdSense disetujui dan dihubungkan.</p>
+
+			<h2>AccessTrade</h2>
+			<?php if (empty($auth['userUid'])) : ?>
+				<p>Masukkan email dan password akun AccessTrade <strong>sekali</strong>. Password hanya dipakai untuk meminta kunci API dan <strong>tidak disimpan</strong>. Bila password AccessTrade diganti, hubungkan ulang.</p>
+				<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+					<input type="hidden" name="action" value="melekinfo_at_connect">
+					<?php wp_nonce_field('melekinfo_at_connect'); ?>
+					<table class="form-table" role="presentation">
+						<tr><th scope="row"><label for="at-email">Email AccessTrade</label></th><td><input type="email" class="regular-text" name="email" id="at-email" required autocomplete="off"></td></tr>
+						<tr><th scope="row"><label for="at-password">Password AccessTrade</label></th><td><input type="password" class="regular-text" name="password" id="at-password" required autocomplete="off"></td></tr>
+					</table>
+					<?php submit_button('Hubungkan AccessTrade'); ?>
+				</form>
+			<?php else : ?>
+				<?php echo melekinfo_revenue_summary_html(); ?>
+				<p>Terhubung sebagai <strong><?php echo esc_html($auth['email'] ?? ''); ?></strong>. Data diperbarui otomatis sekali sehari.</p>
+				<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline">
+					<input type="hidden" name="action" value="melekinfo_at_sync"><?php wp_nonce_field('melekinfo_at_sync'); ?>
+					<?php submit_button('Sinkronkan sekarang', 'secondary', 'submit', false); ?>
+				</form>
+				<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline;margin-left:8px">
+					<input type="hidden" name="action" value="melekinfo_at_disconnect"><?php wp_nonce_field('melekinfo_at_disconnect'); ?>
+					<?php submit_button('Putuskan', 'link-delete', 'submit', false); ?>
+				</form>
+
+				<h3>Konversi terbaru</h3>
+				<?php
+				$items = (array) get_option('melekinfo_at_conversions', []);
+				uasort($items, fn($a, $b) => strcmp($b['time'], $a['time']));
+				$items = array_slice($items, 0, 20, true);
+				?>
+				<?php if (!$items) : ?>
+					<p class="description">Belum ada konversi.</p>
+				<?php else : ?>
+					<table class="widefat striped"><thead><tr><th>Waktu</th><th>Campaign</th><th>Status</th><th>Nilai transaksi</th><th>Komisi</th></tr></thead><tbody>
+					<?php foreach ($items as $c) : ?>
+						<tr><td><?php echo esc_html($c['time']); ?></td><td><?php echo esc_html($c['campaign']); ?></td><td><?php echo esc_html(['APPROVED' => 'Disetujui', 'PENDING' => 'Pending', 'REJECTED' => 'Ditolak'][$c['status']] ?? $c['status']); ?></td><td><?php echo esc_html(melekinfo_rupiah($c['amount'])); ?></td><td><?php echo esc_html(melekinfo_rupiah($c['reward'])); ?></td></tr>
+					<?php endforeach; ?>
+					</tbody></table>
+				<?php endif; ?>
+
+				<h3>Pembayaran</h3>
+				<?php $payments = (array) get_option('melekinfo_at_payments', []); ?>
+				<?php if (!$payments) : ?>
+					<p class="description">Belum ada data pembayaran.</p>
+				<?php else : ?>
+					<table class="widefat striped"><thead><tr><th>Komisi bulan</th><th>Status</th><th>Jumlah</th><th>Sudah dibayar</th><th>Belum dibayar</th><th>Tanggal bayar</th></tr></thead><tbody>
+					<?php foreach ($payments as $p) : ?>
+						<tr><td><?php echo esc_html($p['rewardApprovedMonth'] ?? ''); ?></td><td><?php echo esc_html($p['status'] ?? ''); ?></td><td><?php echo esc_html(melekinfo_rupiah((float) ($p['totalAmount'] ?? 0))); ?></td><td><?php echo esc_html(melekinfo_rupiah((float) ($p['paidAmount'] ?? 0))); ?></td><td><?php echo esc_html(melekinfo_rupiah((float) ($p['unpaidAmount'] ?? 0))); ?></td><td><?php echo esc_html($p['paymentDate'] ?? '—'); ?></td></tr>
+					<?php endforeach; ?>
+					</tbody></table>
+				<?php endif; ?>
+			<?php endif; ?>
+		</div>
+		<?php
+	}, 'dashicons-chart-line', 3);
+});
+
+// ---------------------------------------------------------------------------
 // 3. Pratinjau draf di frontend (link bertanda tangan HMAC, berlaku 1 jam)
 // ---------------------------------------------------------------------------
 function melekinfo_preview_sig(int $id, int $exp): string {
