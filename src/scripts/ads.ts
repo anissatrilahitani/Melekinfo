@@ -6,12 +6,12 @@
  * - Script AdSense dimuat sekali saat browser idle; tiap slot baru diisi ketika mendekati
  *   viewport (lazy), supaya LCP dan INP tetap ringan.
  * - Slot tanpa ID AdSense, iklan "unfilled", atau AdSense yang diblokir diisi banner afiliasi
- *   AccessTrade (src/data/affiliate-banners.json); bila tidak ada banner, slot dihapus.
+ *   AccessTrade dari wp-admin → Banner Iklan; bila tidak ada banner, slot dihapus.
  * Hasilnya: pengunjung tidak pernah melihat kotak iklan kosong.
  */
 import { trackOnce } from './analytics';
 
-type Banner = { campaign: string; href: string; src: string; width: number; height: number; placements: string[]; until?: string };
+type Banner = { campaign: string; href: string; src: string; width: number; height: number; placements: string[]; until?: string | null };
 type AdsConfig = { client: string; slots: Record<string, string>; affiliate?: Banner[] };
 
 declare global {
@@ -73,7 +73,9 @@ function affiliate(slot: HTMLElement) {
   a.rel = 'sponsored noopener';
   a.className = 'affiliate-banner';
   const img = document.createElement('img');
-  Object.assign(img, { src: banner.src, width: banner.width, height: banner.height, loading: 'lazy', alt: `Promo ${banner.campaign}` });
+  Object.assign(img, { src: banner.src, loading: 'lazy', alt: `Promo ${banner.campaign}` });
+  // Ukuran dibaca WordPress saat banner disimpan; 0 bila gagal dibaca.
+  if (banner.width && banner.height) Object.assign(img, { width: banner.width, height: banner.height });
   // Gambar diblokir ad blocker atau gagal dimuat: jangan sisakan kotak kosong.
   img.onerror = () => hide(slot);
   a.appendChild(img);

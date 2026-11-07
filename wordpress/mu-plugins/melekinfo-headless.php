@@ -540,6 +540,211 @@ add_action('edit_user_profile_update', $melekinfo_save_avatar);
 add_filter('googlesitekit_site_url', fn() => melekinfo_frontend_url());
 
 // ---------------------------------------------------------------------------
+// 2g. Banner Iklan (afiliasi AccessTrade dll.): dikelola di wp-admin, tanpa deploy.
+//     Frontend membaca /wp-json/melekinfo/v1/banners dan memakainya untuk slot iklan
+//     yang tidak terisi AdSense. Status Terbit = aktif, Draf = nonaktif.
+// ---------------------------------------------------------------------------
+const MELEKINFO_BANNER_PLACEMENTS = [
+	'leaderboard' => 'Atas halaman (banner lebar, mis. 960×368)',
+	'sidebar' => 'Sidebar (persegi, mis. 600×500 atau 1080×1080)',
+	'inArticle' => 'Di dalam artikel (mis. 1200×628)',
+	'inFeed' => 'Di antara daftar artikel (mis. 1200×628)',
+];
+
+add_action('init', function () {
+	register_post_type('melekinfo_banner', [
+		'labels' => [
+			'name' => 'Banner Iklan',
+			'singular_name' => 'Banner Iklan',
+			'add_new' => 'Tambah banner',
+			'add_new_item' => 'Tambah banner iklan',
+			'edit_item' => 'Ubah banner iklan',
+			'all_items' => 'Semua banner',
+			'not_found' => 'Belum ada banner.',
+		],
+		'public' => false,
+		'show_ui' => true,
+		'show_in_menu' => true,
+		'menu_position' => 25,
+		'menu_icon' => 'dashicons-megaphone',
+		'supports' => ['title'],
+		'capability_type' => 'post',
+		'map_meta_cap' => true,
+	]);
+});
+
+add_filter('enter_title_here', fn($text, $post) => $post->post_type === 'melekinfo_banner' ? 'Nama banner, mis. Traveloka 11.11 sidebar' : $text, 10, 2);
+
+add_action('admin_enqueue_scripts', function () {
+	$screen = get_current_screen();
+	if ($screen && $screen->post_type === 'melekinfo_banner' && $screen->base === 'post') {
+		wp_enqueue_media();
+	}
+});
+
+add_action('add_meta_boxes_melekinfo_banner', function () {
+	add_meta_box('melekinfo_banner', 'Isi banner', function ($post) {
+		wp_nonce_field('melekinfo_banner', 'melekinfo_banner_nonce');
+		$src = (string) get_post_meta($post->ID, 'melekinfo_banner_src', true);
+		$href = (string) get_post_meta($post->ID, 'melekinfo_banner_href', true);
+		$until = (string) get_post_meta($post->ID, 'melekinfo_banner_until', true);
+		$placements = (array) (get_post_meta($post->ID, 'melekinfo_banner_placements', true) ?: []);
+		?>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row"><label for="melekinfo-banner-src">Gambar</label></th>
+				<td>
+					<img id="melekinfo-banner-preview" src="<?php echo esc_url($src); ?>" alt=""
+						style="max-width:480px;width:100%;height:auto;border-radius:6px;margin-bottom:8px;display:<?php echo $src ? 'block' : 'none'; ?>">
+					<input type="url" class="large-text" name="melekinfo_banner_src" id="melekinfo-banner-src" value="<?php echo esc_attr($src); ?>" placeholder="https://images.accesstrade.co.id/...">
+					<p><button type="button" class="button" id="melekinfo-banner-pick">Pilih dari Media Library</button></p>
+					<p class="description">Tempel URL gambar banner dari AccessTrade (Campaign → BANNER → klik kanan gambar → Salin alamat gambar), atau unggah gambar sendiri.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="melekinfo-banner-href">Link afiliasi</label></th>
+				<td>
+					<input type="url" class="large-text" name="melekinfo_banner_href" id="melekinfo-banner-href" value="<?php echo esc_attr($href); ?>" placeholder="https://atid.me/adv.php?rk=...">
+					<p class="description">Link dari tombol GET LINK di AccessTrade. Pengunjung yang mengklik banner dibawa ke sini.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row">Posisi</th>
+				<td>
+					<?php foreach (MELEKINFO_BANNER_PLACEMENTS as $key => $label) : ?>
+						<label style="display:block;margin-bottom:4px"><input type="checkbox" name="melekinfo_banner_placements[]" value="<?php echo esc_attr($key); ?>" <?php checked(in_array($key, $placements, true)); ?>> <?php echo esc_html($label); ?></label>
+					<?php endforeach; ?>
+					<p class="description">Pilih posisi yang cocok dengan bentuk gambar. Banner hanya tampil bila slot itu tidak terisi AdSense.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="melekinfo-banner-until">Berlaku sampai</label></th>
+				<td>
+					<input type="date" name="melekinfo_banner_until" id="melekinfo-banner-until" value="<?php echo esc_attr($until); ?>">
+					<p class="description">Untuk promo bertanggal (mis. 11.11). Setelah tanggal ini banner berhenti tampil sendiri. Kosongkan bila tidak ada batas.</p>
+				</td>
+			</tr>
+		</table>
+		<p class="description">Klik <strong>Terbitkan</strong> untuk menampilkan banner. Untuk menghentikan, ubah ke <strong>Draf</strong> atau buang ke tempat sampah. Perubahan tampil di situs dalam beberapa detik.</p>
+		<script>
+		(() => {
+			const input = document.getElementById('melekinfo-banner-src');
+			const preview = document.getElementById('melekinfo-banner-preview');
+			const show = () => {
+				preview.src = input.value;
+				preview.style.display = input.value ? 'block' : 'none';
+			};
+			input.addEventListener('input', show);
+			let frame;
+			document.getElementById('melekinfo-banner-pick').addEventListener('click', () => {
+				frame ??= wp.media({ title: 'Pilih gambar banner', button: { text: 'Pakai gambar ini' }, library: { type: 'image' }, multiple: false });
+				frame.off('select').on('select', () => {
+					input.value = frame.state().get('selection').first().toJSON().url;
+					show();
+				});
+				frame.open();
+			});
+		})();
+		</script>
+		<?php
+	}, 'melekinfo_banner', 'normal', 'high');
+});
+
+/** Ukuran gambar (lebar, tinggi) dari Media Library atau URL luar; [0, 0] bila tidak terbaca. */
+function melekinfo_banner_size(string $src): array {
+	$attachment_id = attachment_url_to_postid($src);
+	if ($attachment_id && ($img = wp_get_attachment_image_src($attachment_id, 'full'))) {
+		return [(int) $img[1], (int) $img[2]];
+	}
+	$res = wp_safe_remote_get($src, ['timeout' => 8, 'limit_response_size' => 5 * MB_IN_BYTES]);
+	if (!is_wp_error($res) && wp_remote_retrieve_response_code($res) === 200) {
+		$info = @getimagesizefromstring(wp_remote_retrieve_body($res));
+		if ($info) {
+			return [(int) $info[0], (int) $info[1]];
+		}
+	}
+	return [0, 0];
+}
+
+add_action('save_post_melekinfo_banner', function ($post_id) {
+	if (!isset($_POST['melekinfo_banner_nonce']) || !wp_verify_nonce($_POST['melekinfo_banner_nonce'], 'melekinfo_banner')) {
+		return;
+	}
+	if (wp_is_post_autosave($post_id) || !current_user_can('edit_post', $post_id)) {
+		return;
+	}
+	$src = esc_url_raw(trim(wp_unslash($_POST['melekinfo_banner_src'] ?? '')));
+	$old_src = (string) get_post_meta($post_id, 'melekinfo_banner_src', true);
+	update_post_meta($post_id, 'melekinfo_banner_src', $src);
+	update_post_meta($post_id, 'melekinfo_banner_href', esc_url_raw(trim(wp_unslash($_POST['melekinfo_banner_href'] ?? ''))));
+	$placements = array_values(array_intersect(array_keys(MELEKINFO_BANNER_PLACEMENTS), (array) ($_POST['melekinfo_banner_placements'] ?? [])));
+	update_post_meta($post_id, 'melekinfo_banner_placements', $placements);
+	$until = sanitize_text_field(wp_unslash($_POST['melekinfo_banner_until'] ?? ''));
+	update_post_meta($post_id, 'melekinfo_banner_until', preg_match('/^\d{4}-\d{2}-\d{2}$/', $until) ? $until : '');
+	// Ukuran dipakai frontend untuk atribut width/height (mencegah halaman bergeser saat gambar dimuat).
+	if ($src && ($src !== $old_src || !get_post_meta($post_id, 'melekinfo_banner_width', true))) {
+		[$w, $h] = melekinfo_banner_size($src);
+		update_post_meta($post_id, 'melekinfo_banner_width', $w);
+		update_post_meta($post_id, 'melekinfo_banner_height', $h);
+	}
+});
+
+// Kolom daftar banner: pratinjau, posisi, masa berlaku.
+add_filter('manage_melekinfo_banner_posts_columns', fn($cols) => array_slice($cols, 0, 2, true) + [
+	'melekinfo_banner_img' => 'Gambar',
+	'melekinfo_banner_placements' => 'Posisi',
+	'melekinfo_banner_until' => 'Berlaku sampai',
+] + array_slice($cols, 2, null, true));
+add_action('manage_melekinfo_banner_posts_custom_column', function ($column, $post_id) {
+	if ($column === 'melekinfo_banner_img' && ($src = get_post_meta($post_id, 'melekinfo_banner_src', true))) {
+		printf('<img src="%s" alt="" style="max-width:160px;max-height:80px;border-radius:4px">', esc_url($src));
+	} elseif ($column === 'melekinfo_banner_placements') {
+		$labels = array_map(fn($p) => strtok(MELEKINFO_BANNER_PLACEMENTS[$p] ?? $p, ' ('), (array) (get_post_meta($post_id, 'melekinfo_banner_placements', true) ?: []));
+		echo esc_html(implode(', ', $labels) ?: '—');
+	} elseif ($column === 'melekinfo_banner_until') {
+		$until = (string) get_post_meta($post_id, 'melekinfo_banner_until', true);
+		if (!$until) {
+			echo 'Tanpa batas';
+		} elseif ($until < wp_date('Y-m-d')) {
+			echo '<span style="color:#b32d2e">Kedaluwarsa (' . esc_html($until) . ')</span>';
+		} else {
+			echo esc_html($until);
+		}
+	}
+}, 10, 2);
+
+// Banner aktif untuk frontend: terbit, punya gambar + link + posisi, dan belum kedaluwarsa.
+add_action('rest_api_init', function () {
+	register_rest_route('melekinfo/v1', '/banners', [
+		'methods' => 'GET',
+		'permission_callback' => '__return_true',
+		'callback' => function () {
+			$today = wp_date('Y-m-d');
+			$out = [];
+			foreach (get_posts(['post_type' => 'melekinfo_banner', 'post_status' => 'publish', 'numberposts' => 100, 'orderby' => 'date', 'order' => 'DESC']) as $post) {
+				$src = (string) get_post_meta($post->ID, 'melekinfo_banner_src', true);
+				$href = (string) get_post_meta($post->ID, 'melekinfo_banner_href', true);
+				$placements = (array) (get_post_meta($post->ID, 'melekinfo_banner_placements', true) ?: []);
+				$until = (string) get_post_meta($post->ID, 'melekinfo_banner_until', true);
+				if (!$src || !$href || !$placements || ($until && $until < $today)) {
+					continue;
+				}
+				$out[] = [
+					'campaign' => html_entity_decode(get_the_title($post), ENT_QUOTES),
+					'href' => $href,
+					'src' => $src,
+					'width' => (int) get_post_meta($post->ID, 'melekinfo_banner_width', true),
+					'height' => (int) get_post_meta($post->ID, 'melekinfo_banner_height', true),
+					'placements' => $placements,
+					'until' => $until ?: null,
+				];
+			}
+			return $out;
+		},
+	]);
+});
+
+// ---------------------------------------------------------------------------
 // 3. Pratinjau draf di frontend (link bertanda tangan HMAC, berlaku 1 jam)
 // ---------------------------------------------------------------------------
 function melekinfo_preview_sig(int $id, int $exp): string {
@@ -565,11 +770,13 @@ $melekinfo_flag = function () {
 	$GLOBALS['melekinfo_revalidate'] = true;
 };
 
-add_action('save_post_post', function ($post_id) use ($melekinfo_flag) {
-	if (!wp_is_post_revision($post_id) && !wp_is_post_autosave($post_id)) {
-		$melekinfo_flag();
-	}
-});
+foreach (['save_post_post', 'save_post_melekinfo_banner'] as $hook) {
+	add_action($hook, function ($post_id) use ($melekinfo_flag) {
+		if (!wp_is_post_revision($post_id) && !wp_is_post_autosave($post_id)) {
+			$melekinfo_flag();
+		}
+	});
+}
 foreach (['deleted_post', 'trashed_post', 'untrashed_post', 'created_term', 'edited_term', 'delete_term', 'profile_update', 'attachment_updated'] as $hook) {
 	add_action($hook, $melekinfo_flag);
 }

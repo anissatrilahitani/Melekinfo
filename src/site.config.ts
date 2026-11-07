@@ -1,5 +1,5 @@
 import { env } from '@/lib/env';
-import affiliateBannersData from '@/data/affiliate-banners.json';
+import { loadedAffiliateBanners, type AffiliateBanner } from '@/lib/banners';
 
 export const SITE = {
   name: 'MelekInfo',
@@ -54,15 +54,13 @@ export const getAds = () => ({
 export type AdPlacement = keyof ReturnType<typeof getAds>['slots'];
 
 /**
- * Banner afiliasi AccessTrade (src/data/affiliate-banners.json). Mengisi slot yang tidak
+ * Banner iklan dari wp-admin → Banner Iklan (afiliasi AccessTrade dll.). Mengisi slot yang tidak
  * terisi AdSense: slot tanpa ID AdSense, iklan "unfilled", atau AdSense diblokir.
  * Banner dengan `until` (promo musiman) otomatis berhenti tampil setelah tanggal itu.
  */
-export type AffiliateBanner = (typeof affiliateBannersData)[number] & { until?: string };
-
 export function affiliateBanners(placement?: AdPlacement): AffiliateBanner[] {
   const today = new Date().toISOString().slice(0, 10);
-  return (affiliateBannersData as AffiliateBanner[]).filter(
+  return loadedAffiliateBanners().filter(
     (b) => (!b.until || b.until >= today) && (!placement || b.placements.includes(placement)),
   );
 }
