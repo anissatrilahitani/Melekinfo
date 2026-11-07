@@ -7,8 +7,12 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const res = await next();
 
   if (ctx.request.method === 'GET' && res.status === 200 && !res.headers.has('Cache-Control')) {
-    // Siap untuk CDN gratis (mis. Cloudflare) di depan server: cache 5 menit, sajikan versi lama sambil revalidasi.
-    res.headers.set('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
+    // Browser selalu meminta versi terbaru (artikel baru langsung terlihat tanpa harus refresh).
+    // Jangan pakai stale-while-revalidate di sini: Chrome/Edge ikut menerapkannya dan menampilkan
+    // halaman lama dulu. Server tetap cepat karena data WordPress sudah di-cache di memori aplikasi.
+    res.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+    // Bila nanti memakai CDN (mis. Cloudflare), cache di CDN saja; header ini tidak dibaca browser.
+    res.headers.set('CDN-Cache-Control', 'max-age=60');
   }
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
