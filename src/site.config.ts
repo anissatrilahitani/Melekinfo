@@ -1,5 +1,6 @@
 import { env } from '@/lib/env';
 import { loadedAffiliateBanners, type AffiliateBanner } from '@/lib/banners';
+import { socialLinks } from '@/lib/social';
 
 export const SITE = {
   name: 'MelekInfo',
@@ -14,26 +15,21 @@ export const SITE = {
 };
 
 /**
- * Akun media sosial resmi. Isi URL lengkap setelah akunnya dibuat; yang kosong tidak ditampilkan.
+ * Akun media sosial resmi, diatur di wp-admin → Media Sosial (yang kosong tidak ditampilkan).
  * Juga dipakai sebagai `sameAs` di data terstruktur Organization (sinyal kepercayaan untuk Google).
  */
-export const SOCIAL = {
-  instagram: 'https://www.instagram.com/melekinfodotcom/',
-  x: '',
-  facebook: 'https://www.facebook.com/p/Seputar-Melekinfo-61596333270215/',
-  youtube: '',
-  tiktok: 'https://www.tiktok.com/@melekinfo.com',
-} satisfies Record<string, string>;
+export const getSocial = () => {
+  const { facebook, instagram, tiktok, x, youtube } = socialLinks();
+  return { instagram, x, facebook, youtube, tiktok };
+};
 
 /**
- * Ajakan "Ikuti kami" di akhir artikel: pembaca kembali tanpa lewat pencarian.
- * - whatsappChannel: link channel, mis. https://whatsapp.com/channel/XXXX
- * - googleNews: link publikasi di Google News (setelah terdaftar di Publisher Center)
- * Yang kosong tidak ditampilkan.
+ * Ajakan "Ikuti kami" di akhir artikel: pembaca kembali tanpa lewat pencarian. Diatur di
+ * wp-admin → Media Sosial (WhatsApp Channel, Google News); yang kosong tidak ditampilkan.
  */
-export const FOLLOW = {
-  whatsappChannel: '',
-  googleNews: '',
+export const getFollow = () => {
+  const { whatsappChannel, googleNews } = socialLinks();
+  return { whatsappChannel, googleNews };
 };
 
 /**

@@ -1,9 +1,10 @@
 import { defineMiddleware } from 'astro:middleware';
 import { loadAffiliateBanners } from '@/lib/banners';
+import { loadSocialLinks } from '@/lib/social';
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
-  // Banner iklan dari WordPress (cache 5 menit) harus siap sebelum halaman dirender.
-  if (ctx.request.method === 'GET' && !ctx.url.pathname.startsWith('/api/')) await loadAffiliateBanners();
+  // Banner iklan dan media sosial dari WordPress (cache 5 menit) harus siap sebelum halaman dirender.
+  if (ctx.request.method === 'GET' && !ctx.url.pathname.startsWith('/api/')) await Promise.all([loadAffiliateBanners(), loadSocialLinks()]);
   const res = await next();
 
   if (ctx.request.method === 'GET' && res.status === 200 && !res.headers.has('Cache-Control')) {

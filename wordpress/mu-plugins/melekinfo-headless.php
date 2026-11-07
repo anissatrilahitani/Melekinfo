@@ -745,6 +745,78 @@ add_action('rest_api_init', function () {
 });
 
 // ---------------------------------------------------------------------------
+// 2h. Media sosial dan saluran "Ikuti kami": dikelola di wp-admin → Media Sosial, tanpa deploy.
+//     Frontend membaca /wp-json/melekinfo/v1/social (ikon footer, sameAs Google, tombol Ikuti).
+// ---------------------------------------------------------------------------
+const MELEKINFO_SOCIAL_FIELDS = [
+	'facebook' => ['Facebook', 'https://www.facebook.com/namahalaman'],
+	'instagram' => ['Instagram', 'https://www.instagram.com/namaakun/'],
+	'tiktok' => ['TikTok', 'https://www.tiktok.com/@namaakun'],
+	'x' => ['X (Twitter)', 'https://x.com/namaakun'],
+	'youtube' => ['YouTube', 'https://www.youtube.com/@namakanal'],
+	'whatsappChannel' => ['WhatsApp Channel', 'https://whatsapp.com/channel/XXXX'],
+	'googleNews' => ['Google News', 'https://news.google.com/publications/XXXX'],
+];
+
+function melekinfo_social(): array {
+	$saved = (array) get_option('melekinfo_social', []);
+	$out = [];
+	foreach (array_keys(MELEKINFO_SOCIAL_FIELDS) as $key) {
+		$out[$key] = (string) ($saved[$key] ?? '');
+	}
+	return $out;
+}
+
+add_action('admin_init', function () {
+	register_setting('melekinfo_social', 'melekinfo_social', [
+		'type' => 'array',
+		'sanitize_callback' => function ($input) {
+			$clean = [];
+			foreach (array_keys(MELEKINFO_SOCIAL_FIELDS) as $key) {
+				$url = esc_url_raw(trim((string) ($input[$key] ?? '')), ['https']);
+				$clean[$key] = $url;
+			}
+			return $clean;
+		},
+	]);
+});
+// Editor (bukan hanya admin) boleh mengubah akun sosial.
+add_filter('option_page_capability_melekinfo_social', fn() => 'edit_others_posts');
+
+add_action('admin_menu', function () {
+	add_menu_page('Media Sosial', 'Media Sosial', 'edit_others_posts', 'melekinfo-social', function () {
+		$values = melekinfo_social();
+		?>
+		<div class="wrap">
+			<h1>Media Sosial</h1>
+			<p>Akun resmi yang tampil sebagai ikon di footer situs dan dikenali Google sebagai milik MelekInfo. WhatsApp Channel dan Google News tampil sebagai tombol <strong>Ikuti</strong> di akhir artikel. Kolom yang kosong tidak ditampilkan. Perubahan tampil di situs dalam beberapa detik setelah disimpan.</p>
+			<form method="post" action="options.php">
+				<?php settings_fields('melekinfo_social'); ?>
+				<table class="form-table" role="presentation">
+					<?php foreach (MELEKINFO_SOCIAL_FIELDS as $key => [$label, $placeholder]) : ?>
+						<tr>
+							<th scope="row"><label for="melekinfo-social-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
+							<td><input type="url" class="regular-text" name="melekinfo_social[<?php echo esc_attr($key); ?>]" id="melekinfo-social-<?php echo esc_attr($key); ?>" value="<?php echo esc_attr($values[$key]); ?>" placeholder="<?php echo esc_attr($placeholder); ?>"></td>
+						</tr>
+					<?php endforeach; ?>
+				</table>
+				<p class="description">Isi link lengkap halaman profil (diawali https://). Link "bagikan" seperti facebook.com/share/... sebaiknya diganti alamat halaman aslinya.</p>
+				<?php submit_button('Simpan'); ?>
+			</form>
+		</div>
+		<?php
+	}, 'dashicons-share', 26);
+});
+
+add_action('rest_api_init', function () {
+	register_rest_route('melekinfo/v1', '/social', [
+		'methods' => 'GET',
+		'permission_callback' => '__return_true',
+		'callback' => fn() => melekinfo_social(),
+	]);
+});
+
+// ---------------------------------------------------------------------------
 // 3. Pratinjau draf di frontend (link bertanda tangan HMAC, berlaku 1 jam)
 // ---------------------------------------------------------------------------
 function melekinfo_preview_sig(int $id, int $exp): string {
@@ -777,7 +849,7 @@ foreach (['save_post_post', 'save_post_melekinfo_banner'] as $hook) {
 		}
 	});
 }
-foreach (['deleted_post', 'trashed_post', 'untrashed_post', 'created_term', 'edited_term', 'delete_term', 'profile_update', 'attachment_updated'] as $hook) {
+foreach (['deleted_post', 'trashed_post', 'untrashed_post', 'created_term', 'edited_term', 'delete_term', 'profile_update', 'attachment_updated', 'add_option_melekinfo_social', 'update_option_melekinfo_social'] as $hook) {
 	add_action($hook, $melekinfo_flag);
 }
 // Artikel terjadwal yang baru terbit otomatis.

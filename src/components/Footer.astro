@@ -1,6 +1,6 @@
 ---
 import Logo from './Logo.astro';
-import { SITE, SOCIAL } from '@/site.config';
+import { SITE, getSocial } from '@/site.config';
 import { getMenuCategories } from '@/lib/content';
 
 const categories = await getMenuCategories().catch(() => []);
@@ -53,7 +53,7 @@ const ICONS: Record<string, { label: string; path: string }> = {
   },
 };
 
-const socials = Object.entries(SOCIAL)
+const socials = Object.entries(getSocial())
   .filter(([, url]) => url)
   .map(([key, url]) => ({ url, ...ICONS[key] }));
 const RSS_PATH = 'M6.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM1.5 9v3.4A10.1 10.1 0 0 1 11.6 22.5H15A13.5 13.5 0 0 0 1.5 9zm0-7.5v3.4c9.7 0 17.6 7.9 17.6 17.6h3.4c0-11.6-9.4-21-21-21z';
