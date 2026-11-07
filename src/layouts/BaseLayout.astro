@@ -22,7 +22,8 @@ const AFFILIATE = affiliateBanners();
 const GOOGLE_VERIFICATION = env('GOOGLE_SITE_VERIFICATION');
 const BING_VERIFICATION = env('BING_SITE_VERIFICATION');
 // PopCash: meta verifikasi domain, dan pop-under yang baru aktif bila UID dan WID diisi.
-const POPCASH_VERIFICATION = env('POPCASH_VERIFICATION');
+// Validator PopCash mencocokkan teks tag persis seperti kode dari dashboard (diakhiri " />").
+const POPCASH_VERIFICATION = /^[a-f0-9]+$/.test(env('POPCASH_VERIFICATION')) ? env('POPCASH_VERIFICATION') : '';
 const POPCASH = /^\d+$/.test(env('POPCASH_UID')) && /^\d+$/.test(env('POPCASH_WID')) ? { uid: env('POPCASH_UID'), wid: env('POPCASH_WID') } : null;
 // Google Tag Manager (GTM-XXXXXXX). Bila diisi, GA4 dimuat lewat GTM; GA_MEASUREMENT_ID hanya
 // dipakai langsung selama GTM belum diisi, agar kunjungan tidak terhitung dua kali.
@@ -79,7 +80,7 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
     <link rel="sitemap" href="/sitemap.xml" />
     {GOOGLE_VERIFICATION && <meta name="google-site-verification" content={GOOGLE_VERIFICATION} />}
     {BING_VERIFICATION && <meta name="msvalidate.01" content={BING_VERIFICATION} />}
-    {POPCASH_VERIFICATION && <meta name="ppck-ver" content={POPCASH_VERIFICATION} />}
+    {POPCASH_VERIFICATION && <Fragment set:html={`<meta name="ppck-ver" content="${POPCASH_VERIFICATION}" />`} />}
     {GTM_ID && (
       <>
         {/* Data halaman masuk dataLayer sebelum GTM dimuat, supaya ikut terkirim bersama page_view.
