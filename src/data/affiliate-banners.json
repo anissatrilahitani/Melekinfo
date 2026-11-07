@@ -28,24 +28,16 @@
   },
   {
     "campaign": "Traveloka",
-    "href": "https://atid.me/adv.php?rk=00r8pq002slm",
-    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1271006_960x368_20260701101056576.png",
-    "width": 960,
-    "height": 368,
-    "placements": ["leaderboard"]
-  },
-  {
-    "campaign": "Traveloka",
-    "href": "https://atid.me/adv.php?rk=00r8py002slm",
-    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1271014_600x500_20260701101056889.png",
-    "width": 600,
-    "height": 500,
+    "href": "https://atid.me/adv.php?rk=00qtf7002slm",
+    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1251187_1080x1080_20260513103049818.png",
+    "width": 1080,
+    "height": 1080,
     "placements": ["sidebar"]
   },
   {
     "campaign": "Traveloka",
-    "href": "https://atid.me/adv.php?rk=00r8pv002slm",
-    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1271011_1200x628_20260701101056764.png",
+    "href": "https://atid.me/adv.php?rk=00qtf9002slm",
+    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1251189_1200x628_20260513103049915.png",
     "width": 1200,
     "height": 628,
     "placements": ["inArticle", "inFeed"]
