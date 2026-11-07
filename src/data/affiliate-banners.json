@@ -1,0 +1,104 @@
+[
+  {
+    "campaign": "Traveloka",
+    "href": "https://atid.me/adv.php?rk=00vs3l002slm",
+    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1482753_960x368_20261102091129513.jpg",
+    "width": 960,
+    "height": 368,
+    "placements": ["leaderboard"],
+    "until": "2026-11-12"
+  },
+  {
+    "campaign": "Traveloka",
+    "href": "https://atid.me/adv.php?rk=00vs3h002slm",
+    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1482749_600x500_20261102091129394.jpg",
+    "width": 600,
+    "height": 500,
+    "placements": ["sidebar"],
+    "until": "2026-11-12"
+  },
+  {
+    "campaign": "Traveloka",
+    "href": "https://atid.me/adv.php?rk=00vs3d002slm",
+    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1482745_1200x628_20261102091129266.jpg",
+    "width": 1200,
+    "height": 628,
+    "placements": ["inArticle", "inFeed"],
+    "until": "2026-11-12"
+  },
+  {
+    "campaign": "Traveloka",
+    "href": "https://atid.me/adv.php?rk=00r8pq002slm",
+    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1271006_960x368_20260701101056576.png",
+    "width": 960,
+    "height": 368,
+    "placements": ["leaderboard"]
+  },
+  {
+    "campaign": "Traveloka",
+    "href": "https://atid.me/adv.php?rk=00r8py002slm",
+    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1271014_600x500_20260701101056889.png",
+    "width": 600,
+    "height": 500,
+    "placements": ["sidebar"]
+  },
+  {
+    "campaign": "Traveloka",
+    "href": "https://atid.me/adv.php?rk=00r8pv002slm",
+    "src": "https://images.accesstrade.co.id/995693c15f439e3d189b06e89d145dd5/1271011_1200x628_20260701101056764.png",
+    "width": 1200,
+    "height": 628,
+    "placements": ["inArticle", "inFeed"]
+  },
+  {
+    "campaign": "Trip.com",
+    "href": "https://atid.me/adv.php?rk=00x3bf002slm",
+    "src": "https://images.accesstrade.co.id/2d44e06a7038f2dd98f0f54c4be35e22/1543947_1714x160_20261106062547674.png",
+    "width": 1714,
+    "height": 160,
+    "placements": ["leaderboard"],
+    "until": "2026-11-12"
+  },
+  {
+    "campaign": "Trip.com",
+    "href": "https://atid.me/adv.php?rk=00x3bb002slm",
+    "src": "https://images.accesstrade.co.id/2d44e06a7038f2dd98f0f54c4be35e22/1543943_1080x1080_20261106062547460.png",
+    "width": 1080,
+    "height": 1080,
+    "placements": ["sidebar"],
+    "until": "2026-11-12"
+  },
+  {
+    "campaign": "Trip.com",
+    "href": "https://atid.me/adv.php?rk=00x3ba002slm",
+    "src": "https://images.accesstrade.co.id/2d44e06a7038f2dd98f0f54c4be35e22/1543942_752x376_20261106062547420.png",
+    "width": 752,
+    "height": 376,
+    "placements": ["inArticle", "inFeed"],
+    "until": "2026-11-12"
+  },
+  {
+    "campaign": "Trip.com",
+    "href": "https://atid.me/adv.php?rk=00qu60002slm",
+    "src": "https://images.accesstrade.co.id/2d44e06a7038f2dd98f0f54c4be35e22/1252152_2560x626_20260518094603536.png",
+    "width": 2560,
+    "height": 626,
+    "placements": ["leaderboard"]
+  },
+  {
+    "campaign": "Trip.com",
+    "href": "https://atid.me/adv.php?rk=00qu5z002slm",
+    "src": "https://images.accesstrade.co.id/2d44e06a7038f2dd98f0f54c4be35e22/1252151_800x800_20260518094603497.png",
+    "width": 800,
+    "height": 800,
+    "placements": ["sidebar"]
+  },
+  {
+    "campaign": "Trip.com",
+    "href": "https://atid.me/adv.php?rk=00qu5y002slm",
+    "src": "https://images.accesstrade.co.id/2d44e06a7038f2dd98f0f54c4be35e22/1252150_920x512_20260518094603409.png",
+    "width": 920,
+    "height": 512,
+    "placements": ["inArticle", "inFeed"]
+  }
+]

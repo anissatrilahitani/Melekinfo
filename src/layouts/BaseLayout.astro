@@ -7,7 +7,7 @@ import MarketTicker from '@/components/MarketTicker.astro';
 import Footer from '@/components/Footer.astro';
 import BackToTop from '@/components/BackToTop.astro';
 import AdSlot from '@/components/AdSlot.astro';
-import { SITE, SOCIAL, getAds, isAdEnabled } from '@/site.config';
+import { SITE, SOCIAL, affiliateBanners, getAds, isAdEnabled } from '@/site.config';
 import { env } from '@/lib/env';
 
 type Props = Parameters<typeof SEO>[0] & {
@@ -17,6 +17,7 @@ type Props = Parameters<typeof SEO>[0] & {
 };
 const { showTopAd = true, analytics = {}, ...seo } = Astro.props;
 const ADS = getAds();
+const AFFILIATE = affiliateBanners();
 // Kode verifikasi Google Search Console dan Bing Webmaster (hanya nilai content-nya).
 const GOOGLE_VERIFICATION = env('GOOGLE_SITE_VERIFICATION');
 const BING_VERIFICATION = env('BING_SITE_VERIFICATION');
@@ -166,7 +167,7 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
     </main>
     <Footer />
     <BackToTop />
-    {ADS.client && <script type="application/json" id="ads-config" set:html={JSON.stringify(ADS)} />}
+    {(ADS.client || AFFILIATE.length > 0) && <script type="application/json" id="ads-config" set:html={JSON.stringify({ ...ADS, affiliate: AFFILIATE })} />}
     <script>
       import '@/scripts/ads';
       import '@/scripts/analytics';
