@@ -18,11 +18,11 @@ export const SITE = {
  * Juga dipakai sebagai `sameAs` di data terstruktur Organization (sinyal kepercayaan untuk Google).
  */
 export const SOCIAL = {
-  instagram: '',
+  instagram: 'https://www.instagram.com/melekinfodotcom/',
   x: '',
   facebook: '',
   youtube: '',
-  tiktok: '',
+  tiktok: 'https://www.tiktok.com/@melekinfo.com',
 } satisfies Record<string, string>;
 
 /**
