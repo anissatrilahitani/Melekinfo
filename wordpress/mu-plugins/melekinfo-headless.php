@@ -982,7 +982,8 @@ add_action('admin_post_melekinfo_at_connect', function () {
 	$password = (string) wp_unslash($_POST['password'] ?? '');
 	$msg = 'Email dan password wajib diisi.';
 	if ($email && $password !== '') {
-		$res = wp_remote_get(MELEKINFO_AT_API . '/publishers/auth/' . rawurlencode($email), [
+		// countryCode wajib (tidak disebut di dokumentasi; tanpa ini API membalas 400).
+		$res = wp_remote_get(MELEKINFO_AT_API . '/publishers/auth/' . rawurlencode($email) . '?countryCode=ID', [
 			'timeout' => 20,
 			'headers' => ['Authorization' => hash('sha256', $email . ':' . md5($password)), 'Accept' => 'application/json'],
 		]);
@@ -992,7 +993,7 @@ add_action('admin_post_melekinfo_at_connect', function () {
 			$sync_error = melekinfo_revenue_sync();
 			$msg = $sync_error ? "Terhubung, tapi sinkron pertama gagal: $sync_error" : 'AccessTrade terhubung dan data sudah disinkronkan.';
 		} else {
-			$msg = is_wp_error($res) ? 'Tidak bisa menghubungi AccessTrade: ' . $res->get_error_message() : 'Login AccessTrade gagal (HTTP ' . wp_remote_retrieve_response_code($res) . '). Periksa email dan password.';
+			$msg = is_wp_error($res) ? 'Tidak bisa menghubungi AccessTrade: ' . $res->get_error_message() : 'Login AccessTrade gagal (HTTP ' . wp_remote_retrieve_response_code($res) . (!empty($body['errorMessage']) ? ': ' . $body['errorMessage'] : '') . '). Periksa email dan password.';
 		}
 	}
 	unset($password);
