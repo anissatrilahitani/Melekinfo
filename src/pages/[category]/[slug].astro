@@ -3,7 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import ArticleView from '@/components/ArticleView.astro';
 import { SITE } from '@/site.config';
 import { articlePath, getArticle, listArticles, relatedArticles } from '@/lib/content';
-import { renderContent } from '@/lib/html';
+import { renderContent, withInArticleAffiliate } from '@/lib/html';
 
 const article = await getArticle(Astro.params.slug!);
 if (!article) return new Response(null, { status: 404 });
@@ -69,5 +69,5 @@ const articleLd = {
     reading_minutes: article.readingMinutes,
   }}
 >
-  <ArticleView article={article} html={html} toc={toc} related={related} next={next} />
+  <ArticleView article={article} html={withInArticleAffiliate(html, Astro.request)} toc={toc} related={related} next={next} />
 </BaseLayout>

@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ArticleView from '@/components/ArticleView.astro';
 import { getPreview } from '@/lib/content';
-import { renderContentUncached } from '@/lib/html';
+import { renderContentUncached, withInArticleAffiliate } from '@/lib/html';
 import { verifyPreviewToken } from '@/lib/preview';
 
 // Link dibuat oleh mu-plugin WordPress (tombol "Pratinjau"), ditandatangani dengan PREVIEW_SECRET.
@@ -19,5 +19,5 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 
 <BaseLayout title={`Pratinjau: ${article.title}`} description={article.description} noindex showTopAd={false}>
-  <ArticleView article={article} html={html} toc={toc} related={[]} preview />
+  <ArticleView article={article} html={withInArticleAffiliate(html, Astro.request)} toc={toc} related={[]} preview />
 </BaseLayout>

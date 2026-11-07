@@ -5,7 +5,8 @@ import rehypeStringify from 'rehype-stringify';
 import { rehypeInArticleAds } from './rehype-in-article-ads.mjs';
 import { cached } from './cache';
 import { env } from './env';
-import { isAdEnabled } from '@/site.config';
+import { hasAdSense, isAdEnabled, pickAffiliateBanner, type AdPlacement } from '@/site.config';
+import type { AffiliateBanner } from './banners';
 
 const EMBED_HOSTS = ['www.youtube.com', 'www.youtube-nocookie.com', 'player.vimeo.com', 'www.instagram.com', 'platform.twitter.com', 'www.tiktok.com', 'open.spotify.com'];
 
@@ -159,3 +160,32 @@ export const renderContent = (id: number, updatedAt: Date, html: string, opts: R
 
 /** Untuk pratinjau: tanpa cache, karena isi draf berubah terus. */
 export const renderContentUncached = render;
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** Banner afiliasi siap tampil: di-render server dengan ukuran gambar, jadi isi halaman tidak bergeser. */
+export function affiliateBannerHtml(b: AffiliateBanner, placement: AdPlacement, className = '') {
+  const size = b.width && b.height ? ` width="${b.width}" height="${b.height}"` : '';
+  // Banner atas halaman sering jadi elemen terbesar di layar (LCP): dimuat segera, bukan lazy.
+  const loading = placement === 'leaderboard' ? 'fetchpriority="high"' : 'loading="lazy"';
+  return (
+    `<div class="ad-slot notranslate${className ? ' ' + esc(className) : ''}" translate="no" data-ad-placement="${placement}" data-ad-affiliate aria-label="Iklan" role="complementary">` +
+    `<a class="affiliate-banner" href="${esc(b.href)}" target="_blank" rel="sponsored noopener">` +
+    // Gambar diblokir ad blocker atau gagal dimuat: jangan sisakan kotak kosong.
+    `<img src="${esc(b.src)}"${size} alt="${esc(`Promo ${b.campaign}`)}" ${loading} decoding="async" onerror="this.closest('.ad-slot').remove()"></a></div>`
+  );
+}
+
+const IN_ARTICLE_SLOT = /<div class="ad-slot[^"]*" translate="no" data-ad-placement="inArticle"><\/div>/g;
+
+/**
+ * Tanpa AdSense in-article, placeholder slot di isi artikel diganti banner afiliasi (maksimal 1,
+ * lihat pickAffiliateBanner) dan sisanya dibuang, sebelum halaman dikirim ke browser.
+ */
+export function withInArticleAffiliate(html: string, request: Request) {
+  if (hasAdSense('inArticle')) return html;
+  return html.replace(IN_ARTICLE_SLOT, () => {
+    const b = pickAffiliateBanner('inArticle', request);
+    return b ? affiliateBannerHtml(b, 'inArticle', 'not-prose') : '';
+  });
+}

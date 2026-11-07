@@ -1,5 +1,6 @@
 ---
-import { isAdEnabled, type AdPlacement } from '@/site.config';
+import { affiliateBannerHtml } from '@/lib/html';
+import { hasAdSense, pickAffiliateBanner, type AdPlacement } from '@/site.config';
 
 interface Props {
   placement: AdPlacement;
@@ -7,8 +8,11 @@ interface Props {
 }
 
 const { placement, class: className } = Astro.props;
-// Tanpa ID AdSense maupun banner afiliasi untuk slot ini, tidak ada elemen apa pun yang di-render.
-const enabled = isAdEnabled(placement);
+// Slot AdSense diisi JS di browser (src/scripts/ads.ts). Tanpa AdSense, banner afiliasi langsung
+// di-render di sini; tanpa keduanya, tidak ada elemen apa pun yang di-render.
+const adsense = hasAdSense(placement);
+const banner = adsense ? null : pickAffiliateBanner(placement, Astro.request);
 ---
 
-{enabled && <div class:list={['ad-slot notranslate', className]} translate="no" data-ad-placement={placement} aria-label="Iklan" role="complementary"></div>}
+{adsense && <div class:list={['ad-slot notranslate', className]} translate="no" data-ad-placement={placement} aria-label="Iklan" role="complementary"></div>}
+{banner && <Fragment set:html={affiliateBannerHtml(banner, placement, className)} />}

@@ -66,6 +66,28 @@ export function affiliateBanners(placement?: AdPlacement): AffiliateBanner[] {
 }
 
 export function isAdEnabled(placement: AdPlacement) {
+  return hasAdSense(placement) || affiliateBanners(placement).length > 0;
+}
+
+export function hasAdSense(placement: AdPlacement) {
   const ads = getAds();
-  return Boolean(ads.client && ads.slots[placement]) || affiliateBanners(placement).length > 0;
+  return Boolean(ads.client && ads.slots[placement]);
+}
+
+// Banner afiliasi dipilih di server (bukan oleh JS setelah halaman tampil), supaya ukurannya sudah
+// diketahui saat render pertama dan isi halaman tidak bergeser. Per halaman: tiap banner paling
+// banyak sekali, dan jumlah per penempatan dibatasi agar artikel tidak penuh promo.
+const AFFILIATE_MAX: Partial<Record<AdPlacement, number>> = { inArticle: 1, inFeed: 2 };
+const affiliateUsage = new WeakMap<Request, { used: Set<string>; count: Partial<Record<AdPlacement, number>> }>();
+
+export function pickAffiliateBanner(placement: AdPlacement, request: Request): AffiliateBanner | null {
+  let usage = affiliateUsage.get(request);
+  if (!usage) affiliateUsage.set(request, (usage = { used: new Set(), count: {} }));
+  if ((usage.count[placement] ?? 0) >= (AFFILIATE_MAX[placement] ?? 1)) return null;
+  const options = affiliateBanners(placement).filter((b) => !usage.used.has(b.src));
+  if (!options.length) return null;
+  const banner = options[Math.floor(Math.random() * options.length)];
+  usage.used.add(banner.src);
+  usage.count[placement] = (usage.count[placement] ?? 0) + 1;
+  return banner;
 }
