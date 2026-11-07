@@ -115,3 +115,28 @@ for (const [name, size, maskable] of icons) {
   writeFileSync(new URL(name, out), render(size, { maskable }));
   console.log(`public/icons/${name} (${size}×${size})`);
 }
+
+// Favicon untuk hasil pencarian Google: ukuran kelipatan 48px, persegi penuh (Google memotongnya
+// sendiri jadi lingkaran). /favicon.ico di root juga diambil crawler yang tidak membaca <link rel="icon">.
+const pub = new URL('../public/', import.meta.url);
+for (const size of [48, 96]) {
+  writeFileSync(new URL(`favicon-${size}.png`, out), render(size, { maskable: true }));
+  console.log(`public/icons/favicon-${size}.png (${size}×${size})`);
+}
+writeFileSync(new URL('favicon.ico', pub), encodeIco(render(48, { maskable: true }), 48));
+console.log('public/favicon.ico (48×48)');
+
+// ICO berisi satu gambar PNG (didukung semua browser modern dan Google).
+function encodeIco(png, size) {
+  const header = Buffer.alloc(6 + 16);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2); // tipe: ikon
+  header.writeUInt16LE(1, 4); // jumlah gambar
+  header[6] = size;
+  header[7] = size;
+  header.writeUInt16LE(1, 10); // color planes
+  header.writeUInt16LE(32, 12); // bit per pixel
+  header.writeUInt32LE(png.length, 14);
+  header.writeUInt32LE(header.length, 18);
+  return Buffer.concat([header, png]);
+}

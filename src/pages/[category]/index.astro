@@ -20,7 +20,7 @@ const path = `/${category.slug}/`;
 
 <BaseLayout
   analytics={{ article_category: category.name }}
-  title={page > 1 ? `${category.name} — halaman ${page}` : category.name}
+  title={page > 1 ? `${category.name}, halaman ${page}` : category.name}
   description={category.description || `Artikel ${category.name} terbaru di MelekInfo.`}
   canonical={page > 1 ? `${path}?page=${page}` : path}
   noindex={articles.length === 0}

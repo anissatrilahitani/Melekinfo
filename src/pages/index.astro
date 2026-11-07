@@ -52,13 +52,14 @@ const websiteLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: SITE.name,
+  alternateName: ['Melek Info', 'melekinfo.com'],
   url: Astro.site?.href,
   inLanguage: SITE.lang,
 };
 ---
 
 <BaseLayout title={SITE.name} jsonLd={websiteLd}>
-  <h1 class="sr-only">{SITE.name} — {SITE.tagline}</h1>
+  <h1 class="sr-only">{SITE.name}: {SITE.tagline}</h1>
   <ContinueReading />
 
   <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
