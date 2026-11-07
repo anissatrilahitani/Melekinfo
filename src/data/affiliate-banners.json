@@ -68,29 +68,5 @@
     "height": 376,
     "placements": ["inArticle", "inFeed"],
     "until": "2026-11-12"
-  },
-  {
-    "campaign": "Trip.com",
-    "href": "https://atid.me/adv.php?rk=00qu60002slm",
-    "src": "https://images.accesstrade.co.id/2d44e06a7038f2dd98f0f54c4be35e22/1252152_2560x626_20260518094603536.png",
-    "width": 2560,
-    "height": 626,
-    "placements": ["leaderboard"]
-  },
-  {
-    "campaign": "Trip.com",
-    "href": "https://atid.me/adv.php?rk=00qu5z002slm",
-    "src": "https://images.accesstrade.co.id/2d44e06a7038f2dd98f0f54c4be35e22/1252151_800x800_20260518094603497.png",
-    "width": 800,
-    "height": 800,
-    "placements": ["sidebar"]
-  },
-  {
-    "campaign": "Trip.com",
-    "href": "https://atid.me/adv.php?rk=00qu5y002slm",
-    "src": "https://images.accesstrade.co.id/2d44e06a7038f2dd98f0f54c4be35e22/1252150_920x512_20260518094603409.png",
-    "width": 920,
-    "height": 512,
-    "placements": ["inArticle", "inFeed"]
   }
 ]
