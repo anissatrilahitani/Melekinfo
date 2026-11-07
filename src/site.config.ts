@@ -20,7 +20,7 @@ export const SITE = {
 export const SOCIAL = {
   instagram: 'https://www.instagram.com/melekinfodotcom/',
   x: '',
-  facebook: '',
+  facebook: 'https://www.facebook.com/p/Seputar-Melekinfo-61596333270215/',
   youtube: '',
   tiktok: 'https://www.tiktok.com/@melekinfo.com',
 } satisfies Record<string, string>;
