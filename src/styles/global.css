@@ -387,3 +387,12 @@
     display: none;
   }
 }
+
+/* Tabel/kotak buatan redaksi dengan gaya inline: jangan ditimpa jarak & garis bawaan gaya artikel. */
+.prose-article table[style] {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.prose-article section[style] :where(h2, h3, p) {
+  margin-top: 0;
+}

@@ -14,15 +14,67 @@ const EMBED_HOSTS = ['www.youtube.com', 'www.youtube-nocookie.com', 'player.vime
 const schema = {
   ...defaultSchema,
   clobberPrefix: '',
-  tagNames: [...(defaultSchema.tagNames ?? []), 'figure', 'figcaption', 'iframe', 'mark', 'cite'],
+  tagNames: [...(defaultSchema.tagNames ?? []), 'figure', 'figcaption', 'iframe', 'mark', 'cite', 'section', 'colgroup', 'col'],
   attributes: {
     ...defaultSchema.attributes,
-    '*': [...(defaultSchema.attributes?.['*'] ?? []), 'className'],
+    // `style` diizinkan agar tabel/kotak buatan redaksi tampil sama seperti di editor WordPress;
+    // isinya disaring ketat oleh rehypeSafeStyle di bawah.
+    '*': [...(defaultSchema.attributes?.['*'] ?? []), 'className', 'style', 'ariaLabel'],
+    col: ['span'],
+    th: [...(defaultSchema.attributes?.th ?? []), 'scope', 'colSpan', 'rowSpan'],
+    td: [...(defaultSchema.attributes?.td ?? []), 'colSpan', 'rowSpan'],
     img: [...(defaultSchema.attributes?.img ?? []), 'srcSet', 'sizes', 'width', 'height', 'loading', 'decoding'],
     iframe: ['src', 'width', 'height', 'title', 'allow', 'allowFullScreen', 'loading', 'referrerPolicy'],
     a: [...(defaultSchema.attributes?.a ?? []), 'target', 'rel'],
   },
 };
+
+// Properti CSS yang boleh dipakai di atribut style: hanya tampilan (warna, garis, jarak, huruf, tabel).
+// Sengaja tidak ada position/z-index/transform/content/filter, yang bisa dipakai menutupi halaman.
+const SAFE_CSS = new Set([
+  'color', 'background', 'background-color', 'opacity',
+  'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-color', 'border-style', 'border-width',
+  'border-top-color', 'border-bottom-color', 'border-left-color', 'border-right-color',
+  'border-top-width', 'border-bottom-width', 'border-left-width', 'border-right-width', 'border-radius', 'border-collapse', 'border-spacing',
+  'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+  'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+  'font', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant-numeric', 'line-height', 'letter-spacing',
+  'text-align', 'text-decoration', 'text-transform', 'white-space', 'vertical-align', 'word-break', 'overflow-wrap',
+  'width', 'min-width', 'max-width', 'height', 'min-height', 'max-height',
+  'overflow', 'overflow-x', 'overflow-y', 'table-layout', 'caption-side', 'list-style', 'list-style-type',
+  'display', 'gap', 'flex', 'flex-wrap', 'flex-direction', 'align-items', 'justify-content', 'grid-template-columns',
+]);
+// Tampilan yang bisa membuat elemen keluar dari alur halaman atau memuat sumber dari luar.
+const UNSAFE_VALUE = /url\s*\(|expression\s*\(|javascript:|@import|\\/i;
+const SAFE_DISPLAY = /^(block|inline|inline-block|flex|inline-flex|grid|table|table-row|table-cell|none|list-item)$/i;
+
+function cleanStyle(style: string) {
+  return style
+    .split(';')
+    .map((decl) => {
+      const idx = decl.indexOf(':');
+      if (idx < 0) return '';
+      const prop = decl.slice(0, idx).trim().toLowerCase();
+      const value = decl.slice(idx + 1).trim();
+      if (!SAFE_CSS.has(prop) || !value || UNSAFE_VALUE.test(value)) return '';
+      if (prop === 'display' && !SAFE_DISPLAY.test(value)) return '';
+      return `${prop}: ${value}`;
+    })
+    .filter(Boolean)
+    .join('; ');
+}
+
+/** Saring atribut style (lihat SAFE_CSS); style yang kosong setelah disaring dihapus. */
+function rehypeSafeStyle() {
+  return (tree: any) => {
+    walk(tree, (n) => {
+      if (n.type !== 'element' || typeof n.properties?.style !== 'string') return;
+      const clean = cleanStyle(n.properties.style);
+      if (clean) n.properties.style = clean;
+      else delete n.properties.style;
+    });
+  };
+}
 
 function walk(node: any, fn: (n: any, parent: any, i: number) => void) {
   node.children?.forEach((child: any, i: number) => {
@@ -137,6 +189,7 @@ const base = () =>
   unified()
     .use(rehypeParse, { fragment: true })
     .use(rehypeSanitize, schema)
+    .use(rehypeSafeStyle)
     .use(rehypeEnhance)
     .use(rehypeToc)
     .use(rehypeReadAlso);
