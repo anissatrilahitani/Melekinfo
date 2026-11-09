@@ -50,7 +50,7 @@ export const getAds = () => ({
 export type AdPlacement = keyof ReturnType<typeof getAds>['slots'];
 
 /**
- * Banner iklan dari wp-admin → Banner Iklan (afiliasi AccessTrade dll.). Mengisi slot yang tidak
+ * Banner iklan dari wp-admin → Banner Iklan (sponsor langsung). Mengisi slot yang tidak
  * terisi AdSense: slot tanpa ID AdSense, iklan "unfilled", atau AdSense diblokir.
  * Banner dengan `until` (promo musiman) otomatis berhenti tampil setelah tanggal itu.
  */

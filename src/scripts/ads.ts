@@ -5,8 +5,8 @@
  * AdSlot.astro). Di browser:
  * - Script AdSense dimuat sekali saat browser idle; tiap slot baru diisi ketika mendekati
  *   viewport (lazy), supaya LCP dan INP tetap ringan.
- * - Slot tanpa ID AdSense, iklan "unfilled", atau AdSense yang diblokir diisi banner afiliasi
- *   AccessTrade dari wp-admin → Banner Iklan; bila tidak ada banner, slot dihapus.
+ * - Slot tanpa ID AdSense, iklan "unfilled", atau AdSense yang diblokir diisi banner sponsor
+ *   dari wp-admin → Banner Iklan; bila tidak ada banner, slot dihapus.
  * Hasilnya: pengunjung tidak pernah melihat kotak iklan kosong.
  */
 import { trackOnce } from './analytics';
