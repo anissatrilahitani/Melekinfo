@@ -396,3 +396,18 @@
 .prose-article section[style] :where(h2, h3, p) {
   margin-top: 0;
 }
+
+/* Banner kode jaringan iklan (Adsterra dll.) dalam iframe berukuran tetap. */
+.ad-code {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+  border: 0;
+  background: transparent;
+}
+/* Banner lebar (mis. 728×90) tidak muat di layar sempit: sembunyikan daripada terpotong. */
+@media (max-width: 767px) {
+  .ad-wide {
+    display: none;
+  }
+}

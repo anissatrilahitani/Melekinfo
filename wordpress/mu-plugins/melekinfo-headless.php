@@ -615,8 +615,25 @@ add_action('add_meta_boxes_melekinfo_banner', function () {
 		$href = (string) get_post_meta($post->ID, 'melekinfo_banner_href', true);
 		$until = (string) get_post_meta($post->ID, 'melekinfo_banner_until', true);
 		$placements = (array) (get_post_meta($post->ID, 'melekinfo_banner_placements', true) ?: []);
+		$code = (string) get_post_meta($post->ID, 'melekinfo_banner_code', true);
+		$width = (int) get_post_meta($post->ID, 'melekinfo_banner_width', true);
+		$height = (int) get_post_meta($post->ID, 'melekinfo_banner_height', true);
 		?>
 		<table class="form-table" role="presentation">
+			<?php if (current_user_can('unfiltered_html')) : ?>
+			<tr>
+				<th scope="row"><label for="melekinfo-banner-code">Kode iklan</label></th>
+				<td>
+					<textarea class="large-text code" rows="6" name="melekinfo_banner_code" id="melekinfo-banner-code" placeholder="&lt;script&gt; atOptions = { 'key' : '...', 'format' : 'iframe', 'height' : 250, 'width' : 300 } &lt;/script&gt; ..."><?php echo esc_textarea($code); ?></textarea>
+					<p class="description">Untuk jaringan iklan berbasis kode (mis. <strong>Adsterra → Banner</strong>): tempel seluruh kodenya di sini, lalu kolom Gambar dan Link boleh dikosongkan. Kode ditampilkan dalam bingkai terpisah berukuran tetap. <strong>Jangan</strong> tempel kode Popunder, Social Bar, atau Direct Link.</p>
+					<p>
+						<label>Lebar <input type="number" min="0" name="melekinfo_banner_code_width" value="<?php echo $width ?: ''; ?>" style="width:6em"> px</label>
+						&nbsp;<label>Tinggi <input type="number" min="0" name="melekinfo_banner_code_height" value="<?php echo $height ?: ''; ?>" style="width:6em"> px</label>
+						<span class="description">— terisi otomatis dari kode Adsterra; isi manual bila kosong.</span>
+					</p>
+				</td>
+			</tr>
+			<?php endif; ?>
 			<tr>
 				<th scope="row"><label for="melekinfo-banner-src">Gambar</label></th>
 				<td>
@@ -707,6 +724,21 @@ add_action('save_post_melekinfo_banner', function ($post_id) {
 	update_post_meta($post_id, 'melekinfo_banner_placements', $placements);
 	$until = sanitize_text_field(wp_unslash($_POST['melekinfo_banner_until'] ?? ''));
 	update_post_meta($post_id, 'melekinfo_banner_until', preg_match('/^\d{4}-\d{2}-\d{2}$/', $until) ? $until : '');
+	// Kode iklan (Adsterra dll.) hanya boleh disimpan pengguna yang berhak menulis HTML/JS mentah.
+	if (current_user_can('unfiltered_html') && isset($_POST['melekinfo_banner_code'])) {
+		$code = trim(wp_unslash($_POST['melekinfo_banner_code']));
+		update_post_meta($post_id, 'melekinfo_banner_code', wp_slash($code));
+		if ($code) {
+			$w = absint($_POST['melekinfo_banner_code_width'] ?? 0);
+			$h = absint($_POST['melekinfo_banner_code_height'] ?? 0);
+			// Ukuran dari atOptions Adsterra: 'width' : 300, 'height' : 250
+			if (preg_match('/[\'"]width[\'"]\s*:\s*(\d+)/', $code, $m)) $w = (int) $m[1];
+			if (preg_match('/[\'"]height[\'"]\s*:\s*(\d+)/', $code, $m)) $h = (int) $m[1];
+			update_post_meta($post_id, 'melekinfo_banner_width', $w);
+			update_post_meta($post_id, 'melekinfo_banner_height', $h);
+			return;
+		}
+	}
 	// Ukuran dipakai frontend untuk atribut width/height (mencegah halaman bergeser saat gambar dimuat).
 	if ($src && ($src !== $old_src || !get_post_meta($post_id, 'melekinfo_banner_width', true))) {
 		[$w, $h] = melekinfo_banner_size($src);
@@ -722,7 +754,9 @@ add_filter('manage_melekinfo_banner_posts_columns', fn($cols) => array_slice($co
 	'melekinfo_banner_until' => 'Berlaku sampai',
 ] + array_slice($cols, 2, null, true));
 add_action('manage_melekinfo_banner_posts_custom_column', function ($column, $post_id) {
-	if ($column === 'melekinfo_banner_img' && ($src = get_post_meta($post_id, 'melekinfo_banner_src', true))) {
+	if ($column === 'melekinfo_banner_img' && get_post_meta($post_id, 'melekinfo_banner_code', true)) {
+		printf('<code>Kode iklan</code> %d×%d', (int) get_post_meta($post_id, 'melekinfo_banner_width', true), (int) get_post_meta($post_id, 'melekinfo_banner_height', true));
+	} elseif ($column === 'melekinfo_banner_img' && ($src = get_post_meta($post_id, 'melekinfo_banner_src', true))) {
 		printf('<img src="%s" alt="" style="max-width:160px;max-height:80px;border-radius:4px">', esc_url($src));
 	} elseif ($column === 'melekinfo_banner_placements') {
 		$labels = array_map(fn($p) => strtok(MELEKINFO_BANNER_PLACEMENTS[$p] ?? $p, ' ('), (array) (get_post_meta($post_id, 'melekinfo_banner_placements', true) ?: []));
@@ -752,13 +786,17 @@ add_action('rest_api_init', function () {
 				$href = (string) get_post_meta($post->ID, 'melekinfo_banner_href', true);
 				$placements = (array) (get_post_meta($post->ID, 'melekinfo_banner_placements', true) ?: []);
 				$until = (string) get_post_meta($post->ID, 'melekinfo_banner_until', true);
-				if (!$src || !$href || !$placements || ($until && $until < $today)) {
+				$code = (string) get_post_meta($post->ID, 'melekinfo_banner_code', true);
+				// Banner gambar butuh gambar + link; banner kode cukup kodenya.
+				if ((!$code && (!$src || !$href)) || !$placements || ($until && $until < $today)) {
 					continue;
 				}
 				$out[] = [
+					'id' => $post->ID,
 					'campaign' => html_entity_decode(get_the_title($post), ENT_QUOTES),
-					'href' => $href,
-					'src' => $src,
+					'href' => $code ? '' : $href,
+					'src' => $code ? '' : $src,
+					'code' => $code ?: null,
 					'width' => (int) get_post_meta($post->ID, 'melekinfo_banner_width', true),
 					'height' => (int) get_post_meta($post->ID, 'melekinfo_banner_height', true),
 					'placements' => $placements,

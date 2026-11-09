@@ -10,8 +10,8 @@
  * Hasilnya: pengunjung tidak pernah melihat kotak iklan kosong.
  */
 import { trackOnce } from './analytics';
-
-type Banner = { campaign: string; href: string; src: string; width: number; height: number; placements: string[]; until?: string | null };
+import { bannerCodeDocument, bannerKey } from '@/lib/banner-shared';
+import type { AffiliateBanner as Banner } from '@/lib/banners';
 type AdsConfig = { client: string; slots: Record<string, string>; affiliate?: Banner[] };
 
 declare global {
@@ -60,12 +60,24 @@ function affiliate(slot: HTMLElement) {
   const placement = slot.dataset.adPlacement ?? '';
   const today = new Date().toISOString().slice(0, 10);
   const options = (config?.affiliate ?? []).filter(
-    (b) => b.placements.includes(placement) && !usedBanners.has(b.src) && (!b.until || b.until >= today),
+    (b) => b.placements.includes(placement) && !usedBanners.has(bannerKey(b)) && (!b.until || b.until >= today),
   );
   if (!options.length || (affiliateCount[placement] ?? 0) >= (AFFILIATE_MAX[placement] ?? 1)) return hide(slot);
   const banner = options[Math.floor(Math.random() * options.length)];
-  usedBanners.add(banner.src);
+  usedBanners.add(bannerKey(banner));
   affiliateCount[placement] = (affiliateCount[placement] ?? 0) + 1;
+
+  if (banner.code) {
+    // Banner kode (Adsterra dll.) dalam iframe berukuran tetap; banner lebar tidak dipasang di layar sempit.
+    const w = banner.width || 300;
+    const h = banner.height || 250;
+    if (w > 400 && innerWidth < 768) return hide(slot);
+    const frame = Object.assign(document.createElement('iframe'), { className: 'ad-code', title: 'Iklan', width: String(w), height: String(h), loading: 'lazy', scrolling: 'no' });
+    frame.srcdoc = bannerCodeDocument(banner.code);
+    slot.replaceChildren(frame);
+    slot.dataset.adAffiliate = '';
+    return;
+  }
 
   const a = document.createElement('a');
   a.href = banner.href;
