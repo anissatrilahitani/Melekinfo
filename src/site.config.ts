@@ -1,5 +1,5 @@
 import { env } from '@/lib/env';
-import { bannerKey, loadedAffiliateBanners, type AffiliateBanner } from '@/lib/banners';
+import { loadedAffiliateBanners, type AffiliateBanner } from '@/lib/banners';
 import { socialLinks } from '@/lib/social';
 
 export const SITE = {
@@ -80,10 +80,10 @@ export function pickAffiliateBanner(placement: AdPlacement, request: Request): A
   let usage = affiliateUsage.get(request);
   if (!usage) affiliateUsage.set(request, (usage = { used: new Set(), count: {} }));
   if ((usage.count[placement] ?? 0) >= (AFFILIATE_MAX[placement] ?? 1)) return null;
-  const options = affiliateBanners(placement).filter((b) => !usage.used.has(bannerKey(b)));
+  const options = affiliateBanners(placement).filter((b) => !usage.used.has(b.src));
   if (!options.length) return null;
   const banner = options[Math.floor(Math.random() * options.length)];
-  usage.used.add(bannerKey(banner));
+  usage.used.add(banner.src);
   usage.count[placement] = (usage.count[placement] ?? 0) + 1;
   return banner;
 }

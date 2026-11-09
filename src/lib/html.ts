@@ -218,20 +218,6 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 /** Banner afiliasi siap tampil: di-render server dengan ukuran gambar, jadi isi halaman tidak bergeser. */
 export function affiliateBannerHtml(b: AffiliateBanner, placement: AdPlacement, className = '') {
-  if (b.code) {
-    // Banner kode (Adsterra dll.) ditempel langsung di halaman seperti petunjuk resmi jaringan
-    // iklannya: di dalam iframe srcdoc, skrip iklan melihat alamat "about:srcdoc" dan bisa menolak
-    // tampil. Kotaknya berukuran tetap sejak awal agar isi halaman tidak bergeser. Beberapa unit
-    // berurutan aman karena skrip dijalankan berurutan (atOptions dibaca sebelum diganti).
-    // Banner lebar (mis. 728×90) disembunyikan di layar sempit agar tidak terpotong (kelas ad-wide).
-    const w = b.width || 300;
-    const h = b.height || 250;
-    const wide = w > 400 ? ' ad-wide' : '';
-    return (
-      `<div class="ad-slot notranslate${wide}${className ? ' ' + esc(className) : ''}" translate="no" data-ad-placement="${placement}" data-ad-affiliate aria-label="Iklan" role="complementary">` +
-      `<div class="ad-code" style="width:${w}px;height:${h}px">${b.code}</div></div>`
-    );
-  }
   const size = b.width && b.height ? ` width="${b.width}" height="${b.height}"` : '';
   // Banner atas halaman sering jadi elemen terbesar di layar (LCP): dimuat segera, bukan lazy.
   const loading = placement === 'leaderboard' ? 'fetchpriority="high"' : 'loading="lazy"';

@@ -2,10 +2,7 @@ import { wpGet } from './wp';
 
 /** Banner iklan dari wp-admin → Banner Iklan (endpoint mu-plugin /melekinfo/v1/banners). */
 export type AffiliateBanner = {
-  id?: number;
   campaign: string;
-  /** Kode iklan jaringan iklan (mis. Adsterra); bila ada, src/href kosong. */
-  code?: string | null;
   href: string;
   src: string;
   width: number;
@@ -30,5 +27,3 @@ export async function loadAffiliateBanners() {
 }
 
 export const loadedAffiliateBanners = () => current;
-export { bannerKey, bannerCodeDocument } from './banner-shared';
-
