@@ -9,6 +9,10 @@ import BackToTop from '@/components/BackToTop.astro';
 import AdSlot from '@/components/AdSlot.astro';
 import { SITE, getSocial, affiliateBanners, getAds, isAdEnabled } from '@/site.config';
 import { env } from '@/lib/env';
+// Font utama dimuat lebih awal (preload) agar headline cepat tampil dan teks tidak bergeser (CLS)
+// saat font web selesai dimuat. File yang sama dengan yang dirujuk @fontsource di global.css.
+import interFont from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import serifFont from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 
 type Props = Parameters<typeof SEO>[0] & {
   showTopAd?: boolean;
@@ -68,6 +72,8 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={interFont} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141412" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
