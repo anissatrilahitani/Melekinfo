@@ -397,13 +397,14 @@
   margin-top: 0;
 }
 
-/* Banner kode jaringan iklan (Adsterra dll.) dalam iframe berukuran tetap. */
+/* Banner kode jaringan iklan (Adsterra dll.): kotak berukuran tetap (div di halaman, atau iframe dari JS). */
 .ad-code {
   display: block;
   margin-inline: auto;
   max-width: 100%;
   border: 0;
   background: transparent;
+  overflow: hidden;
 }
 /* Banner lebar (mis. 728×90) tidak muat di layar sempit: sembunyikan daripada terpotong. */
 @media (max-width: 767px) {

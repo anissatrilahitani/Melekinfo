@@ -73,6 +73,8 @@ function affiliate(slot: HTMLElement) {
     const h = banner.height || 250;
     if (w > 400 && innerWidth < 768) return hide(slot);
     const frame = Object.assign(document.createElement('iframe'), { className: 'ad-code', title: 'Iklan', width: String(w), height: String(h), loading: 'lazy', scrolling: 'no' });
+    // Ukuran inline: gaya iframe embed di isi artikel (lebar penuh, 16:9) tidak boleh merentangkan iklan.
+    frame.style.cssText = `width:${w}px;height:${h}px;aspect-ratio:auto`;
     frame.srcdoc = bannerCodeDocument(banner.code);
     slot.replaceChildren(frame);
     slot.dataset.adAffiliate = '';
