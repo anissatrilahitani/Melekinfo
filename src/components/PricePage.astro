@@ -1,0 +1,256 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import PriceChart from '@/components/PriceChart.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import { ASSETS, assetDetail, changeOver, percent, rupiah, rupiahShort, type AssetKey } from '@/lib/prices';
+import { getCategory, listArticles } from '@/lib/content';
+
+/** Halaman "Harga … Hari Ini": harga terkini (diperbarui otomatis), grafik 30 hari, riwayat, konversi. */
+interface Props {
+  asset: AssetKey;
+}
+
+const a = ASSETS[Astro.props.asset];
+const [detail, category] = await Promise.all([assetDetail(a), getCategory(a.category.slug)]);
+const related = category ? (await listArticles({ categoryId: category.id, limit: 4 }).catch(() => ({ items: [] }))).items : [];
+
+const now = new Date();
+const dateLong = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(now);
+const dateShort = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(now);
+const clock = (d: Date) => new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(d).replace(':', '.');
+const day = (d: string) => new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+
+const history = detail?.history ?? [];
+const ch7 = detail ? changeOver(history, detail.price, 7) : null;
+const ch30 = detail ? changeOver(history, detail.price, 30) : null;
+const values = history.map((p) => p.close);
+const min30 = values.length ? Math.min(...values) : null;
+const max30 = values.length ? Math.max(...values) : null;
+// Riwayat 7 hari terakhir, terbaru di atas, dengan perubahan dari hari sebelumnya.
+const last7 = history.slice(-8).map((p, i, arr) => ({ ...p, change: i ? ((p.close - arr[i - 1].close) / arr[i - 1].close) * 100 : null })).slice(1).reverse();
+
+const move = (n: number | null) => (n === null ? 'stabil' : Math.abs(n) < 0.05 ? 'nyaris tidak berubah' : n > 0 ? `naik ${percent(n).slice(1)}` : `turun ${percent(n).slice(1)}`);
+const tone = (n: number | null) => (n === null ? '' : n >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400');
+
+const titles: Record<AssetKey, string> = {
+  bitcoin: 'Harga Bitcoin Hari Ini',
+  ethereum: 'Harga Ethereum Hari Ini',
+  emas: 'Harga Emas Hari Ini per Gram',
+  dolar: 'Kurs Dolar Hari Ini',
+};
+const pageTitle = `${titles[a.key]} (${dateShort})`;
+
+// Ringkasan ditulis dari data, diperbarui setiap kali halaman dimuat.
+let summary = '';
+if (detail) {
+  const range = min30 && max30 ? ` Dalam 30 hari terakhir, harganya bergerak di kisaran ${rupiahShort(min30)} hingga ${rupiahShort(max30)}.` : '';
+  const week = ch7 !== null ? ` Dibanding sepekan lalu, harga ${move(ch7)}.` : '';
+  if (a.key === 'emas') {
+    summary = `Harga emas dunia hari ini, ${dateLong} pukul ${clock(detail.updatedAt)} WIB, setara ${rupiah(detail.price)} per gram, ${move(detail.change24h)} dibanding 24 jam sebelumnya.${week}${range}`;
+  } else if (a.key === 'dolar') {
+    const official = detail.official ? ` Kurs referensi resmi terakhir (Bank Sentral Eropa, ${new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${detail.official.date}T00:00:00Z`))}) tercatat ${rupiah(detail.official.rate)}.` : '';
+    summary = `Kurs dolar AS terhadap rupiah hari ini, ${dateLong} pukul ${clock(detail.updatedAt)} WIB, berada di ${rupiah(detail.price)} per US$1 di pasar (USDT/IDR), ${move(detail.change24h)} dibanding 24 jam sebelumnya.${official}${range.replace('harganya', 'kursnya')}`;
+  } else {
+    summary = `Harga ${a.name} hari ini, ${dateLong} pukul ${clock(detail.updatedAt)} WIB, berada di ${rupiah(detail.price)} ${a.unit} di Indodax, ${move(detail.change24h)} dibanding 24 jam sebelumnya.${week}${range}`;
+  }
+}
+
+const faqs: Record<AssetKey, { q: string; a: string }[]> = {
+  bitcoin: [
+    { q: 'Dari mana data harga Bitcoin ini?', a: 'Harga diambil dari Indodax, bursa aset kripto di Indonesia yang terdaftar dan diawasi OJK, dalam rupiah. Angka di halaman ini diperbarui otomatis setiap 15 detik selama halaman terbuka.' },
+    { q: 'Kenapa harga di aplikasi saya berbeda?', a: 'Setiap bursa punya harga sendiri sesuai transaksi penggunanya, sehingga selisih kecil antarbursa wajar. Biaya transaksi dan selisih harga beli-jual (spread) juga berbeda di tiap aplikasi.' },
+    { q: 'Apakah Bitcoin legal di Indonesia?', a: 'Bitcoin boleh diperdagangkan sebagai aset kripto melalui platform yang terdaftar dan diawasi OJK, tetapi bukan alat pembayaran yang sah. Transaksi pembayaran di Indonesia wajib memakai rupiah.' },
+  ],
+  ethereum: [
+    { q: 'Dari mana data harga Ethereum ini?', a: 'Harga diambil dari Indodax, bursa aset kripto di Indonesia yang terdaftar dan diawasi OJK, dalam rupiah, dan diperbarui otomatis setiap 15 detik selama halaman terbuka.' },
+    { q: 'Apa beda Ethereum dan Bitcoin?', a: 'Bitcoin dirancang sebagai aset digital dengan jumlah terbatas, sedangkan Ethereum adalah jaringan untuk menjalankan aplikasi dan kontrak pintar, dengan ETH sebagai mata uangnya. Keduanya sangat fluktuatif.' },
+    { q: 'Kenapa harga Ethereum naik-turun tajam?', a: 'Harga aset kripto dipengaruhi sentimen pasar global, arus dana investor besar, suku bunga, regulasi, dan kabar keamanan bursa. Perubahan 5–10 persen dalam sehari bukan hal langka.' },
+  ],
+  emas: [
+    { q: 'Kenapa harga ini berbeda dengan harga emas Antam?', a: 'Halaman ini menampilkan harga emas dunia (spot) per gram. Harga jual emas batangan seperti Antam biasanya lebih tinggi karena mencakup biaya cetak, sertifikat, distribusi, dan margin penjual, serta memiliki selisih dengan harga beli kembali (buyback).' },
+    { q: 'Dari mana data harga emas ini?', a: 'Harga dihitung dari harga PAXG di Indodax. PAXG adalah token yang setiap unitnya dijamin satu troy ounce (31,1 gram) emas fisik, sehingga mengikuti harga emas dunia dalam rupiah.' },
+    { q: 'Kapan harga emas biasanya bergerak?', a: 'Harga emas dunia dipengaruhi suku bunga bank sentral AS, nilai tukar dolar, inflasi, dan ketidakpastian geopolitik. Emas cenderung diburu saat pasar sedang cemas.' },
+  ],
+  dolar: [
+    { q: 'Apa beda kurs pasar (USDT) dan kurs referensi?', a: 'Kurs pasar diambil dari harga USDT/IDR di Indodax yang bergerak 24 jam, sehingga mencerminkan kondisi terkini. Kurs referensi berasal dari Bank Sentral Eropa dan diperbarui sekali sehari pada hari kerja.' },
+    { q: 'Apakah ini kurs untuk tukar uang di bank?', a: 'Bukan. Bank dan money changer memakai kurs jual dan kurs beli masing-masing, yang selisihnya bisa beberapa ratus rupiah dari kurs di halaman ini. Gunakan angka ini sebagai acuan.' },
+    { q: 'Apa yang membuat rupiah melemah atau menguat?', a: 'Nilai tukar dipengaruhi suku bunga Bank Indonesia dan bank sentral AS, arus modal asing di pasar saham dan obligasi, neraca perdagangan, serta sentimen investor global.' },
+  ],
+};
+
+const others = (Object.keys(ASSETS) as AssetKey[]).filter((k) => k !== a.key).map((k) => ASSETS[k]);
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs[a.key].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+const description = detail ? summary.slice(0, 155).replace(/\s\S*$/, '') + '…' : `${titles[a.key]}: harga terkini, grafik 30 hari, dan riwayat harian.`;
+---
+
+<BaseLayout title={pageTitle} description={description} jsonLd={faqLd} analytics={{ page_type: 'harga', asset: a.key }}>
+  <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <article class="min-w-0" data-price-page data-live-key={a.liveKey}>
+      <Breadcrumb items={[{ name: a.category.name, href: `/${a.category.slug}/` }, { name: titles[a.key], href: a.path }]} />
+      <header class="mt-4">
+        <p class="kicker">Data pasar · diperbarui otomatis</p>
+        <h1 class="mt-1 font-serif text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{titles[a.key]}</h1>
+        <p class="mt-2 text-sm text-subtle">{dateLong}</p>
+      </header>
+
+      {detail ? (
+        <>
+          <section class="mt-6 border-y border-line py-5" aria-label="Harga terkini">
+            <p class="text-sm text-muted">{a.key === 'dolar' ? 'Kurs pasar USDT/IDR' : a.key === 'emas' ? 'Emas dunia' : a.name} {a.unit}</p>
+            <p class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span class="font-serif text-4xl font-semibold tabular-nums sm:text-5xl" data-live-price>{rupiah(detail.price)}</span>
+              <span class:list={['text-lg font-semibold tabular-nums', tone(detail.change24h)]} data-live-change>{detail.change24h !== null && percent(detail.change24h)}</span>
+              <span class="text-sm text-subtle">24 jam</span>
+            </p>
+            <p class="mt-2 flex items-center gap-1.5 text-xs text-subtle">
+              <span class="live-dot size-1.5 rounded-full bg-red-600" aria-hidden="true"></span>
+              Diperbarui <time data-live-time>{clock(detail.updatedAt)}</time> WIB · Sumber: {a.key === 'dolar' ? 'Indodax, Bank Sentral Eropa (Frankfurter)' : 'Indodax'}
+            </p>
+          </section>
+
+          <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+            {a.key === 'dolar' && detail.official ? (
+              <div><dt class="text-xs text-subtle">Kurs referensi</dt><dd class="mt-0.5 font-semibold tabular-nums">{rupiah(detail.official.rate)}</dd></div>
+            ) : (
+              <div><dt class="text-xs text-subtle">Tertinggi 24 jam</dt><dd class="mt-0.5 font-semibold tabular-nums">{detail.high24h ? rupiah(detail.high24h) : '–'}</dd></div>
+            )}
+            {a.key === 'dolar' ? (
+              <div><dt class="text-xs text-subtle">Rentang 24 jam</dt><dd class="mt-0.5 font-semibold tabular-nums">{detail.low24h && detail.high24h ? `${rupiah(detail.low24h)}–${rupiah(detail.high24h).slice(2)}` : '–'}</dd></div>
+            ) : (
+              <div><dt class="text-xs text-subtle">Terendah 24 jam</dt><dd class="mt-0.5 font-semibold tabular-nums">{detail.low24h ? rupiah(detail.low24h) : '–'}</dd></div>
+            )}
+            <div><dt class="text-xs text-subtle">7 hari</dt><dd class:list={['mt-0.5 font-semibold tabular-nums', tone(ch7)]}>{ch7 !== null ? percent(ch7) : '–'}</dd></div>
+            <div><dt class="text-xs text-subtle">30 hari</dt><dd class:list={['mt-0.5 font-semibold tabular-nums', tone(ch30)]}>{ch30 !== null ? percent(ch30) : '–'}</dd></div>
+          </dl>
+
+          <p class="mt-6 max-w-[68ch] text-[17px] leading-relaxed">{summary}</p>
+
+          {history.length >= 2 && (
+            <section class="mt-8" aria-labelledby="grafik">
+              <div class="section-head"><h2 id="grafik">Grafik 30 hari</h2></div>
+              <PriceChart points={history} label={`Grafik ${titles[a.key].toLowerCase()}`} format={rupiahShort} />
+            </section>
+          )}
+
+          {last7.length > 0 && (
+            <section class="mt-10" aria-labelledby="riwayat">
+              <div class="section-head"><h2 id="riwayat">Riwayat 7 hari terakhir</h2></div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm tabular-nums">
+                  <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Tanggal</th><th class="py-2 text-right font-medium">{a.key === 'dolar' ? 'Kurs referensi' : 'Harga penutupan'}</th><th class="py-2 text-right font-medium">Perubahan</th></tr></thead>
+                  <tbody class="divide-y divide-line">
+                    {last7.map((p) => (
+                      <tr><td class="py-2.5">{day(p.date)}</td><td class="py-2.5 text-right font-medium">{rupiah(p.close)}</td><td class:list={['py-2.5 text-right', tone(p.change)]}>{p.change !== null ? percent(p.change) : '–'}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          <section class="mt-10" aria-labelledby="konversi">
+            <div class="section-head"><h2 id="konversi">Konversi ke rupiah</h2></div>
+            <table class="w-full text-sm tabular-nums">
+              <tbody class="divide-y divide-line">
+                {a.amounts.map((x) => (
+                  <tr><td class="py-2.5">{x.label}</td><td class="py-2.5 text-right font-medium" data-live-convert={x.qty}>{rupiah(detail.price * x.qty)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </>
+      ) : (
+        <p class="mt-8 border-y border-line py-6 text-muted">Data harga sedang tidak dapat dimuat. Silakan muat ulang halaman beberapa saat lagi.</p>
+      )}
+
+      <section class="mt-10" aria-labelledby="tanya-jawab">
+        <div class="section-head"><h2 id="tanya-jawab">Tanya jawab</h2></div>
+        <div class="divide-y divide-line">
+          {faqs[a.key].map((f) => (
+            <details class="group py-3">
+              <summary class="cursor-pointer list-none font-medium marker:hidden">
+                <span class="flex items-center justify-between gap-4">{f.q}<span class="text-accent transition-transform group-open:rotate-45" aria-hidden="true">+</span></span>
+              </summary>
+              <p class="mt-2 text-[15px] text-muted">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <aside class="mt-8 border-l-[3px] border-line py-1 pl-4 text-sm text-muted" aria-label="Catatan">
+        <span class="font-semibold text-ink">Catatan:</span> Data bersifat informasi dan dapat berbeda dengan harga di platform lain. Halaman ini bukan ajakan membeli atau menjual aset; keputusan investasi sepenuhnya tanggung jawab pembaca.
+      </aside>
+    </article>
+
+    <aside class="space-y-8 lg:sticky lg:top-20 lg:self-start">
+      <section aria-labelledby="harga-lain">
+        <div class="section-head !mb-4"><h2 id="harga-lain">Harga lainnya</h2></div>
+        <ul class="divide-y divide-line">
+          {others.map((o) => (
+            <li><a href={o.path} class="flex items-center justify-between py-3 font-medium hover:text-accent">{titles[o.key]} <span aria-hidden="true" class="text-accent">→</span></a></li>
+          ))}
+          <li><a href="/jadwal-sholat/" class="flex items-center justify-between py-3 font-medium hover:text-accent">Jadwal Sholat Hari Ini <span aria-hidden="true" class="text-accent">→</span></a></li>
+        </ul>
+      </section>
+      {related.length > 0 && (
+        <section aria-labelledby="berita-terkait">
+          <div class="section-head !mb-4"><h2 id="berita-terkait">Berita {a.category.name}</h2><a href={`/${a.category.slug}/`}>Semua →</a></div>
+          <ol class="divide-y divide-line">
+            {related.map((r) => <li class="py-3.5 first:pt-0"><ArticleCard article={r} variant="compact" /></li>)}
+          </ol>
+        </section>
+      )}
+    </aside>
+  </div>
+</BaseLayout>
+
+<script>
+  // Perbarui harga, perubahan 24 jam, dan tabel konversi dari /api/market setiap 15 detik.
+  type Quote = { key: string; value: string; change: number | null };
+  const page = document.querySelector<HTMLElement>('[data-price-page]');
+  const key = page?.dataset.liveKey;
+  const priceEl = page?.querySelector<HTMLElement>('[data-live-price]');
+  const fmtChange = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+  const parse = (s: string) => Number(s.replace(/[^\d,]/g, '').replace(',', '.'));
+  const rupiah = (n: number) => `Rp${n.toLocaleString('id-ID', { minimumFractionDigits: n < 100 ? 2 : 0, maximumFractionDigits: n < 100 ? 2 : 0 })}`;
+
+  async function refresh() {
+    if (document.hidden || !page || !priceEl) return;
+    try {
+      const res = await fetch('/api/market');
+      if (!res.ok) return;
+      const data: { quotes: Quote[]; updatedAt: string } = await res.json();
+      const q = data.quotes.find((x) => x.key === key);
+      if (!q) return;
+      const price = parse(q.value);
+      if (priceEl.textContent !== q.value) {
+        const up = price > parse(priceEl.textContent ?? '');
+        priceEl.textContent = q.value;
+        priceEl.classList.remove('tick-up', 'tick-down');
+        void priceEl.offsetWidth;
+        priceEl.classList.add(up ? 'tick-up' : 'tick-down');
+        page.querySelectorAll<HTMLElement>('[data-live-convert]').forEach((el) => (el.textContent = rupiah(price * Number(el.dataset.liveConvert))));
+      }
+      const changeEl = page.querySelector<HTMLElement>('[data-live-change]');
+      if (changeEl && q.change !== null) {
+        changeEl.textContent = fmtChange(q.change);
+        changeEl.classList.toggle('text-emerald-700', q.change >= 0);
+        changeEl.classList.toggle('dark:text-emerald-400', q.change >= 0);
+        changeEl.classList.toggle('text-red-700', q.change < 0);
+        changeEl.classList.toggle('dark:text-red-400', q.change < 0);
+      }
+      const timeEl = page.querySelector<HTMLElement>('[data-live-time]');
+      if (timeEl) timeEl.textContent = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(new Date(data.updatedAt)).replace(':', '.');
+    } catch {}
+  }
+
+  if (page && key) {
+    setInterval(refresh, 15_000);
+    document.addEventListener('visibilitychange', () => !document.hidden && refresh());
+  }
+</script>

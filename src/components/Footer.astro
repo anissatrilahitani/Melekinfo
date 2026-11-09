@@ -8,6 +8,16 @@ const year = new Date().getFullYear();
 
 const groups = [
   {
+    title: 'Layanan',
+    links: [
+      { href: '/jadwal-sholat/', label: 'Jadwal sholat' },
+      { href: '/harga-emas-hari-ini/', label: 'Harga emas hari ini' },
+      { href: '/kurs-dolar-hari-ini/', label: 'Kurs dolar hari ini' },
+      { href: '/harga-bitcoin-hari-ini/', label: 'Harga Bitcoin hari ini' },
+      { href: '/harga-ethereum-hari-ini/', label: 'Harga Ethereum hari ini' },
+    ],
+  },
+  {
     title: 'Perusahaan',
     links: [
       { href: '/tentang/', label: 'Tentang kami' },
@@ -63,7 +73,7 @@ const RSS_PATH = 'M6.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM1.5 9v3.4A10.1 10
 
 <footer class="dark mt-20 border-t-4 border-accent bg-bg text-ink">
   <div class="container-page grid grid-cols-2 gap-x-6 gap-y-10 py-14 lg:grid-cols-12 lg:gap-8">
-    <div class="col-span-2 lg:col-span-4">
+    <div class="col-span-2 lg:col-span-3">
       <a href="/" class="text-3xl" aria-label={`Beranda ${SITE.name}`}><Logo /></a>
       <p class="mt-4 max-w-sm text-[15px] leading-relaxed text-muted">{SITE.description}</p>
       <a href={`mailto:${SITE.email}`} class="mt-5 inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent">
@@ -97,7 +107,7 @@ const RSS_PATH = 'M6.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM1.5 9v3.4A10.1 10
     </div>
 
     {categories.length > 0 && (
-      <nav aria-labelledby="footer-kategori" class="lg:col-span-3 lg:col-start-6">
+      <nav aria-labelledby="footer-kategori" class="lg:col-span-3">
         <h2 id="footer-kategori" class="footer-heading">Kategori</h2>
         <ul class:list={['mt-5 grid gap-x-6 gap-y-3', categories.length > 5 && 'lg:grid-cols-2']}>
           {categories.map((c) => (

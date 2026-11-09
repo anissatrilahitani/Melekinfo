@@ -1,0 +1,89 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { listCities, POPULAR_SLUGS, type City } from '@/lib/prayer';
+
+/** Indeks jadwal salat: pencarian cepat, kota populer, dan daftar lengkap A–Z (518 kabupaten/kota). */
+const cities = await listCities().catch((): City[] => []);
+const popular = POPULAR_SLUGS.map((s) => cities.find((c) => c.slug === s)).filter((c) => c !== undefined);
+const groups = Object.entries(
+  cities.reduce<Record<string, typeof cities>>((acc, c) => {
+    const key = c.short.replace(/^(Kabupaten|Pulau) /, '').charAt(0).toUpperCase();
+    (acc[key] ??= []).push(c);
+    return acc;
+  }, {}),
+).sort(([a], [b]) => a.localeCompare(b));
+for (const [, list] of groups) list.sort((a, b) => a.short.replace(/^Kabupaten /, '').localeCompare(b.short.replace(/^Kabupaten /, ''), 'id'));
+const year = new Intl.DateTimeFormat('id-ID', { year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date());
+---
+
+<BaseLayout
+  title={`Jadwal Sholat Hari Ini ${year} untuk Seluruh Kota di Indonesia`}
+  description="Jadwal sholat hari ini dan sebulan penuh untuk 500+ kabupaten/kota di Indonesia: imsak, subuh, dzuhur, ashar, maghrib, isya. Data Kementerian Agama RI."
+  analytics={{ page_type: 'jadwal_sholat' }}
+>
+  <div class="container-page mt-8">
+    <Breadcrumb items={[{ name: 'Religi', href: '/religi/' }, { name: 'Jadwal Sholat', href: '/jadwal-sholat/' }]} />
+    <header class="mt-4 border-t-[3px] border-b border-t-ink border-b-line pt-3 pb-6">
+      <h1 class="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Jadwal Sholat Hari Ini</h1>
+      <p class="mt-2 max-w-2xl text-muted">Pilih kota untuk melihat jadwal imsak, subuh, dzuhur, ashar, maghrib, dan isya hari ini serta sebulan penuh, lengkap dengan hitung mundur menuju waktu sholat berikutnya.</p>
+    </header>
+
+    <div class="mt-6 max-w-xl">
+      <label for="cari-kota" class="text-sm font-medium">Cari kabupaten/kota</label>
+      <input id="cari-kota" type="search" autocomplete="off" placeholder="Ketik nama kota, mis. Bandung" class="mt-1.5 w-full border border-line bg-bg px-4 py-3 text-base outline-none focus:border-accent" />
+      <p class="mt-1.5 hidden text-sm text-muted" data-empty>Kota tidak ditemukan. Coba nama kabupatennya.</p>
+    </div>
+
+    {popular.length > 0 && (
+      <section class="mt-10" aria-labelledby="populer" data-popular>
+        <div class="section-head"><h2 id="populer">Kota populer</h2></div>
+        <ul class="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
+          {popular.map((c) => <li><a href={`/jadwal-sholat/${c.slug}/`} class="block py-1.5 font-medium hover:text-accent">{c.short}</a></li>)}
+        </ul>
+      </section>
+    )}
+
+    <section class="mt-10" aria-labelledby="semua-kota">
+      <div class="section-head"><h2 id="semua-kota">Semua kabupaten/kota ({cities.length})</h2></div>
+      {cities.length === 0 && <p class="text-muted">Daftar kota sedang tidak dapat dimuat. Silakan muat ulang halaman beberapa saat lagi.</p>}
+      <div class="columns-2 gap-8 sm:columns-3 lg:columns-4" data-city-list>
+        {groups.map(([letter, list]) => (
+          <div class="mb-6 break-inside-avoid" data-group>
+            <p class="mb-1 font-serif text-lg font-semibold text-accent">{letter}</p>
+            <ul>
+              {list.map((c) => (
+                <li data-name={`${c.name} ${c.short}`.toLowerCase()}><a href={`/jadwal-sholat/${c.slug}/`} class="block py-1 text-[15px] hover:text-accent">{c.short}</a></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <p class="mt-8 border-l-[3px] border-line py-1 pl-4 text-sm text-muted">
+      Sumber data: Bimas Islam Kementerian Agama RI melalui API MyQuran. Untuk ibadah yang menuntut ketepatan, ikuti juga pengumuman masjid setempat.
+    </p>
+  </div>
+</BaseLayout>
+
+<script>
+  // Saring daftar kota sambil mengetik; Enter membuka hasil pertama.
+  const input = document.getElementById('cari-kota') as HTMLInputElement | null;
+  const items = [...document.querySelectorAll<HTMLElement>('[data-city-list] li')];
+  const groups = [...document.querySelectorAll<HTMLElement>('[data-group]')];
+  const popular = document.querySelector<HTMLElement>('[data-popular]');
+  const empty = document.querySelector<HTMLElement>('[data-empty]');
+  input?.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    for (const li of items) li.hidden = Boolean(q) && !li.dataset.name!.includes(q);
+    for (const g of groups) g.hidden = ![...g.querySelectorAll('li')].some((li) => !li.hidden);
+    if (popular) popular.hidden = Boolean(q);
+    empty?.classList.toggle('hidden', !q || items.some((li) => !li.hidden));
+  });
+  input?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const first = items.find((li) => !li.hidden)?.querySelector('a');
+    if (first && input.value.trim()) location.assign(first.href);
+  });
+</script>

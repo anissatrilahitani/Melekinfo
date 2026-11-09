@@ -16,6 +16,19 @@ const { items: articles, totalPages: pages } = await listArticles({ categoryId: 
 const totalPages = Math.max(1, pages);
 if (page > totalPages) return new Response(null, { status: 404 });
 const path = `/${category.slug}/`;
+// Tautan cepat ke halaman data yang relevan dengan rubrik.
+const services =
+  {
+    religi: [{ href: '/jadwal-sholat/', label: 'Jadwal sholat hari ini' }],
+    kripto: [
+      { href: '/harga-bitcoin-hari-ini/', label: 'Harga Bitcoin hari ini' },
+      { href: '/harga-ethereum-hari-ini/', label: 'Harga Ethereum hari ini' },
+    ],
+    investasi: [
+      { href: '/harga-emas-hari-ini/', label: 'Harga emas hari ini' },
+      { href: '/kurs-dolar-hari-ini/', label: 'Kurs dolar hari ini' },
+    ],
+  }[category.slug] ?? [];
 ---
 
 <BaseLayout
@@ -30,6 +43,13 @@ const path = `/${category.slug}/`;
     <header class="mt-4 border-t-[3px] border-b border-t-ink border-b-line pt-3 pb-6">
       <h1 class="font-serif text-4xl font-semibold tracking-tight">{category.name}</h1>
       {category.description && <p class="mt-2 max-w-2xl text-muted">{category.description}</p>}
+      {services.length > 0 && (
+        <ul class="mt-4 flex flex-wrap gap-2 text-sm">
+          {services.map((s) => (
+            <li><a href={s.href} class="inline-flex items-center gap-1.5 border border-line px-3 py-1.5 font-medium transition-colors hover:border-accent hover:text-accent">{s.label} <span aria-hidden="true" class="text-accent">→</span></a></li>
+          ))}
+        </ul>
+      )}
     </header>
   </div>
 

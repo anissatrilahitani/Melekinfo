@@ -15,16 +15,27 @@ export type Quote = { key: string; label: string; value: string; change: number 
 export type MarketData = { quotes: Quote[]; updatedAt: string; source: string };
 
 export const MARKET_TTL_SECONDS = 15;
-const TROY_OUNCE_GRAMS = 31.1034768;
+export const TROY_OUNCE_GRAMS = 31.1034768;
 
-type Ticker = { last: string };
-type Summaries = { tickers: Record<string, Ticker | undefined>; prices_24h: Record<string, string | undefined> };
+export type IndodaxTicker = { last: string; high?: string; low?: string; buy?: string; sell?: string; [vol: string]: string | undefined };
+export type IndodaxSummaries = { tickers: Record<string, IndodaxTicker | undefined>; prices_24h: Record<string, string | undefined> };
+
+/** Ringkasan semua pasangan IDR Indodax; dipakai bersama ticker dan halaman "Harga … Hari Ini". */
+export const indodaxSummaries = () =>
+  cached('indodax:summaries', MARKET_TTL_SECONDS, async () => {
+    const res = await fetch('https://indodax.com/api/summaries', {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) throw new Error(`Indodax ${res.status}`);
+    return (await res.json()) as IndodaxSummaries;
+  });
 
 const ITEMS: { key: string; pair: string; label: string; href: string; divisor?: number }[] = [
-  { key: 'usd', pair: 'usdt_idr', label: 'Dolar AS (USDT)', href: '/investasi/' },
-  { key: 'gold', pair: 'paxg_idr', label: 'Emas dunia/gram', href: '/investasi/', divisor: TROY_OUNCE_GRAMS },
-  { key: 'btc', pair: 'btc_idr', label: 'Bitcoin', href: '/kripto/' },
-  { key: 'eth', pair: 'eth_idr', label: 'Ethereum', href: '/kripto/' },
+  { key: 'usd', pair: 'usdt_idr', label: 'Dolar AS (USDT)', href: '/kurs-dolar-hari-ini/' },
+  { key: 'gold', pair: 'paxg_idr', label: 'Emas dunia/gram', href: '/harga-emas-hari-ini/', divisor: TROY_OUNCE_GRAMS },
+  { key: 'btc', pair: 'btc_idr', label: 'Bitcoin', href: '/harga-bitcoin-hari-ini/' },
+  { key: 'eth', pair: 'eth_idr', label: 'Ethereum', href: '/harga-ethereum-hari-ini/' },
   { key: 'sol', pair: 'sol_idr', label: 'Solana', href: '/kripto/' },
   { key: 'bnb', pair: 'bnb_idr', label: 'BNB', href: '/kripto/' },
   { key: 'xrp', pair: 'xrp_idr', label: 'XRP', href: '/kripto/' },
@@ -69,12 +80,7 @@ const usStocks = () =>
   }).catch(() => [] as Quote[]);
 
 async function load(): Promise<MarketData | null> {
-  const res = await fetch('https://indodax.com/api/summaries', {
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(4000),
-  });
-  if (!res.ok) throw new Error(`Indodax ${res.status}`);
-  const data = (await res.json()) as Summaries;
+  const data = await indodaxSummaries();
 
   const quotes: Quote[] = [];
   for (const it of ITEMS) {
