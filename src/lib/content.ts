@@ -248,6 +248,13 @@ export async function getArticle(slug: string) {
   return data[0] ? toArticle(data[0]) : undefined;
 }
 
+/** Slug baru untuk slug artikel yang sudah diganti di WordPress (untuk redirect 301), atau undefined. */
+export async function resolveOldSlug(slug: string) {
+  const res = await wpGet<{ slug: string }>('/melekinfo/v1/old-slug', { slug }).catch(() => undefined);
+  const next = res?.data.slug;
+  return next && next !== slug ? next : undefined;
+}
+
 /**
  * Draf untuk pratinjau, memakai Application Password. Bila ada autosave yang lebih baru
  * (perubahan yang belum disimpan), isi autosave yang ditampilkan.

@@ -63,6 +63,32 @@ add_filter('term_link', function ($url, $term, $taxonomy) {
 	return $url;
 }, 20, 3);
 
+// Slug artikel yang diganti: WordPress mencatat slug lama di meta _wp_old_slug. Frontend memakai
+// endpoint ini untuk mengalihkan (301) link lama ke alamat baru, agar link yang sudah dibagikan
+// atau terindeks Google tidak berakhir 404. Hanya mengembalikan artikel yang sudah terbit.
+add_action('rest_api_init', function () {
+	register_rest_route('melekinfo/v1', '/old-slug', [
+		'methods' => 'GET',
+		'permission_callback' => '__return_true',
+		'args' => ['slug' => ['required' => true, 'sanitize_callback' => 'sanitize_title']],
+		'callback' => function (WP_REST_Request $req) {
+			$ids = get_posts([
+				'post_type' => 'post',
+				'post_status' => 'publish',
+				'meta_key' => '_wp_old_slug',
+				'meta_value' => $req['slug'],
+				'numberposts' => 1,
+				'orderby' => 'modified',
+				'fields' => 'ids',
+			]);
+			if (!$ids) {
+				return new WP_Error('not_found', 'Slug lama tidak dikenal.', ['status' => 404]);
+			}
+			return ['slug' => get_post_field('post_name', $ids[0])];
+		},
+	]);
+});
+
 // ---------------------------------------------------------------------------
 // 2. Menu kategori: urutan dan tampil/sembunyi diatur di Pos → Kategori
 // ---------------------------------------------------------------------------

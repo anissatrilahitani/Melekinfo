@@ -2,11 +2,17 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ArticleView from '@/components/ArticleView.astro';
 import { SITE } from '@/site.config';
-import { articlePath, getArticle, listArticles, relatedArticles } from '@/lib/content';
+import { articlePath, getArticle, listArticles, relatedArticles, resolveOldSlug } from '@/lib/content';
 import { renderContent, withInArticleAffiliate } from '@/lib/html';
 
 const article = await getArticle(Astro.params.slug!);
-if (!article) return new Response(null, { status: 404 });
+if (!article) {
+  // Slug diganti di WordPress → alihkan link lama ke alamat baru (301), bukan 404.
+  const renamed = await resolveOldSlug(Astro.params.slug!);
+  const target = renamed && (await getArticle(renamed));
+  if (target) return Astro.redirect(articlePath(target), 301);
+  return new Response(null, { status: 404 });
+}
 
 const canonicalPath = articlePath(article);
 // Kategori artikel diganti → arahkan URL lama secara permanen agar ranking tidak hilang.
