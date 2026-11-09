@@ -1,0 +1,210 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import CalcLinks from '@/components/CalcLinks.astro';
+import { BPJS, PPH21 } from '@/lib/calc-params';
+
+const config = { PPH21: { ...PPH21, brackets: PPH21.brackets.map(([cap, rate]) => [Number.isFinite(cap) ? cap : null, rate]) }, BPJS };
+const faqs = [
+  { q: 'Bagaimana PPh 21 dihitung?', a: `Penghasilan bruto setahun (gaji, tunjangan, serta premi JKK, JKM, dan BPJS Kesehatan yang dibayar perusahaan) dikurangi biaya jabatan 5% (maksimal Rp6 juta setahun) dan iuran JHT serta Jaminan Pensiun yang Anda bayar. Hasilnya dikurangi PTKP, lalu dikenai tarif progresif 5%–35% sesuai UU HPP.` },
+  { q: 'Kenapa potongan PPh 21 di slip gaji saya berbeda tiap bulan?', a: 'Sejak 2024, pemotongan Januari–November memakai tarif efektif rata-rata (TER), lalu di bulan Desember dihitung ulang dengan tarif setahun. Kalkulator ini menampilkan rata-rata per bulan dari pajak setahun, sehingga totalnya sama, tetapi potongan per bulan di slip gaji bisa berbeda.' },
+  { q: 'Berapa iuran BPJS yang dipotong dari gaji?', a: `BPJS Kesehatan 1% (dari upah maksimal Rp12 juta), Jaminan Hari Tua 2%, dan Jaminan Pensiun 1% (dari upah maksimal Rp${BPJS.jp.wageCap.toLocaleString('id-ID')}). Perusahaan menanggung bagian yang lebih besar, termasuk JKK dan JKM.` },
+  { q: 'Apa itu PPh 21 DTP?', a: `Pada ${PPH21.year}, pemerintah menanggung PPh 21 karyawan di sektor ${PPH21.dtpSectors}, untuk gaji bruto tetap paling banyak Rp10 juta per bulan (PMK 105/2025). Pajak tetap dihitung, tetapi dibayarkan kepada karyawan sehingga gaji yang diterima tidak terpotong pajak.` },
+];
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+---
+
+<BaseLayout
+  title={`Kalkulator Gaji Bersih ${PPH21.year}: PPh 21 dan BPJS`}
+  description={`Hitung gaji bersih (take home pay) setelah dipotong PPh 21, BPJS Kesehatan, JHT, dan Jaminan Pensiun sesuai aturan ${PPH21.year}, lengkap dengan status PTKP dan insentif PPh 21 DTP.`}
+  jsonLd={faqLd}
+  analytics={{ page_type: 'kalkulator', calculator: 'gaji' }}
+>
+  <div class="container-page mt-8 max-w-4xl">
+    <Breadcrumb items={[{ name: 'Kalkulator', href: '/kalkulator/' }, { name: 'Gaji Bersih', href: '/kalkulator/gaji-bersih/' }]} />
+    <header class="mt-4 border-t-[3px] border-b border-t-ink border-b-line pt-3 pb-5">
+      <p class="kicker">Kalkulator · Karier</p>
+      <h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Kalkulator Gaji Bersih {PPH21.year}</h1>
+      <p class="mt-2 max-w-2xl text-muted">Hitung gaji yang benar-benar Anda terima setelah dipotong PPh 21 dan iuran BPJS, untuk karyawan tetap.</p>
+    </header>
+
+    <form id="calc" class="mt-6 grid gap-5 sm:grid-cols-2" onsubmit="return false">
+      <label class="calc-field"><span>Gaji bruto per bulan (Rp)</span><input name="gross" data-money inputmode="numeric" value="8000000" /><small>Gaji pokok ditambah tunjangan tetap, sebelum potongan.</small></label>
+      <label class="calc-field">
+        <span>Status PTKP</span>
+        <select name="ptkp">
+          <option value="TK/0">TK/0 – lajang, tanpa tanggungan</option>
+          <option value="TK/1">TK/1 – lajang, 1 tanggungan</option>
+          <option value="TK/2">TK/2 – lajang, 2 tanggungan</option>
+          <option value="TK/3">TK/3 – lajang, 3 tanggungan</option>
+          <option value="K/0">K/0 – menikah, tanpa anak</option>
+          <option value="K/1">K/1 – menikah, 1 anak</option>
+          <option value="K/2">K/2 – menikah, 2 anak</option>
+          <option value="K/3">K/3 – menikah, 3 anak</option>
+        </select>
+      </label>
+      <label class="calc-field">
+        <span>Risiko kerja (JKK, ditanggung perusahaan)</span>
+        <select name="jkk">
+          <option value="0.0024">Sangat rendah (0,24%), mis. kantor</option>
+          <option value="0.0054">Rendah (0,54%)</option>
+          <option value="0.0089">Sedang (0,89%)</option>
+          <option value="0.0127">Tinggi (1,27%)</option>
+          <option value="0.0174">Sangat tinggi (1,74%)</option>
+        </select>
+      </label>
+      <fieldset class="calc-field">
+        <span>Iuran yang dipotong</span>
+        <label class="flex items-center gap-2 py-0.5 text-sm"><input type="checkbox" name="health" checked class="!w-auto" /> BPJS Kesehatan (1%)</label>
+        <label class="flex items-center gap-2 py-0.5 text-sm"><input type="checkbox" name="jht" checked class="!w-auto" /> Jaminan Hari Tua (2%)</label>
+        <label class="flex items-center gap-2 py-0.5 text-sm"><input type="checkbox" name="jp" checked class="!w-auto" /> Jaminan Pensiun (1%)</label>
+      </fieldset>
+      <label class="flex items-start gap-2 text-sm sm:col-span-2">
+        <input type="checkbox" name="dtp" class="mt-1" />
+        <span>Saya bekerja di sektor penerima insentif <strong>PPh 21 DTP {PPH21.year}</strong> ({PPH21.dtpSectors}) dengan gaji bruto tetap maksimal Rp10 juta per bulan.</span>
+      </label>
+    </form>
+
+    <section class="calc-result mt-8" aria-live="polite">
+      <p class="text-sm text-muted">Perkiraan gaji bersih per bulan</p>
+      <p class="mt-1 font-serif text-4xl font-semibold tabular-nums" data-out="net">–</p>
+      <p class="mt-1 text-sm text-muted" data-out="net-note"></p>
+      <table class="mt-5 w-full text-sm tabular-nums">
+        <tbody class="divide-y divide-line">
+          <tr><td class="py-2">Gaji bruto</td><td class="py-2 text-right font-medium" data-out="gross">–</td></tr>
+          <tr><td class="py-2">BPJS Kesehatan (1%)</td><td class="py-2 text-right text-red-700 dark:text-red-400" data-out="health">–</td></tr>
+          <tr><td class="py-2">Jaminan Hari Tua (2%)</td><td class="py-2 text-right text-red-700 dark:text-red-400" data-out="jht">–</td></tr>
+          <tr><td class="py-2">Jaminan Pensiun (1%)</td><td class="py-2 text-right text-red-700 dark:text-red-400" data-out="jp">–</td></tr>
+          <tr><td class="py-2">PPh 21 (rata-rata per bulan)</td><td class="py-2 text-right text-red-700 dark:text-red-400" data-out="tax">–</td></tr>
+          <tr class="font-semibold"><td class="py-2">Gaji bersih</td><td class="py-2 text-right" data-out="net2">–</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="mt-10" aria-labelledby="rincian-pajak">
+      <div class="section-head"><h2 id="rincian-pajak">Rincian PPh 21 setahun</h2></div>
+      <table class="w-full text-sm tabular-nums">
+        <tbody class="divide-y divide-line">
+          <tr><td class="py-2">Penghasilan bruto setahun<br /><span class="text-xs text-subtle">termasuk premi JKK, JKM, dan BPJS Kesehatan dari perusahaan</span></td><td class="py-2 text-right" data-out="y-gross">–</td></tr>
+          <tr><td class="py-2">Biaya jabatan (5%, maks. Rp6 juta)</td><td class="py-2 text-right" data-out="y-job">–</td></tr>
+          <tr><td class="py-2">Iuran JHT dan JP yang Anda bayar</td><td class="py-2 text-right" data-out="y-pension">–</td></tr>
+          <tr><td class="py-2">Penghasilan neto setahun</td><td class="py-2 text-right" data-out="y-net">–</td></tr>
+          <tr><td class="py-2">PTKP (<span data-out="ptkp-status">–</span>)</td><td class="py-2 text-right" data-out="y-ptkp">–</td></tr>
+          <tr><td class="py-2">Penghasilan kena pajak</td><td class="py-2 text-right" data-out="y-pkp">–</td></tr>
+          <tr class="font-semibold"><td class="py-2">PPh 21 setahun <span class="font-normal text-subtle">(tarif efektif <span data-out="eff">–</span>)</span></td><td class="py-2 text-right" data-out="y-tax">–</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="mt-10" aria-labelledby="biaya-perusahaan">
+      <div class="section-head"><h2 id="biaya-perusahaan">Yang dibayar perusahaan</h2></div>
+      <table class="w-full text-sm tabular-nums">
+        <tbody class="divide-y divide-line">
+          <tr><td class="py-2">BPJS Kesehatan (4%)</td><td class="py-2 text-right" data-out="e-health">–</td></tr>
+          <tr><td class="py-2">Jaminan Hari Tua (3,7%)</td><td class="py-2 text-right" data-out="e-jht">–</td></tr>
+          <tr><td class="py-2">Jaminan Pensiun (2%)</td><td class="py-2 text-right" data-out="e-jp">–</td></tr>
+          <tr><td class="py-2">Jaminan Kecelakaan Kerja dan Kematian</td><td class="py-2 text-right" data-out="e-jkk">–</td></tr>
+          <tr class="font-semibold"><td class="py-2">Total biaya perusahaan per bulan</td><td class="py-2 text-right" data-out="e-total">–</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="mt-10" aria-labelledby="tanya-jawab">
+      <div class="section-head"><h2 id="tanya-jawab">Tanya jawab</h2></div>
+      <div class="divide-y divide-line">
+        {faqs.map((f) => (
+          <details class="group py-3"><summary class="cursor-pointer list-none font-medium"><span class="flex justify-between gap-4">{f.q}<span class="text-accent transition-transform group-open:rotate-45" aria-hidden="true">+</span></span></summary><p class="mt-2 text-[15px] text-muted">{f.a}</p></details>
+        ))}
+      </div>
+    </section>
+
+    <p class="mt-8 border-l-[3px] border-line py-1 pl-4 text-sm text-muted"><span class="font-semibold text-ink">Catatan:</span> Perhitungan untuk karyawan tetap dengan penghasilan tetap setiap bulan, berdasarkan aturan pajak dan BPJS {PPH21.year}. Bonus, THR, lembur, dan potongan lain (koperasi, zakat melalui perusahaan) belum dihitung. Untuk kepastian, rujuk slip gaji dan bagian HR/keuangan kantor Anda.</p>
+
+    <CalcLinks current="gaji" />
+  </div>
+</BaseLayout>
+
+<script type="application/json" id="gaji-config" set:html={JSON.stringify(config)} />
+
+<script>
+  import { bindMoneyInputs, parseNum, persistForm, rupiah } from '@/scripts/calc';
+
+  const { PPH21, BPJS } = JSON.parse(document.getElementById('gaji-config')!.textContent!);
+  const form = document.getElementById('calc') as HTMLFormElement;
+  const out = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+  const el = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+
+  function progressive(pkp: number) {
+    let tax = 0;
+    let lower = 0;
+    for (const [cap, rate] of PPH21.brackets as [number | null, number][]) {
+      const upper = cap ?? Infinity;
+      if (pkp <= lower) break;
+      tax += (Math.min(pkp, upper) - lower) * rate;
+      lower = upper;
+    }
+    return tax;
+  }
+
+  function calc() {
+    const gross = parseNum(el('gross').value);
+    const status = el('ptkp').value;
+    const married = status.startsWith('K/');
+    const deps = Math.min(PPH21.maxDependents, Number(status.split('/')[1]));
+    const ptkp = PPH21.ptkpSelf + (married ? PPH21.ptkpMarried : 0) + deps * PPH21.ptkpPerDependent;
+
+    const healthBase = Math.min(gross, BPJS.health.wageCap);
+    const jpBase = Math.min(gross, BPJS.jp.wageCap);
+    const health = el('health').checked ? healthBase * BPJS.health.employee : 0;
+    const jht = el('jht').checked ? gross * BPJS.jht.employee : 0;
+    const jp = el('jp').checked ? jpBase * BPJS.jp.employee : 0;
+
+    const eHealth = el('health').checked ? healthBase * BPJS.health.employer : 0;
+    const eJht = el('jht').checked ? gross * BPJS.jht.employer : 0;
+    const eJp = el('jp').checked ? jpBase * BPJS.jp.employer : 0;
+    const eJkk = gross * (Number(el('jkk').value) + BPJS.jkm);
+
+    // Premi JKK, JKM, dan BPJS Kesehatan dari perusahaan termasuk penghasilan bruto (PMK 168/2023).
+    const yGross = (gross + eHealth + eJkk) * 12;
+    const yJob = Math.min(yGross * PPH21.jobCostRate, PPH21.jobCostMaxYear);
+    const yPension = (jht + jp) * 12;
+    const yNet = yGross - yJob - yPension;
+    const pkp = Math.max(0, Math.floor((yNet - ptkp) / 1000) * 1000);
+    const yTax = progressive(pkp);
+    const dtp = el('dtp').checked && gross <= PPH21.dtpMaxMonthly;
+    const monthTax = yTax / 12;
+    const cut = dtp ? 0 : monthTax;
+    const net = gross - health - jht - jp - cut;
+
+    out('net').textContent = rupiah(net);
+    out('net2').textContent = rupiah(net);
+    out('net-note').textContent = dtp && monthTax > 0
+      ? `PPh 21 sebesar ${rupiah(monthTax)} per bulan ditanggung pemerintah (DTP), sehingga tidak memotong gaji.`
+      : el('dtp').checked && gross > PPH21.dtpMaxMonthly ? 'Gaji di atas Rp10 juta per bulan tidak mendapat insentif PPh 21 DTP.' : '';
+    out('gross').textContent = rupiah(gross);
+    out('health').textContent = `−${rupiah(health)}`;
+    out('jht').textContent = `−${rupiah(jht)}`;
+    out('jp').textContent = `−${rupiah(jp)}`;
+    out('tax').textContent = dtp ? `${rupiah(0)} (DTP)` : `−${rupiah(cut)}`;
+    out('y-gross').textContent = rupiah(yGross);
+    out('y-job').textContent = `−${rupiah(yJob)}`;
+    out('y-pension').textContent = `−${rupiah(yPension)}`;
+    out('y-net').textContent = rupiah(yNet);
+    out('ptkp-status').textContent = status;
+    out('y-ptkp').textContent = `−${rupiah(ptkp)}`;
+    out('y-pkp').textContent = rupiah(pkp);
+    out('y-tax').textContent = rupiah(yTax);
+    out('eff').textContent = `${(gross > 0 ? (yTax / (gross * 12)) * 100 : 0).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
+    out('e-health').textContent = rupiah(eHealth);
+    out('e-jht').textContent = rupiah(eJht);
+    out('e-jp').textContent = rupiah(eJp);
+    out('e-jkk').textContent = rupiah(eJkk);
+    out('e-total').textContent = rupiah(gross + eHealth + eJht + eJp + eJkk);
+  }
+
+  persistForm(form, 'gaji');
+  bindMoneyInputs(form);
+  form.addEventListener('input', calc);
+  form.addEventListener('change', calc);
+  calc();
+</script>

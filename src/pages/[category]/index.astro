@@ -19,7 +19,10 @@ const path = `/${category.slug}/`;
 // Tautan cepat ke halaman data yang relevan dengan rubrik.
 const services =
   {
-    religi: [{ href: '/jadwal-sholat/', label: 'Jadwal sholat hari ini' }],
+    religi: [
+      { href: '/jadwal-sholat/', label: 'Jadwal sholat hari ini' },
+      { href: '/kalkulator/zakat/', label: 'Kalkulator zakat' },
+    ],
     kripto: [
       { href: '/harga-bitcoin-hari-ini/', label: 'Harga Bitcoin hari ini' },
       { href: '/harga-ethereum-hari-ini/', label: 'Harga Ethereum hari ini' },
@@ -27,7 +30,9 @@ const services =
     investasi: [
       { href: '/harga-emas-hari-ini/', label: 'Harga emas hari ini' },
       { href: '/kurs-dolar-hari-ini/', label: 'Kurs dolar hari ini' },
+      { href: '/kalkulator/investasi/', label: 'Kalkulator investasi' },
     ],
+    pendidikan: [{ href: '/kalkulator/gaji-bersih/', label: 'Kalkulator gaji bersih' }],
   }[category.slug] ?? [];
 ---
 

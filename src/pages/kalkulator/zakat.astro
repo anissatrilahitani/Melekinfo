@@ -1,0 +1,128 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import CalcLinks from '@/components/CalcLinks.astro';
+import { ZAKAT } from '@/lib/calc-params';
+import { ASSETS, assetDetail, rupiah } from '@/lib/prices';
+
+// Harga emas per gram terkini (emas dunia) untuk nisab zakat mal; pembaca bisa menggantinya.
+const gold = await assetDetail(ASSETS.emas).catch(() => null);
+const goldPrice = Math.round(gold?.price ?? 0);
+const config = { ...ZAKAT, goldPrice };
+
+const faqs = [
+  { q: 'Apa itu nisab zakat penghasilan?', a: `Nisab adalah batas minimal penghasilan yang wajib dizakati. Untuk ${ZAKAT.year}, BAZNAS menetapkan nisab zakat penghasilan ${rupiah(ZAKAT.incomeNisabYear)} per tahun atau ${rupiah(ZAKAT.incomeNisabMonth)} per bulan (${ZAKAT.incomeSource}). Penghasilan di bawah nisab tidak wajib zakat, tetapi tetap dianjurkan bersedekah.` },
+  { q: 'Zakat penghasilan dihitung dari gaji kotor atau bersih?', a: 'BAZNAS menghitung zakat penghasilan sebesar 2,5% dari penghasilan kotor (bruto). Sebagian ulama membolehkan perhitungan setelah dikurangi kebutuhan pokok; kalkulator ini memakai metode BAZNAS. Bila ragu, konsultasikan dengan amil atau ustaz setempat.' },
+  { q: 'Apa beda zakat penghasilan dan zakat mal?', a: 'Zakat penghasilan dibayarkan dari pendapatan (gaji, honor, jasa) saat diterima. Zakat mal dibayarkan atas harta simpanan, seperti tabungan, emas, dan investasi, yang sudah mencapai nisab 85 gram emas dan disimpan selama satu tahun (haul).' },
+  { q: 'Harga emas mana yang dipakai untuk nisab zakat mal?', a: 'BAZNAS mengacu pada harga emas per gram. Kalkulator ini mengisi otomatis harga emas dunia per gram terkini; Anda bisa menggantinya dengan harga beli kembali (buyback) emas di tempat Anda.' },
+];
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+---
+
+<BaseLayout
+  title={`Kalkulator Zakat ${ZAKAT.year}: Zakat Penghasilan dan Zakat Mal`}
+  description={`Hitung zakat penghasilan dan zakat mal (tabungan, emas, investasi) sesuai nisab BAZNAS ${ZAKAT.year}: ${rupiah(ZAKAT.incomeNisabMonth)} per bulan. Harga emas terkini terisi otomatis.`}
+  jsonLd={faqLd}
+  analytics={{ page_type: 'kalkulator', calculator: 'zakat' }}
+>
+  <div class="container-page mt-8 max-w-4xl">
+    <Breadcrumb items={[{ name: 'Kalkulator', href: '/kalkulator/' }, { name: 'Zakat', href: '/kalkulator/zakat/' }]} />
+    <header class="mt-4 border-t-[3px] border-b border-t-ink border-b-line pt-3 pb-5">
+      <p class="kicker">Kalkulator · Religi</p>
+      <h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Kalkulator Zakat {ZAKAT.year}</h1>
+      <p class="mt-2 max-w-2xl text-muted">Hitung zakat penghasilan dan zakat mal sesuai ketentuan BAZNAS. Nisab zakat penghasilan {ZAKAT.year}: <strong class="text-ink">{rupiah(ZAKAT.incomeNisabMonth)}</strong> per bulan.</p>
+    </header>
+
+    <!-- Zakat penghasilan -->
+    <section class="mt-8" aria-labelledby="zakat-penghasilan">
+      <div class="section-head"><h2 id="zakat-penghasilan">Zakat penghasilan</h2></div>
+      <form id="income" class="grid gap-5 sm:grid-cols-2" onsubmit="return false">
+        <label class="calc-field"><span>Penghasilan per bulan (Rp)</span><input name="salary" data-money inputmode="numeric" value="10000000" /><small>Gaji, tunjangan, honor, dan pendapatan jasa sebelum dipotong.</small></label>
+        <label class="calc-field"><span>Penghasilan lain per bulan (Rp)</span><input name="other" data-money inputmode="numeric" value="0" /><small>Mis. bonus, usaha sampingan, sewa.</small></label>
+      </form>
+      <div class="calc-result mt-5" aria-live="polite">
+        <p class="text-sm text-muted" data-out="income-status">–</p>
+        <p class="mt-1 font-serif text-4xl font-semibold tabular-nums" data-out="income-month">–</p>
+        <p class="mt-1 text-sm text-muted">per bulan · <span data-out="income-year">–</span> per tahun</p>
+      </div>
+    </section>
+
+    <!-- Zakat mal -->
+    <section class="mt-12" aria-labelledby="zakat-mal">
+      <div class="section-head"><h2 id="zakat-mal">Zakat mal (tabungan, emas, investasi)</h2></div>
+      <form id="wealth" class="grid gap-5 sm:grid-cols-2" onsubmit="return false">
+        <label class="calc-field"><span>Tabungan, deposito, dan uang tunai (Rp)</span><input name="cash" data-money inputmode="numeric" value="0" /></label>
+        <label class="calc-field"><span>Emas dan perak yang disimpan (gram)</span><input name="goldGram" type="number" min="0" step="0.1" value="0" /><small>Perhiasan yang dipakai sehari-hari umumnya tidak dihitung.</small></label>
+        <label class="calc-field"><span>Saham, reksa dana, dan investasi lain (Rp)</span><input name="invest" data-money inputmode="numeric" value="0" /></label>
+        <label class="calc-field"><span>Piutang yang lancar dibayar (Rp)</span><input name="receivable" data-money inputmode="numeric" value="0" /></label>
+        <label class="calc-field"><span>Utang jatuh tempo (Rp)</span><input name="debt" data-money inputmode="numeric" value="0" /><small>Dikurangkan dari total harta.</small></label>
+        <label class="calc-field"><span>Harga emas per gram (Rp)</span><input name="goldPrice" data-money inputmode="numeric" value={goldPrice || ''} /><small>{goldPrice ? 'Terisi harga emas dunia terkini; boleh diganti harga buyback.' : 'Isi harga emas per gram terkini.'}</small></label>
+      </form>
+      <div class="calc-result mt-5" aria-live="polite">
+        <p class="text-sm text-muted" data-out="wealth-status">–</p>
+        <p class="mt-1 font-serif text-4xl font-semibold tabular-nums" data-out="wealth-zakat">–</p>
+        <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+          <div><dt class="inline text-subtle">Total harta bersih: </dt><dd class="inline font-semibold tabular-nums" data-out="wealth-total">–</dd></div>
+          <div><dt class="inline text-subtle">Nisab ({ZAKAT.goldNisabGram} gram emas): </dt><dd class="inline font-semibold tabular-nums" data-out="wealth-nisab">–</dd></div>
+        </dl>
+        <p class="mt-3 text-xs text-subtle">Zakat mal wajib bila harta bersih mencapai nisab dan sudah dimiliki selama satu tahun hijriah (haul).</p>
+      </div>
+    </section>
+
+    <section class="mt-12" aria-labelledby="tanya-jawab">
+      <div class="section-head"><h2 id="tanya-jawab">Tanya jawab</h2></div>
+      <div class="divide-y divide-line">
+        {faqs.map((f) => (
+          <details class="group py-3"><summary class="cursor-pointer list-none font-medium"><span class="flex justify-between gap-4">{f.q}<span class="text-accent transition-transform group-open:rotate-45" aria-hidden="true">+</span></span></summary><p class="mt-2 text-[15px] text-muted">{f.a}</p></details>
+        ))}
+      </div>
+    </section>
+
+    <p class="mt-8 border-l-[3px] border-line py-1 pl-4 text-sm text-muted"><span class="font-semibold text-ink">Catatan:</span> Kalkulator ini membantu perkiraan sesuai ketentuan BAZNAS {ZAKAT.year}. Untuk kasus khusus (usaha, pertanian, warisan), konsultasikan dengan lembaga amil zakat resmi atau ulama setempat. Salurkan zakat melalui BAZNAS atau LAZ resmi.</p>
+
+    <CalcLinks current="zakat" />
+  </div>
+</BaseLayout>
+
+<script type="application/json" id="zakat-config" set:html={JSON.stringify(config)} />
+
+<script>
+  import { bindMoneyInputs, parseNum, persistForm, rupiah } from '@/scripts/calc';
+
+  const cfg = JSON.parse(document.getElementById('zakat-config')!.textContent!);
+  const income = document.getElementById('income') as HTMLFormElement;
+  const wealth = document.getElementById('wealth') as HTMLFormElement;
+  const out = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+  const v = (form: HTMLFormElement, n: string) => parseNum((form.elements.namedItem(n) as HTMLInputElement).value);
+
+  function calcIncome() {
+    const month = v(income, 'salary') + v(income, 'other');
+    const due = month >= cfg.incomeNisabMonth;
+    out('income-status').textContent = due
+      ? `Wajib zakat: penghasilan Anda mencapai nisab ${rupiah(cfg.incomeNisabMonth)} per bulan.`
+      : `Belum wajib zakat: penghasilan di bawah nisab ${rupiah(cfg.incomeNisabMonth)} per bulan. Tetap dianjurkan bersedekah.`;
+    out('income-month').textContent = rupiah(due ? month * cfg.rate : 0);
+    out('income-year').textContent = rupiah(due ? month * 12 * cfg.rate : 0);
+  }
+
+  function calcWealth() {
+    const goldPrice = v(wealth, 'goldPrice');
+    const total = v(wealth, 'cash') + v(wealth, 'goldGram') * goldPrice + v(wealth, 'invest') + v(wealth, 'receivable') - v(wealth, 'debt');
+    const nisab = cfg.goldNisabGram * goldPrice;
+    const due = nisab > 0 && total >= nisab;
+    out('wealth-total').textContent = rupiah(Math.max(0, total));
+    out('wealth-nisab').textContent = nisab ? rupiah(nisab) : 'isi harga emas';
+    out('wealth-status').textContent = !nisab ? 'Isi harga emas per gram untuk menghitung nisab.' : due ? 'Wajib zakat bila harta ini sudah tersimpan selama satu tahun (haul).' : 'Belum wajib zakat: harta bersih di bawah nisab.';
+    out('wealth-zakat').textContent = rupiah(due ? total * cfg.rate : 0);
+  }
+
+  persistForm(income, 'zakat-penghasilan');
+  persistForm(wealth, 'zakat-mal');
+  // Harga emas selalu memakai nilai terbaru dari server, bukan simpanan lama.
+  if (cfg.goldPrice) (wealth.elements.namedItem('goldPrice') as HTMLInputElement).value = String(cfg.goldPrice);
+  bindMoneyInputs(document);
+  income.addEventListener('input', calcIncome);
+  wealth.addEventListener('input', calcWealth);
+  calcIncome();
+  calcWealth();
+</script>

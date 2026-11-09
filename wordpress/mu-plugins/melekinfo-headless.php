@@ -200,6 +200,27 @@ add_filter('manage_post_tag_custom_column', function ($out, $column, $term_id) {
 }, 10, 3);
 
 // ---------------------------------------------------------------------------
+// 2a2. Peringatan foto utama terlalu kecil: Google Discover mensyaratkan lebar minimal 1200 px
+//      agar artikel bisa tampil dengan gambar besar (sumber traffic besar dari Android).
+// ---------------------------------------------------------------------------
+add_action('admin_notices', function () {
+	$screen = get_current_screen();
+	if (!$screen || $screen->base !== 'post' || $screen->post_type !== 'post') {
+		return;
+	}
+	$thumb = get_post_thumbnail_id(get_the_ID());
+	$meta = $thumb ? wp_get_attachment_metadata($thumb) : null;
+	if (!$thumb) {
+		echo '<div class="notice notice-warning"><p><strong>Foto utama belum dipasang.</strong> Artikel tanpa foto utama tidak bisa tampil di Google Discover dan terlihat kosong di beranda.</p></div>';
+	} elseif (!empty($meta['width']) && $meta['width'] < 1200) {
+		printf(
+			'<div class="notice notice-warning"><p><strong>Foto utama terlalu kecil (%d px).</strong> Google Discover butuh lebar minimal <strong>1200 px</strong> (disarankan 1600×900) agar artikel bisa muncul dengan gambar besar. Ganti dengan foto beresolusi lebih tinggi.</p></div>',
+			(int) $meta['width']
+		);
+	}
+});
+
+// ---------------------------------------------------------------------------
 // 2b. Penanda artikel: Advertorial (konten berbayar) dan Breaking news
 // ---------------------------------------------------------------------------
 add_action('init', function () {
@@ -840,6 +861,92 @@ add_action('rest_api_init', function () {
 		'permission_callback' => '__return_true',
 		'callback' => fn() => melekinfo_social(),
 	]);
+});
+
+// ---------------------------------------------------------------------------
+// 2h2. Bagikan otomatis ke Facebook Page: artikel baru yang terbit dikirim sekali ke Page
+//      sebagai postingan link (judul + ringkasan; Facebook mengambil foto dari og:image).
+//      Kredensial disimpan lewat terminal server, tidak pernah tampil di wp-admin:
+//        bash deploy/facebook-setup.sh
+// ---------------------------------------------------------------------------
+const MELEKINFO_FB_GRAPH = 'https://graph.facebook.com/v24.0';
+
+function melekinfo_fb_ready(): bool {
+	return get_option('melekinfo_fb_page_id') && get_option('melekinfo_fb_token');
+}
+
+// Saat artikel terbit: tandai lalu jadwalkan pengiriman 2 menit kemudian, agar cache frontend
+// sudah segar saat Facebook membaca halaman untuk pratinjau link (judul, foto).
+add_action('wp_after_insert_post', function ($post_id, $post) {
+	if ($post->post_type !== 'post' || $post->post_status !== 'publish' || !melekinfo_fb_ready()) {
+		return;
+	}
+	if (get_post_meta($post_id, 'melekinfo_fb_post', true)) {
+		return;
+	}
+	// Hanya artikel segar; artikel lama yang diperbarui atau diterbitkan ulang tidak dibagikan.
+	if (time() - get_post_time('U', true, $post) > DAY_IN_SECONDS) {
+		return;
+	}
+	update_post_meta($post_id, 'melekinfo_fb_post', 'queued');
+	wp_schedule_single_event(time() + 2 * MINUTE_IN_SECONDS, 'melekinfo_fb_share', [$post_id]);
+}, 20, 2);
+
+add_action('melekinfo_fb_share', function ($post_id) {
+	$post = get_post($post_id);
+	if (!$post || $post->post_status !== 'publish' || get_post_meta($post_id, 'melekinfo_fb_post', true) !== 'queued') {
+		return;
+	}
+	$excerpt = trim(html_entity_decode(wp_strip_all_tags(get_the_excerpt($post)), ENT_QUOTES, 'UTF-8'));
+	$title = html_entity_decode(get_the_title($post), ENT_QUOTES, 'UTF-8');
+	$res = wp_remote_post(MELEKINFO_FB_GRAPH . '/' . rawurlencode(get_option('melekinfo_fb_page_id')) . '/feed', [
+		'timeout' => 20,
+		'body' => [
+			'message' => $excerpt ? "{$title}\n\n{$excerpt}" : $title,
+			'link' => get_permalink($post),
+			'access_token' => get_option('melekinfo_fb_token'),
+		],
+	]);
+	$body = is_wp_error($res) ? [] : json_decode(wp_remote_retrieve_body($res), true);
+	if (!empty($body['id'])) {
+		update_post_meta($post_id, 'melekinfo_fb_post', $body['id']);
+		delete_post_meta($post_id, 'melekinfo_fb_error');
+		return;
+	}
+	// Gagal: catat penyebabnya untuk redaksi, dan kosongkan tanda agar bisa dicoba lagi.
+	delete_post_meta($post_id, 'melekinfo_fb_post');
+	update_post_meta($post_id, 'melekinfo_fb_error', is_wp_error($res) ? $res->get_error_message() : (string) ($body['error']['message'] ?? 'Respons tidak dikenal'));
+});
+
+// Status di editor artikel: sudah dibagikan, menunggu, atau gagal (dengan tombol coba lagi).
+add_action('admin_notices', function () {
+	$screen = get_current_screen();
+	if (!$screen || $screen->base !== 'post' || $screen->post_type !== 'post' || empty($_GET['post']) || !melekinfo_fb_ready()) {
+		return;
+	}
+	$post_id = (int) $_GET['post'];
+	$error = get_post_meta($post_id, 'melekinfo_fb_error', true);
+	$state = get_post_meta($post_id, 'melekinfo_fb_post', true);
+	if ($error) {
+		$retry = wp_nonce_url(admin_url("admin-post.php?action=melekinfo_fb_retry&post={$post_id}"), "melekinfo_fb_retry_{$post_id}");
+		printf('<div class="notice notice-error"><p><strong>Gagal dibagikan ke Facebook:</strong> %s <a href="%s">Coba lagi</a></p></div>', esc_html($error), esc_url($retry));
+	} elseif ($state === 'queued') {
+		echo '<div class="notice notice-info"><p>Artikel akan dibagikan ke Facebook Page dalam beberapa menit.</p></div>';
+	} elseif ($state) {
+		printf('<div class="notice notice-success is-dismissible"><p>Sudah dibagikan ke Facebook Page. <a href="%s" target="_blank" rel="noopener">Lihat postingan</a></p></div>', esc_url('https://www.facebook.com/' . $state));
+	}
+});
+
+add_action('admin_post_melekinfo_fb_retry', function () {
+	$post_id = (int) ($_GET['post'] ?? 0);
+	if (!current_user_can('edit_post', $post_id) || !wp_verify_nonce($_GET['_wpnonce'] ?? '', "melekinfo_fb_retry_{$post_id}")) {
+		wp_die('Tidak diizinkan.');
+	}
+	delete_post_meta($post_id, 'melekinfo_fb_error');
+	update_post_meta($post_id, 'melekinfo_fb_post', 'queued');
+	do_action('melekinfo_fb_share', $post_id);
+	wp_safe_redirect(get_edit_post_link($post_id, 'url'));
+	exit;
 });
 
 // ---------------------------------------------------------------------------

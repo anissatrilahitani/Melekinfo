@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getCategories, sitemapEntries } from '@/lib/content';
+import { CALCULATORS } from '@/lib/calculators';
 import { ASSETS } from '@/lib/prices';
 import { listCities } from '@/lib/prayer';
 
@@ -18,6 +19,8 @@ export const GET: APIRoute = async ({ site }) => {
     // Halaman data yang diperbarui setiap hari: harga dan jadwal sholat per kota.
     ...Object.values(ASSETS).map((a) => url(a.path)),
     url('/jadwal-sholat/'),
+    url('/kalkulator/'),
+    ...CALCULATORS.map((c) => url(c.href)),
     ...cities.map((c) => url(`/jadwal-sholat/${c.slug}/`)),
     ...categories.filter((c) => c.count > 0).map((c) => url(`/${c.slug}/`)),
     ...articles.map((a) => url(a.path, a.updatedAt)),
