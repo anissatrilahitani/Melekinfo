@@ -866,14 +866,203 @@ add_action('rest_api_init', function () {
 // ---------------------------------------------------------------------------
 // 2h2. Bagikan otomatis ke Facebook Page: artikel baru yang terbit dikirim sekali ke Page
 //      sebagai postingan link (judul + ringkasan; Facebook mengambil foto dari og:image).
-//      Kredensial disimpan lewat terminal server, tidak pernah tampil di wp-admin:
-//        bash deploy/facebook-setup.sh
+//      Dihubungkan di wp-admin → Media Sosial → Facebook Otomatis: isi App ID/Secret aplikasi
+//      Meta, lalu login Facebook dan pilih Page. Token Page tidak pernah tampil di layar.
 // ---------------------------------------------------------------------------
 const MELEKINFO_FB_GRAPH = 'https://graph.facebook.com/v24.0';
+const MELEKINFO_FB_SCOPES = 'pages_show_list,pages_read_engagement,pages_manage_posts';
 
 function melekinfo_fb_ready(): bool {
 	return get_option('melekinfo_fb_page_id') && get_option('melekinfo_fb_token');
 }
+
+/** Panggil Graph API; mengembalikan array respons atau WP_Error berisi pesan dari Facebook. */
+function melekinfo_fb_api(string $path, array $args, string $method = 'GET') {
+	$url = MELEKINFO_FB_GRAPH . $path;
+	$res = $method === 'POST'
+		? wp_remote_post($url, ['timeout' => 20, 'body' => $args])
+		: wp_remote_get(add_query_arg(rawurlencode_deep($args), $url), ['timeout' => 20]);
+	if (is_wp_error($res)) {
+		return $res;
+	}
+	$body = json_decode(wp_remote_retrieve_body($res), true) ?: [];
+	return isset($body['error']) ? new WP_Error('facebook', (string) ($body['error']['message'] ?? 'Respons tidak dikenal')) : $body;
+}
+
+function melekinfo_fb_redirect_uri(): string {
+	return admin_url('admin-post.php?action=melekinfo_fb_callback');
+}
+
+function melekinfo_fb_settings_url(array $args = []): string {
+	return add_query_arg($args, admin_url('admin.php?page=melekinfo-facebook'));
+}
+
+// Pesan hasil (berhasil/gagal) ditampilkan sekali di halaman pengaturan.
+function melekinfo_fb_flash(string $type, string $message): void {
+	set_transient('melekinfo_fb_flash_' . get_current_user_id(), [$type, $message], 5 * MINUTE_IN_SECONDS);
+}
+
+add_action('admin_menu', function () {
+	add_submenu_page('melekinfo-social', 'Facebook Otomatis', 'Facebook Otomatis', 'manage_options', 'melekinfo-facebook', function () {
+		$uid = get_current_user_id();
+		$flash = get_transient("melekinfo_fb_flash_{$uid}");
+		delete_transient("melekinfo_fb_flash_{$uid}");
+		$pages = get_transient("melekinfo_fb_pages_{$uid}");
+		$has_app = get_option('melekinfo_fb_app_id') && get_option('melekinfo_fb_app_secret');
+		?>
+		<div class="wrap">
+			<h1>Facebook Otomatis</h1>
+			<p>Artikel baru otomatis dibagikan ke Facebook Page sekitar 2 menit setelah terbit (judul, ringkasan, dan link; foto diambil Facebook dari halaman artikel). Artikel lama yang diperbarui tidak dibagikan ulang.</p>
+			<?php if ($flash) : ?>
+				<div class="notice notice-<?php echo esc_attr($flash[0]); ?>"><p><?php echo esc_html($flash[1]); ?></p></div>
+			<?php endif; ?>
+
+			<h2>1. Status</h2>
+			<?php if (melekinfo_fb_ready()) : ?>
+				<p>✅ Terhubung ke Page <strong><?php echo esc_html(get_option('melekinfo_fb_page_name') ?: get_option('melekinfo_fb_page_id')); ?></strong>.</p>
+				<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+					<input type="hidden" name="action" value="melekinfo_fb_disconnect">
+					<?php wp_nonce_field('melekinfo_fb_disconnect'); ?>
+					<?php submit_button('Putuskan Facebook', 'secondary', 'submit', false); ?>
+				</form>
+			<?php elseif (is_array($pages) && $pages) : ?>
+				<p>Pilih Page yang akan menerima postingan otomatis:</p>
+				<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+					<input type="hidden" name="action" value="melekinfo_fb_pick">
+					<?php wp_nonce_field('melekinfo_fb_pick'); ?>
+					<?php foreach ($pages as $i => $p) : ?>
+						<label style="display:block;margin:6px 0"><input type="radio" name="page" value="<?php echo (int) $i; ?>" <?php checked($i, 0); ?>> <?php echo esc_html($p['name']); ?></label>
+					<?php endforeach; ?>
+					<?php submit_button('Gunakan Page ini'); ?>
+				</form>
+			<?php elseif ($has_app) : ?>
+				<p>Belum terhubung.</p>
+				<p><a class="button button-primary" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=melekinfo_fb_connect'), 'melekinfo_fb_connect')); ?>">Hubungkan dengan Facebook</a></p>
+				<p class="description">Login dengan akun Facebook yang menjadi admin Page, lalu izinkan semua akses yang diminta.</p>
+			<?php else : ?>
+				<p>Isi App ID dan App Secret di bawah terlebih dahulu.</p>
+			<?php endif; ?>
+
+			<h2>2. Aplikasi Meta</h2>
+			<p>Buat aplikasi gratis di <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">developers.facebook.com/apps</a>, lalu tempel alamat berikut di <em>Facebook Login → Settings → Valid OAuth Redirect URIs</em>:</p>
+			<p><code><?php echo esc_html(melekinfo_fb_redirect_uri()); ?></code></p>
+			<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+				<input type="hidden" name="action" value="melekinfo_fb_app">
+				<?php wp_nonce_field('melekinfo_fb_app'); ?>
+				<table class="form-table" role="presentation">
+					<tr><th scope="row"><label for="fb-app-id">App ID</label></th><td><input id="fb-app-id" name="app_id" class="regular-text" inputmode="numeric" value="<?php echo esc_attr(get_option('melekinfo_fb_app_id')); ?>"></td></tr>
+					<tr><th scope="row"><label for="fb-app-secret">App Secret</label></th><td><input id="fb-app-secret" name="app_secret" type="password" class="regular-text" autocomplete="new-password" placeholder="<?php echo get_option('melekinfo_fb_app_secret') ? 'Tersimpan; isi hanya bila ingin mengganti' : ''; ?>"></td></tr>
+				</table>
+				<?php submit_button('Simpan aplikasi'); ?>
+			</form>
+		</div>
+		<?php
+	});
+});
+
+add_action('admin_post_melekinfo_fb_app', function () {
+	if (!current_user_can('manage_options') || !check_admin_referer('melekinfo_fb_app')) {
+		wp_die('Tidak diizinkan.');
+	}
+	update_option('melekinfo_fb_app_id', preg_replace('/\D/', '', (string) ($_POST['app_id'] ?? '')), false);
+	$secret = trim((string) wp_unslash($_POST['app_secret'] ?? ''));
+	if ($secret !== '') {
+		update_option('melekinfo_fb_app_secret', preg_replace('/[^a-f0-9]/i', '', $secret), false);
+	}
+	melekinfo_fb_flash('success', 'Aplikasi tersimpan. Sekarang klik Hubungkan dengan Facebook.');
+	wp_safe_redirect(melekinfo_fb_settings_url());
+	exit;
+});
+
+add_action('admin_post_melekinfo_fb_connect', function () {
+	if (!current_user_can('manage_options') || !check_admin_referer('melekinfo_fb_connect')) {
+		wp_die('Tidak diizinkan.');
+	}
+	// state = nonce: memastikan callback berasal dari login yang dimulai admin ini (cegah CSRF).
+	wp_redirect(add_query_arg(rawurlencode_deep([
+		'client_id' => get_option('melekinfo_fb_app_id'),
+		'redirect_uri' => melekinfo_fb_redirect_uri(),
+		'state' => wp_create_nonce('melekinfo_fb_oauth'),
+		'scope' => MELEKINFO_FB_SCOPES,
+		'response_type' => 'code',
+	]), 'https://www.facebook.com/v24.0/dialog/oauth'));
+	exit;
+});
+
+// Kembali dari Facebook: tukar code → token user → token user jangka panjang → token Page.
+// Token Page dari token user jangka panjang tidak kedaluwarsa.
+add_action('admin_post_melekinfo_fb_callback', function () {
+	if (!current_user_can('manage_options') || !wp_verify_nonce($_GET['state'] ?? '', 'melekinfo_fb_oauth')) {
+		wp_die('Sesi login Facebook tidak valid. Ulangi dari halaman Facebook Otomatis.');
+	}
+	$fail = function (string $message) {
+		melekinfo_fb_flash('error', "Gagal terhubung: {$message}");
+		wp_safe_redirect(melekinfo_fb_settings_url());
+		exit;
+	};
+	if (empty($_GET['code'])) {
+		$fail(sanitize_text_field(wp_unslash($_GET['error_description'] ?? 'login dibatalkan.')));
+	}
+	$app = ['client_id' => get_option('melekinfo_fb_app_id'), 'client_secret' => get_option('melekinfo_fb_app_secret')];
+	$short = melekinfo_fb_api('/oauth/access_token', $app + ['redirect_uri' => melekinfo_fb_redirect_uri(), 'code' => sanitize_text_field(wp_unslash($_GET['code']))]);
+	if (is_wp_error($short)) {
+		$fail($short->get_error_message());
+	}
+	$long = melekinfo_fb_api('/oauth/access_token', $app + ['grant_type' => 'fb_exchange_token', 'fb_exchange_token' => $short['access_token']]);
+	if (is_wp_error($long)) {
+		$fail($long->get_error_message());
+	}
+	$accounts = melekinfo_fb_api('/me/accounts', ['fields' => 'id,name,access_token', 'limit' => 100, 'access_token' => $long['access_token']]);
+	if (is_wp_error($accounts)) {
+		$fail($accounts->get_error_message());
+	}
+	$pages = array_values(array_filter($accounts['data'] ?? [], fn($p) => !empty($p['access_token'])));
+	if (!$pages) {
+		$fail('akun ini tidak mengelola Page apa pun, atau izin Page tidak dicentang saat login.');
+	}
+	if (count($pages) === 1) {
+		melekinfo_fb_save_page($pages[0]);
+	} else {
+		set_transient('melekinfo_fb_pages_' . get_current_user_id(), $pages, 10 * MINUTE_IN_SECONDS);
+	}
+	wp_safe_redirect(melekinfo_fb_settings_url());
+	exit;
+});
+
+function melekinfo_fb_save_page(array $page): void {
+	update_option('melekinfo_fb_page_id', (string) $page['id'], false);
+	update_option('melekinfo_fb_page_name', (string) $page['name'], false);
+	update_option('melekinfo_fb_token', (string) $page['access_token'], false);
+	delete_transient('melekinfo_fb_pages_' . get_current_user_id());
+	melekinfo_fb_flash('success', "Terhubung ke Page {$page['name']}. Artikel baru akan dibagikan otomatis.");
+}
+
+add_action('admin_post_melekinfo_fb_pick', function () {
+	if (!current_user_can('manage_options') || !check_admin_referer('melekinfo_fb_pick')) {
+		wp_die('Tidak diizinkan.');
+	}
+	$pages = get_transient('melekinfo_fb_pages_' . get_current_user_id());
+	$page = is_array($pages) ? ($pages[(int) ($_POST['page'] ?? -1)] ?? null) : null;
+	if ($page) {
+		melekinfo_fb_save_page($page);
+	} else {
+		melekinfo_fb_flash('error', 'Pilihan kedaluwarsa. Klik Hubungkan dengan Facebook lagi.');
+	}
+	wp_safe_redirect(melekinfo_fb_settings_url());
+	exit;
+});
+
+add_action('admin_post_melekinfo_fb_disconnect', function () {
+	if (!current_user_can('manage_options') || !check_admin_referer('melekinfo_fb_disconnect')) {
+		wp_die('Tidak diizinkan.');
+	}
+	foreach (['melekinfo_fb_page_id', 'melekinfo_fb_page_name', 'melekinfo_fb_token'] as $option) {
+		delete_option($option);
+	}
+	melekinfo_fb_flash('success', 'Facebook diputuskan. Artikel baru tidak lagi dibagikan otomatis.');
+	wp_safe_redirect(melekinfo_fb_settings_url());
+	exit;
+});
 
 // Saat artikel terbit: tandai lalu jadwalkan pengiriman 2 menit kemudian, agar cache frontend
 // sudah segar saat Facebook membaca halaman untuk pratinjau link (judul, foto).
@@ -899,23 +1088,19 @@ add_action('melekinfo_fb_share', function ($post_id) {
 	}
 	$excerpt = trim(html_entity_decode(wp_strip_all_tags(get_the_excerpt($post)), ENT_QUOTES, 'UTF-8'));
 	$title = html_entity_decode(get_the_title($post), ENT_QUOTES, 'UTF-8');
-	$res = wp_remote_post(MELEKINFO_FB_GRAPH . '/' . rawurlencode(get_option('melekinfo_fb_page_id')) . '/feed', [
-		'timeout' => 20,
-		'body' => [
-			'message' => $excerpt ? "{$title}\n\n{$excerpt}" : $title,
-			'link' => get_permalink($post),
-			'access_token' => get_option('melekinfo_fb_token'),
-		],
-	]);
-	$body = is_wp_error($res) ? [] : json_decode(wp_remote_retrieve_body($res), true);
-	if (!empty($body['id'])) {
-		update_post_meta($post_id, 'melekinfo_fb_post', $body['id']);
+	$res = melekinfo_fb_api('/' . rawurlencode(get_option('melekinfo_fb_page_id')) . '/feed', [
+		'message' => $excerpt ? "{$title}\n\n{$excerpt}" : $title,
+		'link' => get_permalink($post),
+		'access_token' => get_option('melekinfo_fb_token'),
+	], 'POST');
+	if (!is_wp_error($res) && !empty($res['id'])) {
+		update_post_meta($post_id, 'melekinfo_fb_post', $res['id']);
 		delete_post_meta($post_id, 'melekinfo_fb_error');
 		return;
 	}
 	// Gagal: catat penyebabnya untuk redaksi, dan kosongkan tanda agar bisa dicoba lagi.
 	delete_post_meta($post_id, 'melekinfo_fb_post');
-	update_post_meta($post_id, 'melekinfo_fb_error', is_wp_error($res) ? $res->get_error_message() : (string) ($body['error']['message'] ?? 'Respons tidak dikenal'));
+	update_post_meta($post_id, 'melekinfo_fb_error', is_wp_error($res) ? $res->get_error_message() : 'Respons tidak dikenal');
 });
 
 // Status di editor artikel: sudah dibagikan, menunggu, atau gagal (dengan tombol coba lagi).
