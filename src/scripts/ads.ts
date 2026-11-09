@@ -51,7 +51,7 @@ const hide = (slot: HTMLElement) => slot.remove();
 
 // Banner afiliasi: tiap banner paling banyak sekali per halaman, dan jumlah per penempatan dibatasi
 // agar artikel tidak penuh promo.
-const AFFILIATE_MAX: Record<string, number> = { inArticle: 1, inFeed: 2 };
+const AFFILIATE_MAX: Record<string, number> = { inArticle: 1, inFeed: 2, sidebar: 2 };
 const usedBanners = new Set<string>();
 const affiliateCount: Record<string, number> = {};
 

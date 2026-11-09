@@ -73,7 +73,7 @@ export function hasAdSense(placement: AdPlacement) {
 // Banner afiliasi dipilih di server (bukan oleh JS setelah halaman tampil), supaya ukurannya sudah
 // diketahui saat render pertama dan isi halaman tidak bergeser. Per halaman: tiap banner paling
 // banyak sekali, dan jumlah per penempatan dibatasi agar artikel tidak penuh promo.
-const AFFILIATE_MAX: Partial<Record<AdPlacement, number>> = { inArticle: 1, inFeed: 2 };
+const AFFILIATE_MAX: Partial<Record<AdPlacement, number>> = { inArticle: 1, inFeed: 2, sidebar: 2 };
 const affiliateUsage = new WeakMap<Request, { used: Set<string>; count: Partial<Record<AdPlacement, number>> }>();
 
 export function pickAffiliateBanner(placement: AdPlacement, request: Request): AffiliateBanner | null {
