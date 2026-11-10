@@ -8,9 +8,12 @@ const T = (key, value) => ({ type: 'TEMPLATE', key, value });
 const PAGE = ['page_type','content_group','article_id','article_category','article_author','article_tags','article_type','is_breaking','publish_date','content_age','reading_minutes'];
 const EVENT = ['percent_read','engaged_seconds','method','content_type','item_id','action','font_scale','vote','result','search_term','list_name','list_position','link_url','language','platform'];
 const EVENTS = ['select_content','share','article_progress','article_complete','article_save','listen_article','font_size_change','article_feedback','notification_optin','search','language_change','follow_click','sign_up','adblock_detected'];
+// ID ditulis langsung (bukan variabel): GTM hanya bisa menautkan tag event ke Google tag yang
+// ID-nya literal. Dengan variabel, tag event memuat konfigurasi GA4 bawaan sendiri, yang mengirim
+// page_view otomatis tanpa data halaman (page_view terhitung dua kali).
+const GA4_ID = 'G-PFXV9YN3BX';
 let vid = 1;
 const variable = [
-  { ...base, variableId: String(vid++), name: 'GA4 Measurement ID', type: 'c', parameter: [T('value', 'G-PFXV9YN3BX')], fingerprint: '0' },
   { ...base, variableId: String(vid++), name: 'GA4 - Data halaman (shared event settings)', type: 'gtes', fingerprint: '0', parameter: [table('eventSettingsTable', PAGE)] },
   ...[...PAGE, ...EVENT].map((k) => ({
     ...base, variableId: String(vid++), name: `DLV - ${k}`, type: 'v', fingerprint: '0',
@@ -28,14 +31,16 @@ const trigger = [{
 const common = { ...base, tagFiringOption: 'ONCE_PER_EVENT', monitoringMetadata: { type: 'MAP' }, consentSettings: { consentStatus: 'NOT_SET' }, fingerprint: '0' };
 const tag = [
   { ...common, tagId: '1', name: 'GA4 - Google tag melekinfo.com', type: 'googtag',
-    parameter: [T('tagId', '{{GA4 Measurement ID}}'), T('eventSettingsVariable', '{{GA4 - Data halaman (shared event settings)}}'), { type: 'LIST', key: 'configSettingsTable', list: [{ type: 'MAP', map: [T('parameter', 'send_page_view'), T('parameterValue', 'false')] }] }],
+    parameter: [T('tagId', GA4_ID), T('eventSettingsVariable', '{{GA4 - Data halaman (shared event settings)}}'), { type: 'LIST', key: 'configSettingsTable', list: [{ type: 'MAP', map: [T('parameter', 'send_page_view'), T('parameterValue', 'false')] }] }],
     firingTriggerId: ['2147479573'] },
   { ...common, tagId: '2', name: 'GA4 - Event - Interaksi pembaca', type: 'gaawe',
-    parameter: [{ type: 'BOOLEAN', key: 'sendEcommerceData', value: 'false' }, T('eventName', '{{Event}}'), T('measurementIdOverride', '{{GA4 Measurement ID}}'), T('eventSettingsVariable', '{{GA4 - Data halaman (shared event settings)}}'), table('eventSettingsTable', EVENT)],
+    parameter: [{ type: 'BOOLEAN', key: 'sendEcommerceData', value: 'false' }, T('eventName', '{{Event}}'), T('measurementIdOverride', GA4_ID), T('eventSettingsVariable', '{{GA4 - Data halaman (shared event settings)}}'), table('eventSettingsTable', EVENT)],
     firingTriggerId: ['1'] },
-  // page_view dikirim di sini (bukan otomatis oleh Google tag) agar membawa data halaman.
-  { ...common, tagId: '3', name: 'GA4 - page_view + data halaman', type: 'gaawe',
-    parameter: [{ type: 'BOOLEAN', key: 'sendEcommerceData', value: 'false' }, T('eventName', 'page_view'), T('measurementIdOverride', '{{GA4 Measurement ID}}'), T('eventSettingsVariable', '{{GA4 - Data halaman (shared event settings)}}')],
+  // DIJEDA: Google tag selalu mengirim page_view otomatis (pengukuran yang ditingkatkan; tombolnya
+  // dikunci di GA4 dan send_page_view=false diabaikan), sehingga tag ini membuat page_view ganda.
+  // Akibatnya data halaman tidak ikut di page_view, hanya di event interaksi pembaca.
+  { ...common, tagId: '3', name: 'GA4 - page_view + data halaman', type: 'gaawe', paused: true,
+    parameter: [{ type: 'BOOLEAN', key: 'sendEcommerceData', value: 'false' }, T('eventName', 'page_view'), T('measurementIdOverride', GA4_ID), T('eventSettingsVariable', '{{GA4 - Data halaman (shared event settings)}}')],
     firingTriggerId: ['2147479553'] },
 ];
 const out = {
