@@ -1,23 +1,72 @@
 ---
 import PageLayout from '@/layouts/PageLayout.astro';
 import { SITE } from '@/site.config';
+import { getAuthors, getMenuCategories } from '@/lib/content';
+import { CALCULATORS } from '@/lib/calculators';
+
+const [authors, categories] = await Promise.all([getAuthors().catch(() => []), getMenuCategories().catch(() => [])]);
 ---
 
-<PageLayout title="Tentang kami" description={`Mengenal ${SITE.name}, misi, dan cara kami bekerja.`}>
+<PageLayout title="Tentang kami" description={`Mengenal ${SITE.name}: apa yang kami liput, cara redaksi bekerja, standar koreksi, dan tim di balik setiap tulisan.`}>
   <p>
-    <strong>{SITE.name}</strong> adalah media digital independen yang membantu pembaca memahami berita teknologi,
-    bisnis, dan gaya hidup dengan cara yang ringkas, akurat, dan mudah dicerna.
+    <strong>{SITE.name}</strong> adalah media digital independen yang berdiri pada 2026. Kami menulis berita dan panduan
+    untuk pembaca yang ingin cepat paham: apa yang terjadi, kenapa penting, dan apa dampaknya bagi keuangan, pekerjaan,
+    kesehatan, dan keseharian mereka.
   </p>
-  <h2>Misi kami</h2>
   <p>
-    Kami percaya informasi yang baik harus mudah diakses siapa saja. Setiap artikel kami tulis dengan riset dari sumber
-    terpercaya, diperiksa oleh redaksi, dan diperbarui ketika ada perkembangan baru.
+    Nama kami berasal dari kata <em>melek</em>: sadar dan paham. Kami ingin setiap orang yang selesai membaca artikel{' '}
+    {SITE.name} bisa mengambil keputusan dengan lebih yakin, bukan hanya tahu judulnya.
   </p>
-  <h2>Standar redaksi</h2>
+
+  <h2>Apa yang kami liput</h2>
+  <p>
+    Fokus kami adalah informasi praktis yang berguna sehari-hari, bukan politik praktis.{' '}
+    {categories.length > 0 && <>Rubrik kami: {categories.map((c, i) => <>{i > 0 && ', '}<a href={`/${c.slug}/`}>{c.name}</a></>)}.</>}
+  </p>
+  <p>Selain artikel, kami menyediakan layanan data yang diperbarui otomatis:</p>
   <ul>
-    <li>Fakta diverifikasi dari minimal dua sumber kredibel.</li>
-    <li>Konten bersponsor selalu diberi label yang jelas.</li>
-    <li>Koreksi dicantumkan secara terbuka di artikel terkait.</li>
+    <li><a href="/jadwal-sholat/">Jadwal sholat</a> untuk 517 kota dan kabupaten, bersumber dari data Kementerian Agama RI.</li>
+    <li>Harga <a href="/harga-emas-hari-ini/">emas</a>, <a href="/harga-bitcoin-hari-ini/">Bitcoin</a>, <a href="/harga-ethereum-hari-ini/">Ethereum</a>, dan <a href="/kurs-dolar-hari-ini/">kurs dolar</a> hari ini.</li>
+    <li>Kalkulator {CALCULATORS.map((c, i) => <>{i > 0 && (i === CALCULATORS.length - 1 ? ', dan ' : ', ')}<a href={c.href}>{c.title.replace(/^Kalkulator\s+/i, '').toLowerCase()}</a></>)}, dengan parameter resmi yang kami perbarui setiap tahun.</li>
   </ul>
-  <p>Punya saran atau koreksi? <a href="/kontak/">Hubungi redaksi</a>.</p>
+
+  <h2>Cara kami bekerja</h2>
+  <ul>
+    <li><strong>Mengutamakan sumber primer.</strong> Data resmi lembaga (BPS, Bank Indonesia, OJK, Kementerian, BAZNAS), dokumen regulasi, rilis perusahaan, dan pernyataan langsung narasumber. Sumber kami tautkan di dalam artikel agar pembaca bisa memeriksanya sendiri.</li>
+    <li><strong>Verifikasi sebelum terbit.</strong> Fakta penting diperiksa dari minimal dua sumber kredibel. Angka, tanggal, dan kutipan dicek ulang oleh redaksi.</li>
+    <li><strong>Menulis lugas.</strong> Istilah teknis kami jelaskan dengan bahasa sehari-hari, dan inti berita kami letakkan di bagian awal.</li>
+    <li><strong>Memperbarui artikel.</strong> Ketika ada perkembangan baru, misalnya perubahan jadwal atau angka resmi, artikel kami perbarui dan tanggal pembaruannya dicantumkan.</li>
+    <li><strong>Bukan nasihat profesional.</strong> Artikel tentang keuangan, investasi, dan kesehatan bersifat informasi umum. Untuk keputusan penting, konsultasikan dengan ahli yang berwenang. Selengkapnya di <a href="/disclaimer/">disclaimer</a>.</li>
+  </ul>
+
+  <h2>Iklan dan independensi redaksi</h2>
+  <p>
+    {SITE.name} dibiayai oleh iklan. Iklan tidak memengaruhi isi pemberitaan, dan pengiklan tidak dapat meminta artikel
+    diubah atau dihapus. Konten bersponsor selalu diberi label <strong>Advertorial</strong> yang jelas. Kami tidak menerima
+    iklan judi, pinjaman ilegal, maupun konten dewasa. Informasi kerja sama ada di halaman <a href="/pasang-iklan/">pasang iklan</a>.
+  </p>
+
+  <h2>Koreksi dan hak jawab</h2>
+  <p>
+    Kami bisa keliru. Bila menemukan kesalahan fakta, kirimkan ke <a href={`mailto:${SITE.email}`}>{SITE.email}</a>{' '}
+    dengan menyertakan link artikel dan bukti pendukung. Koreksi kami cantumkan secara terbuka di artikel terkait. Pihak
+    yang diberitakan berhak menyampaikan hak jawab sesuai <a href="/pedoman-media-siber/">Pedoman Pemberitaan Media Siber</a>.
+  </p>
+
+  {authors.length > 0 && (
+    <>
+      <h2>Tim redaksi</h2>
+      <p>
+        Setiap artikel mencantumkan nama penulisnya. Tim kami saat ini:{' '}
+        {authors.map((a, i) => <>{i > 0 && (i === authors.length - 1 ? ', dan ' : ', ')}<a href={`/penulis/${a.slug}/`} translate="no" class="notranslate">{a.name}</a></>)}.
+        Profil lengkap ada di halaman <a href="/redaksi/">redaksi</a>.
+      </p>
+    </>
+  )}
+
+  <h2>Hubungi kami</h2>
+  <p>
+    Saran, koreksi, atau informasi untuk diliput dapat dikirim ke <a href={`mailto:${SITE.email}`}>{SITE.email}</a>{' '}
+    atau melalui halaman <a href="/kontak/">kontak</a>.
+  </p>
 </PageLayout>
