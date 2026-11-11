@@ -3,6 +3,13 @@ import { loadAffiliateBanners } from '@/lib/banners';
 import { loadSocialLinks } from '@/lib/social';
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
+  // Satu URL per halaman: /artikel → /artikel/ (301). Tanpa ini kedua versi tampil dengan canonical
+  // berbeda, dan Google bisa menganggapnya dua halaman duplikat. File (.xml, .txt) dan API dikecualikan.
+  const { pathname, search } = ctx.url;
+  if ((ctx.request.method === 'GET' || ctx.request.method === 'HEAD') && pathname !== '/' && !pathname.endsWith('/')
+    && !/\.[a-z0-9]+$/i.test(pathname) && !/^\/(api|_)/.test(pathname)) {
+    return ctx.redirect(`${pathname}/${search}`, 301);
+  }
   // Banner iklan dan media sosial dari WordPress (cache 5 menit) harus siap sebelum halaman dirender.
   if (ctx.request.method === 'GET' && !ctx.url.pathname.startsWith('/api/')) await Promise.all([loadAffiliateBanners(), loadSocialLinks()]);
   const res = await next();

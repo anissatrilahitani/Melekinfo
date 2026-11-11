@@ -1163,7 +1163,7 @@ add_filter('preview_post_link', function ($link, $post) {
 	$exp = time() + HOUR_IN_SECONDS;
 	return add_query_arg(
 		['id' => $post->ID, 'exp' => $exp, 'sig' => melekinfo_preview_sig($post->ID, $exp)],
-		melekinfo_frontend_url('/preview')
+		melekinfo_frontend_url('/preview/')
 	);
 }, 20, 2);
 
