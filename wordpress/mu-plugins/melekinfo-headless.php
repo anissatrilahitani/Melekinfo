@@ -647,6 +647,41 @@ $melekinfo_save_avatar = function ($user_id) {
 add_action('personal_options_update', $melekinfo_save_avatar);
 add_action('edit_user_profile_update', $melekinfo_save_avatar);
 
+// Bio bahasa Inggris untuk English edition (/en/). Bio bahasa Indonesia tetap di "Info Biografis".
+// Bila kosong, halaman English tidak menampilkan bio (bukan memakai bio bahasa Indonesia).
+$melekinfo_bio_en_field = function (WP_User $user) {
+	?>
+	<table class="form-table" role="presentation">
+		<tr>
+			<th><label for="melekinfo_bio_en">Bio (English)</label></th>
+			<td>
+				<textarea name="melekinfo_bio_en" id="melekinfo_bio_en" rows="4" class="large-text"><?php echo esc_textarea(get_user_meta($user->ID, 'melekinfo_bio_en', true)); ?></textarea>
+				<p class="description">Tampil di halaman penulis dan kotak penulis artikel English edition. Contoh: "Fiki is an editor covering markets and personal finance in Indonesia."</p>
+			</td>
+		</tr>
+	</table>
+	<?php
+};
+add_action('show_user_profile', $melekinfo_bio_en_field);
+add_action('edit_user_profile', $melekinfo_bio_en_field);
+
+$melekinfo_save_bio_en = function ($user_id) {
+	if (!current_user_can('edit_user', $user_id) || !isset($_POST['melekinfo_bio_en'])) {
+		return;
+	}
+	$bio = sanitize_textarea_field(wp_unslash($_POST['melekinfo_bio_en']));
+	$bio === '' ? delete_user_meta($user_id, 'melekinfo_bio_en') : update_user_meta($user_id, 'melekinfo_bio_en', $bio);
+};
+add_action('personal_options_update', $melekinfo_save_bio_en);
+add_action('edit_user_profile_update', $melekinfo_save_bio_en);
+
+add_action('rest_api_init', function () {
+	register_rest_field('user', 'melekinfo_bio_en', [
+		'get_callback' => fn($user) => (string) get_user_meta($user['id'], 'melekinfo_bio_en', true),
+		'schema' => ['type' => 'string', 'context' => ['view', 'embed', 'edit']],
+	]);
+});
+
 // ---------------------------------------------------------------------------
 // 2f. Site Kit by Google: properti yang dihubungkan adalah frontend (melekinfo.com),
 //     bukan alamat CMS. Tanpa ini Site Kit mendaftarkan dan membaca data cms.melekinfo.com.

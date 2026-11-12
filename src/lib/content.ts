@@ -27,7 +27,10 @@ export type ArticleSummary = {
   lang: Lang;
 };
 
-export type Author = { id: number; slug: string; name: string; bio: string; url: string; avatar: string };
+export type Author = { id: number; slug: string; name: string; bio: string; bioEn: string; url: string; avatar: string };
+
+/** Bio penulis untuk edisi `lang`. English edition tidak memakai bio bahasa Indonesia. */
+export const authorBio = (a: Author, lang: Lang) => (lang === 'en' ? a.bioEn : a.bio);
 export type Tag = { id: number; slug: string; name: string; description?: string };
 export type Article = ArticleSummary & { html: string; tags: Tag[]; status: string };
 export type Category = { id: number; slug: string; name: string; description: string; count: number; order: number; inMenu: boolean; lang: Lang };
@@ -60,6 +63,7 @@ const toAuthor = (u: WpUser | undefined): Author => ({
   slug: u?.slug ?? 'redaksi',
   name: u?.name ?? 'Redaksi',
   bio: stripTags(u?.description ?? ''),
+  bioEn: stripTags(u?.melekinfo_bio_en ?? ''),
   url: u?.url ?? '',
   avatar: u?.avatar_urls?.['96'] ?? '',
 });

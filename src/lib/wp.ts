@@ -12,7 +12,16 @@ export type WpTerm = {
   // Diisi mu-plugin melekinfo-headless (order/in_menu untuk kategori, topic untuk tag).
   meta?: { melekinfo_order?: number; melekinfo_in_menu?: boolean; melekinfo_topic?: boolean; melekinfo_lang?: string };
 };
-export type WpUser = { id: number; slug: string; name: string; description: string; url: string; avatar_urls?: Record<string, string> };
+export type WpUser = {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  url: string;
+  avatar_urls?: Record<string, string>;
+  /** Bio untuk English edition (mu-plugin, profil pengguna → Bio (English)). */
+  melekinfo_bio_en?: string;
+};
 export type WpMedia = {
   id: number;
   /** ID artikel tempat media ini pertama kali diunggah. */

@@ -8,7 +8,7 @@ import Breadcrumb from './Breadcrumb.astro';
 import ShareButtons from './ShareButtons.astro';
 import Sidebar from './Sidebar.astro';
 import TableOfContents from './TableOfContents.astro';
-import { articlePath, categoryPath, type Article, type ArticleSummary } from '@/lib/content';
+import { articlePath, authorBio, categoryPath, type Article, type ArticleSummary } from '@/lib/content';
 import { localize, t } from '@/lib/i18n';
 import type { TocItem } from '@/lib/html';
 import { formatDate, formatDateTime } from '@/lib/text';
@@ -30,6 +30,7 @@ const T = t(lang);
 const path = articlePath(article);
 const url = new URL(path, Astro.site).href;
 const authorUrl = localize(lang, `/penulis/${article.author.slug}/`);
+const bio = authorBio(article.author, lang);
 const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() > 86_400_000;
 
 // Opini dipisahkan tegas dari berita; artikel pasar diberi penafian (bukan saran investasi).
@@ -131,7 +132,7 @@ const notice = lang === 'en' ? undefined : {
       <div>
         <p class="text-xs tracking-wide text-subtle uppercase">{T.by}</p>
         <a href={authorUrl} translate="no" class="notranslate mt-1 block font-serif text-lg font-semibold hover:text-accent">{article.author.name}</a>
-        {article.author.bio && <p class="mt-1 text-sm">{article.author.bio}</p>}
+        {bio && <p class="mt-1 text-sm">{bio}</p>}
       </div>
     </section>
 
