@@ -11,14 +11,13 @@
  */
 import { langOf, pairOf } from '@/lib/i18n';
 
-// English edition: tidak memakai terjemahan mesin; tombol menjadi tautan ke edisi Indonesia.
+// English edition tidak memakai terjemahan mesin, jadi tombol ini tidak tampil di sana (kembali ke
+// edisi Indonesia lewat footer). Di edisi Indonesia, "English" adalah English edition asli, bukan
+// terjemahan Google.
 const lang = langOf(Astro.locals);
-const pair = pairOf(Astro.originPathname);
-const idHref = pair?.id ?? '/';
-const enHref = pair?.en ?? '/en/';
+const enHref = pairOf(Astro.originPathname)?.en ?? '/en/';
 
 const LANGUAGES = [
-  { code: 'en', name: 'English' },
   { code: 'ms', name: 'Bahasa Melayu' },
   { code: 'jw', name: 'Basa Jawa' },
   { code: 'su', name: 'Basa Sunda' },
@@ -37,19 +36,7 @@ const LANGUAGES = [
 ];
 ---
 
-{lang === 'en' ? (
-  <a
-    href={idHref}
-    hreflang="id"
-    class="flex items-center gap-1 rounded-md p-2 text-muted hover:bg-surface hover:text-ink"
-    title="Bahasa Indonesia"
-    translate="no"
-  >
-    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
-    <span class="text-xs font-medium">ID</span>
-    <span class="sr-only">Bahasa Indonesia</span>
-  </a>
-) : (
+{lang === 'id' && (
 <details class="lang-switcher relative" translate="no">
   <summary
     class="flex cursor-pointer list-none items-center gap-1 rounded-md p-2 text-muted hover:bg-surface hover:text-ink [&::-webkit-details-marker]:hidden"
@@ -103,11 +90,13 @@ const LANGUAGES = [
 </style>
 
 <script>
-  import { activeLanguage, setLanguage, initTranslate } from '@/scripts/translate';
+  import { activeLanguage, clearLanguage, setLanguage, initTranslate } from '@/scripts/translate';
   import { track } from '@/scripts/analytics';
 
   const switcher = document.querySelector<HTMLDetailsElement>('.lang-switcher');
   const current = switcher?.querySelector('[data-lang-current]');
+  // Pilihan lama "English" (terjemahan Google) sudah dihapus: kembalikan ke bahasa asli.
+  if (activeLanguage() === 'en') clearLanguage();
   const lang = activeLanguage();
 
   const mark = (code: string) => {

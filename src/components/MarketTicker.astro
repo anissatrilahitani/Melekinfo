@@ -13,6 +13,9 @@ const market = await marketData();
 // English edition: label dalam bahasa Inggris, tanpa tautan ke halaman harga berbahasa Indonesia.
 const EN_LABELS: Record<string, string> = { usd: 'US dollar (USDT)', gold: 'Gold per gram' };
 const label = (q: { key: string; label: string }) => (lang === 'en' ? (EN_LABELS[q.key] ?? q.label) : q.label);
+// English edition hanya menampilkan harga dalam dolar (saham AS dari Finnhub), tanpa harga Rupiah.
+const quotes = market ? (lang === 'en' ? market.quotes.filter((q) => !q.value.startsWith('Rp')) : market.quotes) : [];
+const source = lang === 'en' ? 'Finnhub' : market?.source;
 // Angka dari server berformat Indonesia (Rp18.268, 0,79%); English memakai pemisah sebaliknya.
 const num = (v: string) => (lang === 'en' ? v.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.')) : v);
 const time = (iso: string) =>
@@ -21,7 +24,7 @@ const changeClass = (n: number | null) =>
   n === null ? 'hidden' : n >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400';
 ---
 
-{market && (
+{market && quotes.length > 0 && (
   <div class="market-ticker border-b border-line text-[13px]" data-market data-interval={MARKET_TTL_SECONDS}>
     <div class="container-page flex items-center gap-3">
       <span class="flex shrink-0 items-center gap-1.5 py-2 text-[11px] font-bold tracking-widest text-accent uppercase">
@@ -32,7 +35,7 @@ const changeClass = (n: number | null) =>
         <div class="market-track flex w-max">
           {[0, 1].map((copy) => (
             <ul class="flex shrink-0 items-center gap-6 py-2 pr-6" aria-hidden={copy === 1 ? 'true' : undefined}>
-              {market.quotes.map((q) => (
+              {quotes.map((q) => (
                 <li data-key={q.key}>
                   <a href={lang === 'id' ? q.href : undefined} tabindex={copy === 1 ? -1 : undefined} class="flex items-baseline gap-1.5 whitespace-nowrap hover:text-accent">
                     <span class="text-subtle">{label(q)}</span>
@@ -42,7 +45,7 @@ const changeClass = (n: number | null) =>
                 </li>
               ))}
               <li class="whitespace-nowrap text-subtle">
-                {market.source} · <span data-time>{time(market.updatedAt)}</span> {lang === 'en' ? 'GMT+7' : 'WIB'}
+                {source} · <span data-time>{time(market.updatedAt)}</span> {lang === 'en' ? 'GMT+7' : 'WIB'}
               </li>
             </ul>
           ))}

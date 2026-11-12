@@ -65,6 +65,9 @@ export function initTranslate() {
   return loading;
 }
 
+/** Hapus pilihan bahasa tanpa reload (dipakai sebelum widget dimuat). */
+export const clearLanguage = () => writeCookie('', 0);
+
 /** Ganti bahasa tanpa reload bila widget sudah siap; kembali ke bahasa asli dengan reload. */
 export async function setLanguage(code: string) {
   if (code === SOURCE) {
