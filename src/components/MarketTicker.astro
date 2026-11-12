@@ -1,12 +1,20 @@
 ---
 import { formatChange, marketData, MARKET_TTL_SECONDS } from '@/lib/market';
+import { langOf, t } from '@/lib/i18n';
 
 /**
  * Ticker pasar berjalan di bawah header. Isinya digandakan dua kali agar putarannya
  * menyambung tanpa jeda; berhenti saat disorot/difokus, dan menjadi baris yang bisa digeser
  * biasa bila pengguna memilih "kurangi gerakan". Angka diperbarui di browser tiap 15 detik.
  */
+const lang = langOf(Astro.locals);
+const T = t(lang);
 const market = await marketData();
+// English edition: label dalam bahasa Inggris, tanpa tautan ke halaman harga berbahasa Indonesia.
+const EN_LABELS: Record<string, string> = { usd: 'US dollar (USDT)', gold: 'Gold per gram' };
+const label = (q: { key: string; label: string }) => (lang === 'en' ? (EN_LABELS[q.key] ?? q.label) : q.label);
+// Angka dari server berformat Indonesia (Rp18.268, 0,79%); English memakai pemisah sebaliknya.
+const num = (v: string) => (lang === 'en' ? v.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.')) : v);
 const time = (iso: string) =>
   new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(iso)).replaceAll(':', '.');
 const changeClass = (n: number | null) =>
@@ -18,23 +26,23 @@ const changeClass = (n: number | null) =>
     <div class="container-page flex items-center gap-3">
       <span class="flex shrink-0 items-center gap-1.5 py-2 text-[11px] font-bold tracking-widest text-accent uppercase">
         <span class="live-dot size-1.5 rounded-full bg-red-600" aria-hidden="true"></span>
-        Pasar
+        {T.markets}
       </span>
-      <div class="market-viewport min-w-0 flex-1 overflow-hidden" tabindex="0" aria-label="Harga pasar, digeser otomatis">
+      <div class="market-viewport min-w-0 flex-1 overflow-hidden" tabindex="0" aria-label={T.marketsScroll}>
         <div class="market-track flex w-max">
           {[0, 1].map((copy) => (
             <ul class="flex shrink-0 items-center gap-6 py-2 pr-6" aria-hidden={copy === 1 ? 'true' : undefined}>
               {market.quotes.map((q) => (
                 <li data-key={q.key}>
-                  <a href={q.href} tabindex={copy === 1 ? -1 : undefined} class="flex items-baseline gap-1.5 whitespace-nowrap hover:text-accent">
-                    <span class="text-subtle">{q.label}</span>
-                    <span class="font-semibold tabular-nums" data-value>{q.value}</span>
-                    <span class:list={['tabular-nums', changeClass(q.change)]} data-change>{q.change !== null && formatChange(q.change)}</span>
+                  <a href={lang === 'id' ? q.href : undefined} tabindex={copy === 1 ? -1 : undefined} class="flex items-baseline gap-1.5 whitespace-nowrap hover:text-accent">
+                    <span class="text-subtle">{label(q)}</span>
+                    <span class="font-semibold tabular-nums" data-value data-raw={q.value}>{num(q.value)}</span>
+                    <span class:list={['tabular-nums', changeClass(q.change)]} data-change>{q.change !== null && num(formatChange(q.change))}</span>
                   </a>
                 </li>
               ))}
               <li class="whitespace-nowrap text-subtle">
-                {market.source} · <span data-time>{time(market.updatedAt)}</span> WIB
+                {market.source} · <span data-time>{time(market.updatedAt)}</span> {lang === 'en' ? 'GMT+7' : 'WIB'}
               </li>
             </ul>
           ))}
@@ -45,9 +53,12 @@ const changeClass = (n: number | null) =>
 )}
 
 <script>
+  import { edition } from '@/scripts/i18n';
+
   type Quote = { key: string; value: string; change: number | null };
+  const num = (v: string) => (edition === 'en' ? v.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.')) : v);
   const root = document.querySelector<HTMLElement>('[data-market]');
-  const fmtChange = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+  const fmtChange = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString(edition === 'en' ? 'en-US' : 'id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
   const fmtTime = (iso: string) =>
     new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' })
       .format(new Date(iso))
@@ -59,10 +70,12 @@ const changeClass = (n: number | null) =>
       for (const li of root!.querySelectorAll<HTMLElement>(`[data-key="${q.key}"]`)) {
         const value = li.querySelector<HTMLElement>('[data-value]')!;
         const change = li.querySelector<HTMLElement>('[data-change]')!;
-        if (value.textContent !== q.value) {
+        // data-raw menyimpan angka format server (Indonesia), dipakai untuk membandingkan harga.
+        if (value.dataset.raw !== q.value) {
           // Kedip hijau/merah sebentar sesuai arah perubahan harga.
-          const up = digits(q.value) > digits(value.textContent ?? '');
-          value.textContent = q.value;
+          const up = digits(q.value) > digits(value.dataset.raw ?? '');
+          value.dataset.raw = q.value;
+          value.textContent = num(q.value);
           value.classList.remove('tick-up', 'tick-down');
           void value.offsetWidth;
           value.classList.add(up ? 'tick-up' : 'tick-down');

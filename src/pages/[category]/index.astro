@@ -6,16 +6,21 @@ import Breadcrumb from '@/components/Breadcrumb.astro';
 import Pagination from '@/components/Pagination.astro';
 import Sidebar from '@/components/Sidebar.astro';
 import { SITE } from '@/site.config';
-import { getCategory, listArticles } from '@/lib/content';
+import { categoryPath, getCategory, listArticles } from '@/lib/content';
+import { langOf, t } from '@/lib/i18n';
 
+const lang = langOf(Astro.locals);
+const T = t(lang);
 const category = await getCategory(Astro.params.category!);
 if (!category) return new Response(null, { status: 404 });
+// Kategori milik edisi lain (/money/ ↔ /en/money/) → alamat yang benar.
+if (category.lang !== lang) return Astro.redirect(`${categoryPath(category)}${Astro.url.search}`, 301);
 
 const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
-const { items: articles, totalPages: pages } = await listArticles({ categoryId: category.id, limit: SITE.pageSize, page });
+const { items: articles, totalPages: pages } = await listArticles({ categoryId: category.id, limit: SITE.pageSize, page, lang });
 const totalPages = Math.max(1, pages);
 if (page > totalPages) return new Response(null, { status: 404 });
-const path = `/${category.slug}/`;
+const path = categoryPath(category);
 // Tautan cepat ke halaman data yang relevan dengan rubrik.
 const services =
   {
@@ -38,8 +43,8 @@ const services =
 
 <BaseLayout
   analytics={{ article_category: category.name }}
-  title={page > 1 ? `${category.name}, halaman ${page}` : category.name}
-  description={category.description || `Artikel ${category.name} terbaru di MelekInfo.`}
+  title={page > 1 ? T.categoryPage(category.name, page) : category.name}
+  description={category.description || T.categoryDescription(category.name)}
   canonical={page > 1 ? `${path}?page=${page}` : path}
   noindex={articles.length === 0}
 >
@@ -73,7 +78,7 @@ const services =
           ))}
         </div>
       ) : (
-        <p class="text-muted">Artikel untuk kategori ini segera hadir.</p>
+        <p class="text-muted">{T.categorySoon}</p>
       )}
       <Pagination page={page} totalPages={totalPages} />
     </div>

@@ -5,17 +5,21 @@ import Breadcrumb from '@/components/Breadcrumb.astro';
 import Pagination from '@/components/Pagination.astro';
 import { SITE } from '@/site.config';
 import { featuredTopics, getTag, listArticles } from '@/lib/content';
+import { langOf, localize, t } from '@/lib/i18n';
 
 const tag = await getTag(Astro.params.tag!);
 if (!tag) return new Response(null, { status: 404 });
 
+const lang = langOf(Astro.locals);
+const T = t(lang);
 const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
 const [{ items: articles, total, totalPages }, topics] = await Promise.all([
-  listArticles({ tagId: tag.id, limit: SITE.pageSize, page }),
-  featuredTopics().catch(() => []),
+  listArticles({ tagId: tag.id, limit: SITE.pageSize, page, lang }),
+  // Topik pilihan disusun untuk edisi Indonesia.
+  lang === 'id' ? featuredTopics().catch(() => []) : [],
 ]);
 if (articles.length === 0) return new Response(null, { status: 404 });
-const href = `/tag/${tag.slug}/`;
+const href = localize(lang, `/tag/${tag.slug}/`);
 // Topik pilihan disusun redaksi dan diberi pengantar, jadi layak diindeks walau artikelnya masih sedikit.
 const topic = topics.find((t) => t.id === tag.id);
 const [lead, ...rest] = articles;
@@ -23,18 +27,18 @@ const showLead = page === 1 && Boolean(lead);
 ---
 
 <BaseLayout
-  title={topic ? `Topik: ${tag.name}` : `Tag: ${tag.name}`}
-  description={topic?.description || `Kumpulan artikel tentang ${tag.name}.`}
+  title={topic ? T.topicTitle(tag.name) : T.tagTitle(tag.name)}
+  description={topic?.description || T.tagDescription(tag.name)}
   noindex={!topic && total < 5}
   canonical={page > 1 ? `${href}?page=${page}` : href}
 >
   <div class="container-page mt-8">
     <Breadcrumb items={[{ name: topic ? tag.name : `#${tag.name}`, href }]} />
     <header class="mt-4 border-b border-line pb-6">
-      <p class="kicker">{topic ? 'Topik pilihan' : 'Tag'}</p>
+      <p class="kicker">{topic ? T.topic : T.tag}</p>
       <h1 class="mt-1 font-serif text-4xl font-semibold tracking-tight">{topic ? tag.name : `#${tag.name}`}</h1>
       {topic?.description && <p class="mt-3 max-w-2xl text-lg text-muted">{topic.description}</p>}
-      <p class="mt-3 text-sm text-subtle">{total} artikel</p>
+      <p class="mt-3 text-sm text-subtle">{T.articleCount(total)}</p>
     </header>
 
     {showLead ? (

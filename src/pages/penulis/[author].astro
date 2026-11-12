@@ -5,13 +5,16 @@ import Breadcrumb from '@/components/Breadcrumb.astro';
 import Pagination from '@/components/Pagination.astro';
 import { SITE } from '@/site.config';
 import { getAuthor, listArticles } from '@/lib/content';
+import { langOf, localize, t } from '@/lib/i18n';
 
 const author = await getAuthor(Astro.params.author!);
 if (!author) return new Response(null, { status: 404 });
 
+const lang = langOf(Astro.locals);
+const T = t(lang);
 const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
-const { items: articles, total, totalPages } = await listArticles({ authorId: author.id, limit: SITE.pageSize, page });
-const href = `/penulis/${author.slug}/`;
+const { items: articles, total, totalPages } = await listArticles({ authorId: author.id, limit: SITE.pageSize, page, lang });
+const href = localize(lang, `/penulis/${author.slug}/`);
 const personLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
@@ -26,19 +29,19 @@ const personLd = {
 <BaseLayout
   analytics={{ article_author: author.name }}
   title={author.name}
-  description={author.bio || `Tulisan ${author.name} di ${SITE.name}.`}
+  description={author.bio || T.writingBy(author.name, SITE.name)}
   noindex={total === 0}
   canonical={page > 1 ? `${href}?page=${page}` : href}
   jsonLd={personLd}
 >
   <div class="container-page mt-8">
-    <Breadcrumb items={[{ name: 'Redaksi', href: '/redaksi/' }, { name: author.name, href }]} />
+    <Breadcrumb items={[{ name: T.team, href: lang === 'en' ? '/en/about/' : '/redaksi/' }, { name: author.name, href }]} />
     <header class="mt-4 max-w-2xl border-b border-line pb-6">
       {author.avatar && <img src={author.avatar} alt="" width="96" height="96" class="mb-4 size-20 rounded-full" />}
       <h1 translate="no" class="notranslate font-serif text-4xl font-semibold">{author.name}</h1>
       {author.bio && <p class="mt-3">{author.bio}</p>}
     </header>
-    <h2 class="mt-8 mb-6 font-serif text-2xl font-semibold">Tulisan terbaru</h2>
+    <h2 class="mt-8 mb-6 font-serif text-2xl font-semibold">{T.latestWriting}</h2>
     <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
       {articles.map((a) => <ArticleCard article={a} />)}
     </div>

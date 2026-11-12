@@ -1,4 +1,6 @@
 ---
+import { langOf, t as dict } from '@/lib/i18n';
+
 interface Props {
   url: string;
   title: string;
@@ -8,6 +10,7 @@ interface Props {
 }
 
 const { url, title, image, label } = Astro.props;
+const T = dict(langOf(Astro.locals));
 const u = encodeURIComponent(url);
 const t = encodeURIComponent(title);
 
@@ -62,7 +65,7 @@ const btn = 'flex size-9 sm:size-10 items-center justify-center rounded-full tex
 
 <div class="flex flex-wrap items-center gap-2">
   {label && <span class="mr-1 text-sm text-subtle">{label}</span>}
-  <ul class="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label="Bagikan artikel">
+  <ul class="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label={T.shareArticle}>
     {networks.map((n) => (
       <li>
         <a
@@ -72,8 +75,8 @@ const btn = 'flex size-9 sm:size-10 items-center justify-center rounded-full tex
           rel="noopener noreferrer nofollow"
           class:list={[btn, n.name === 'X' && 'ring-1 ring-white/15']}
           style={`background-color:${n.color}`}
-          aria-label={`Bagikan ke ${n.name}`}
-          title={`Bagikan ke ${n.name}`}
+          aria-label={T.shareTo(n.name)}
+          title={T.shareTo(n.name)}
         >
           <svg class="size-4 sm:size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={n.path} /></svg>
         </a>
@@ -85,8 +88,8 @@ const btn = 'flex size-9 sm:size-10 items-center justify-center rounded-full tex
         data-copy={url}
         class:list={[btn, 'cursor-pointer']}
         style="background-color:#5F5E5A"
-        aria-label="Salin link artikel"
-        title="Salin link"
+        aria-label={T.copyLink}
+        title={T.copyLinkShort}
       >
         <svg data-icon="link" class="size-4 sm:size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
         <svg data-icon="check" class="hidden size-4 sm:size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
@@ -97,6 +100,7 @@ const btn = 'flex size-9 sm:size-10 items-center justify-center rounded-full tex
 
 <script>
   import { track } from '@/scripts/analytics';
+  import { tc } from '@/scripts/i18n';
 
   const itemId = document.querySelector<HTMLElement>('[data-view-id]')?.dataset.viewId ?? location.pathname;
   document.querySelectorAll<HTMLAnchorElement>('[data-share]').forEach((a) =>
@@ -113,11 +117,11 @@ const btn = 'flex size-9 sm:size-10 items-center justify-center rounded-full tex
       const [link, check] = ['link', 'check'].map((n) => btn.querySelector(`[data-icon="${n}"]`)!);
       link.classList.add('hidden');
       check.classList.remove('hidden');
-      btn.setAttribute('aria-label', 'Link tersalin');
+      btn.setAttribute('aria-label', tc.linkCopied);
       setTimeout(() => {
         link.classList.remove('hidden');
         check.classList.add('hidden');
-        btn.setAttribute('aria-label', 'Salin link artikel');
+        btn.setAttribute('aria-label', tc.copyLink);
       }, 1600);
     }),
   );

@@ -9,6 +9,14 @@
  * Script Google baru dimuat saat pengunjung memilih bahasa (atau sudah pernah memilih),
  * jadi tidak membebani pengunjung biasa.
  */
+import { langOf, pairOf } from '@/lib/i18n';
+
+// English edition: tidak memakai terjemahan mesin; tombol menjadi tautan ke edisi Indonesia.
+const lang = langOf(Astro.locals);
+const pair = pairOf(Astro.originPathname);
+const idHref = pair?.id ?? '/';
+const enHref = pair?.en ?? '/en/';
+
 const LANGUAGES = [
   { code: 'en', name: 'English' },
   { code: 'ms', name: 'Bahasa Melayu' },
@@ -29,6 +37,19 @@ const LANGUAGES = [
 ];
 ---
 
+{lang === 'en' ? (
+  <a
+    href={idHref}
+    hreflang="id"
+    class="flex items-center gap-1 rounded-md p-2 text-muted hover:bg-surface hover:text-ink"
+    title="Bahasa Indonesia"
+    translate="no"
+  >
+    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+    <span class="text-xs font-medium">ID</span>
+    <span class="sr-only">Bahasa Indonesia</span>
+  </a>
+) : (
 <details class="lang-switcher relative" translate="no">
   <summary
     class="flex cursor-pointer list-none items-center gap-1 rounded-md p-2 text-muted hover:bg-surface hover:text-ink [&::-webkit-details-marker]:hidden"
@@ -39,7 +60,11 @@ const LANGUAGES = [
     <span data-lang-current class="hidden text-xs font-medium uppercase sm:inline">ID</span>
   </summary>
   <div class="absolute right-0 z-50 mt-2 w-60 rounded-lg border border-line bg-bg p-2 shadow-lg">
-    <p class="px-3 pt-1 pb-2 text-xs text-subtle">Terjemahan otomatis oleh Google</p>
+    <a href={enHref} hreflang="en" class="lang-option !block">
+      <span class="font-medium">English edition</span>
+      <span class="block text-xs text-subtle">Original English articles</span>
+    </a>
+    <p class="mt-1 border-t border-line px-3 pt-2 pb-2 text-xs text-subtle">Terjemahan otomatis oleh Google</p>
     <ul class="max-h-80 overflow-y-auto" role="listbox" aria-label="Pilih bahasa">
       <li>
         <button type="button" data-lang="id" class="lang-option">
@@ -52,7 +77,8 @@ const LANGUAGES = [
     </ul>
   </div>
 </details>
-<div id="gt-element" class="hidden" aria-hidden="true"></div>
+)}
+{lang === 'id' && <div id="gt-element" class="hidden" aria-hidden="true"></div>}
 
 <style>
   .lang-option {
@@ -90,8 +116,8 @@ const LANGUAGES = [
   };
   mark(lang);
 
-  // Pernah memilih bahasa → muat terjemahan lagi di halaman ini.
-  if (lang !== 'id') initTranslate();
+  // Pernah memilih bahasa → muat terjemahan lagi di halaman ini (tidak di English edition).
+  if (switcher && lang !== 'id') initTranslate();
 
   switcher?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-lang]');

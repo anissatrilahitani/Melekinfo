@@ -172,7 +172,7 @@ function rehypeReadAlso() {
           tagName: 'aside',
           properties: { className: ['read-also', 'not-prose'] },
           children: [
-            { type: 'element', tagName: 'span', properties: { className: ['read-also-label'] }, children: [{ type: 'text', value: 'Baca juga:' }] },
+            { type: 'element', tagName: 'span', properties: { className: ['read-also-label'] }, children: [{ type: 'text', value: file.data.readAlsoLabel ?? 'Baca juga:' }] },
             { type: 'text', value: ' ' },
             { type: 'element', tagName: 'a', properties: { href: items[used].href }, children: [{ type: 'text', value: items[used].title }] },
           ],
@@ -196,7 +196,7 @@ const base = () =>
 const withAds = base().use(rehypeInArticleAds, { firstAfter: 2, every: 5 }).use(rehypeStringify);
 const withoutAds = base().use(rehypeStringify);
 
-type RenderOptions = { sponsored?: boolean; readAlso?: ReadAlso[] };
+type RenderOptions = { sponsored?: boolean; readAlso?: ReadAlso[]; /** Label "Baca juga:" sesuai bahasa artikel. */ readAlsoLabel?: string };
 
 // Slot in-article hanya disisipkan bila iklannya sudah diatur di .env.
 const render = async (html: string, opts: RenderOptions = {}) => {
@@ -206,7 +206,7 @@ const render = async (html: string, opts: RenderOptions = {}) => {
 
 export const renderContent = (id: number, updatedAt: Date, html: string, opts: RenderOptions = {}) =>
   cached(
-    `html:${id}:${updatedAt.valueOf()}:${isAdEnabled('inArticle')}:${opts.sponsored}:${opts.readAlso?.map((r) => r.href).join(',')}`,
+    `html:${id}:${updatedAt.valueOf()}:${isAdEnabled('inArticle')}:${opts.sponsored}:${opts.readAlsoLabel}:${opts.readAlso?.map((r) => r.href).join(',')}`,
     3600,
     () => render(html, opts),
   );
@@ -217,12 +217,12 @@ export const renderContentUncached = render;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** Banner afiliasi siap tampil: di-render server dengan ukuran gambar, jadi isi halaman tidak bergeser. */
-export function affiliateBannerHtml(b: AffiliateBanner, placement: AdPlacement, className = '') {
+export function affiliateBannerHtml(b: AffiliateBanner, placement: AdPlacement, className = '', label = 'Iklan') {
   const size = b.width && b.height ? ` width="${b.width}" height="${b.height}"` : '';
   // Banner atas halaman sering jadi elemen terbesar di layar (LCP): dimuat segera, bukan lazy.
   const loading = placement === 'leaderboard' ? 'fetchpriority="high"' : 'loading="lazy"';
   return (
-    `<div class="ad-slot notranslate${className ? ' ' + esc(className) : ''}" translate="no" data-ad-placement="${placement}" data-ad-affiliate aria-label="Iklan" role="complementary">` +
+    `<div class="ad-slot notranslate${className ? ' ' + esc(className) : ''}" translate="no" data-ad-placement="${placement}" data-ad-affiliate aria-label="${esc(label)}" role="complementary">` +
     `<a class="affiliate-banner" href="${esc(b.href)}" target="_blank" rel="sponsored noopener">` +
     // Gambar diblokir ad blocker atau gagal dimuat: jangan sisakan kotak kosong.
     `<img src="${esc(b.src)}"${size} alt="${esc(`Promo ${b.campaign}`)}" ${loading} decoding="async" onerror="this.closest('.ad-slot').remove()"></a></div>`
@@ -235,10 +235,10 @@ const IN_ARTICLE_SLOT = /<div class="ad-slot[^"]*" translate="no" data-ad-placem
  * Tanpa AdSense in-article, placeholder slot di isi artikel diganti banner afiliasi (maksimal 1,
  * lihat pickAffiliateBanner) dan sisanya dibuang, sebelum halaman dikirim ke browser.
  */
-export function withInArticleAffiliate(html: string, request: Request) {
+export function withInArticleAffiliate(html: string, request: Request, label = 'Iklan') {
   if (hasAdSense('inArticle')) return html;
   return html.replace(IN_ARTICLE_SLOT, () => {
     const b = pickAffiliateBanner('inArticle', request);
-    return b ? affiliateBannerHtml(b, 'inArticle', 'not-prose') : '';
+    return b ? affiliateBannerHtml(b, 'inArticle', 'not-prose', label) : '';
   });
 }

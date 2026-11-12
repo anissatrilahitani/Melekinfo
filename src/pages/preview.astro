@@ -2,6 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ArticleView from '@/components/ArticleView.astro';
 import { getPreview } from '@/lib/content';
+import { t } from '@/lib/i18n';
 import { renderContentUncached, withInArticleAffiliate } from '@/lib/html';
 import { verifyPreviewToken } from '@/lib/preview';
 
@@ -14,10 +15,12 @@ if (!verifyPreviewToken(id, exp, sig)) {
 }
 
 const article = await getPreview(id);
-const { html, toc } = await renderContentUncached(article.html, { sponsored: article.sponsored });
+// Draf English dipratinjau dengan antarmuka English edition.
+Astro.locals.lang = article.lang;
+const { html, toc } = await renderContentUncached(article.html, { sponsored: article.sponsored, readAlsoLabel: t(article.lang).readAlsoInline });
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 
-<BaseLayout title={`Pratinjau: ${article.title}`} description={article.description} noindex showTopAd={false}>
-  <ArticleView article={article} html={withInArticleAffiliate(html, Astro.request)} toc={toc} related={[]} preview />
+<BaseLayout title={`${article.lang === 'en' ? 'Preview' : 'Pratinjau'}: ${article.title}`} description={article.description} noindex showTopAd={false}>
+  <ArticleView article={article} html={withInArticleAffiliate(html, Astro.request, t(article.lang).advertisement)} toc={toc} related={[]} preview />
 </BaseLayout>

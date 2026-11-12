@@ -6,14 +6,16 @@ import Breadcrumb from '@/components/Breadcrumb.astro';
 interface Props {
   title: string;
   description: string;
+  /** Padanan halaman ini di edisi bahasa lain (hreflang). */
+  alternates?: { id: string; en: string };
 }
 
-const { title, description } = Astro.props;
+const { title, description, alternates } = Astro.props;
 ---
 
-<BaseLayout title={title} description={description} showTopAd={false}>
+<BaseLayout title={title} description={description} alternates={alternates} showTopAd={false}>
   <div class="container-page mt-8">
-    <Breadcrumb items={[{ name: title, href: Astro.url.pathname }]} />
+    <Breadcrumb items={[{ name: title, href: Astro.originPathname }]} />
     <article class="prose-article mt-6 max-w-[68ch]">
       <h1>{title}</h1>
       <slot />

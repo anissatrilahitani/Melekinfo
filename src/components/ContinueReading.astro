@@ -1,12 +1,15 @@
 ---
 // Diisi di browser dari riwayat baca (localStorage); tersembunyi bila tidak ada artikel yang belum selesai.
+import { langOf, t } from '@/lib/i18n';
+
+const T = t(langOf(Astro.locals));
 ---
 
 <section id="continue-reading" data-track-list="lanjutkan_membaca" class="container-page mt-6 hidden" aria-labelledby="continue-title">
   <div class="rounded-lg border border-line bg-surface p-4">
     <div class="mb-3 flex items-center justify-between">
-      <h2 id="continue-title" class="text-sm font-semibold">Lanjutkan membaca</h2>
-      <button type="button" data-dismiss class="text-xs text-subtle hover:text-accent">Sembunyikan</button>
+      <h2 id="continue-title" class="text-sm font-semibold">{T.continueReading}</h2>
+      <button type="button" data-dismiss class="text-xs text-subtle hover:text-accent">{T.hide}</button>
     </div>
     <ul class="grid gap-3 sm:grid-cols-3" data-list></ul>
   </div>
@@ -14,6 +17,7 @@
 
 <script>
   import { unfinished } from '@/scripts/library';
+  import { tc } from '@/scripts/i18n';
 
   const root = document.getElementById('continue-reading');
   const list = root?.querySelector('[data-list]');
@@ -44,7 +48,7 @@
       title.textContent = item.title;
       const bar = document.createElement('div');
       bar.className = 'mt-2 h-1 overflow-hidden rounded-full bg-line';
-      bar.setAttribute('aria-label', `Sudah dibaca ${Math.round((item.progress ?? 0) * 100)}%`);
+      bar.setAttribute('aria-label', tc.readPercent(Math.round((item.progress ?? 0) * 100)));
       const fill = document.createElement('div');
       fill.className = 'h-full bg-accent';
       fill.style.width = `${Math.round((item.progress ?? 0) * 100)}%`;

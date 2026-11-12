@@ -8,7 +8,8 @@ import Breadcrumb from './Breadcrumb.astro';
 import ShareButtons from './ShareButtons.astro';
 import Sidebar from './Sidebar.astro';
 import TableOfContents from './TableOfContents.astro';
-import { articlePath, type Article, type ArticleSummary } from '@/lib/content';
+import { articlePath, categoryPath, type Article, type ArticleSummary } from '@/lib/content';
+import { localize, t } from '@/lib/i18n';
 import type { TocItem } from '@/lib/html';
 import { formatDate, formatDateTime } from '@/lib/text';
 
@@ -23,13 +24,16 @@ interface Props {
 }
 
 const { article, html, toc, related, next, preview = false } = Astro.props;
+// Bahasa antarmuka mengikuti artikel (juga untuk pratinjau draf English).
+const lang = article.lang;
+const T = t(lang);
 const path = articlePath(article);
 const url = new URL(path, Astro.site).href;
-const authorUrl = `/penulis/${article.author.slug}/`;
+const authorUrl = localize(lang, `/penulis/${article.author.slug}/`);
 const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() > 86_400_000;
 
 // Opini dipisahkan tegas dari berita; artikel pasar diberi penafian (bukan saran investasi).
-const notice = {
+const notice = lang === 'en' ? undefined : {
   opini: 'Tulisan ini adalah opini pribadi penulis dan tidak selalu mencerminkan pandangan redaksi MelekInfo. Punya pendapat berbeda? Kirim tulisan tanggapan Anda lewat halaman Kontak.',
   investasi: 'Artikel ini bersifat informasi, bukan ajakan untuk membeli atau menjual aset tertentu. Keputusan investasi sepenuhnya tanggung jawab pembaca.',
   kripto: 'Aset kripto sangat fluktuatif. Artikel ini bersifat informasi, bukan saran investasi. Gunakan hanya platform yang terdaftar dan diawasi OJK.',
@@ -41,14 +45,14 @@ const notice = {
 {preview && (
   <div class="container-page mt-4">
     <p class="rounded-md bg-accent-soft px-4 py-2 text-sm text-accent-ink">
-      Pratinjau ({article.status}): halaman ini tidak diindeks dan hanya bisa dibuka lewat link pratinjau WordPress.
+      {T.previewNote(article.status)}
     </p>
   </div>
 )}
 
 <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
   <article>
-    <Breadcrumb items={[{ name: article.categoryName, href: `/${article.categorySlug}/` }, { name: article.title, href: path }]} />
+    <Breadcrumb items={[{ name: article.categoryName, href: categoryPath({ slug: article.categorySlug, lang }) }, { name: article.title, href: path }]} />
 
     <header class="mt-4">
       {(article.breaking || article.sponsored) && <div class="mb-3"><ArticleBadges article={article} showCategory={false} /></div>}
@@ -57,15 +61,15 @@ const notice = {
       <div class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 border-y border-line py-3 text-sm text-subtle">
         <a href={authorUrl} translate="no" class="notranslate font-medium text-ink hover:text-accent">{article.author.name}</a>
         <span aria-hidden="true">·</span>
-        <time datetime={article.publishedAt.toISOString()}>{formatDateTime(article.publishedAt)}</time>
+        <time datetime={article.publishedAt.toISOString()}>{formatDateTime(article.publishedAt, lang)}</time>
         {showUpdated && (
           <>
             <span aria-hidden="true">·</span>
-            <span class="inline-flex gap-1"><span>Diperbarui</span><time datetime={article.updatedAt.toISOString()}>{formatDate(article.updatedAt)}</time></span>
+            <span class="inline-flex gap-1"><span>{T.updated}</span><time datetime={article.updatedAt.toISOString()}>{formatDate(article.updatedAt, lang)}</time></span>
           </>
         )}
         <span aria-hidden="true">·</span>
-        <span>{article.readingMinutes} menit baca</span>
+        <span>{T.readMinutes(article.readingMinutes)}</span>
       </div>
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
         {!preview && <ShareButtons url={url} title={article.title} image={article.cover?.og} />}
@@ -99,33 +103,33 @@ const notice = {
     <div class="prose-article mt-8 max-w-[68ch]" set:html={html} />
 
     {notice && (
-      <aside class="mt-8 max-w-[68ch] border-l-[3px] border-line py-1 pl-4 text-sm text-muted" aria-label="Catatan redaksi">
-        <span class="font-semibold text-ink">Catatan redaksi:</span> {notice}
+      <aside class="mt-8 max-w-[68ch] border-l-[3px] border-line py-1 pl-4 text-sm text-muted" aria-label={T.editorNote}>
+        <span class="font-semibold text-ink">{T.editorNote}</span> {notice}
       </aside>
     )}
 
     {article.tags.length > 0 && (
-      <ul class="mt-8 flex flex-wrap gap-2" aria-label="Tag">
+      <ul class="mt-8 flex flex-wrap gap-2" aria-label={T.tags}>
         {article.tags.map((t) => (
-          <li><a href={`/tag/${t.slug}/`} class="border border-line px-2.5 py-1 text-[13px] text-muted hover:border-accent hover:text-accent">#{t.name}</a></li>
+          <li><a href={localize(lang, `/tag/${t.slug}/`)} class="border border-line px-2.5 py-1 text-[13px] text-muted hover:border-accent hover:text-accent">#{t.name}</a></li>
         ))}
       </ul>
     )}
 
     {!preview && (
       <div class="mt-6 border-t border-line pt-6">
-        <ShareButtons url={url} title={article.title} image={article.cover?.og} label="Bagikan artikel ini:" />
+        <ShareButtons url={url} title={article.title} image={article.cover?.og} label={T.shareThis} />
       </div>
     )}
 
     {!preview && <Feedback articleId={article.id} />}
 
-    {!preview && <FollowCta />}
+    {!preview && lang === 'id' && <FollowCta />}
 
-    <section class="mt-8 flex gap-4 rounded-lg bg-surface p-5" aria-label="Tentang penulis" data-reveal>
+    <section class="mt-8 flex gap-4 rounded-lg bg-surface p-5" aria-label={T.aboutAuthor} data-reveal>
       {article.author.avatar && <img src={article.author.avatar} alt="" width="56" height="56" loading="lazy" class="size-14 shrink-0 rounded-full" />}
       <div>
-        <p class="text-xs tracking-wide text-subtle uppercase">Penulis</p>
+        <p class="text-xs tracking-wide text-subtle uppercase">{T.by}</p>
         <a href={authorUrl} translate="no" class="notranslate mt-1 block font-serif text-lg font-semibold hover:text-accent">{article.author.name}</a>
         {article.author.bio && <p class="mt-1 text-sm">{article.author.bio}</p>}
       </div>
@@ -134,7 +138,7 @@ const notice = {
     {next && (
       <a href={articlePath(next)} data-track-list="artikel_berikutnya" class="group mt-10 flex items-center gap-4 border-y-[3px] border-ink py-4">
         <div class="min-w-0 flex-1">
-          <p class="kicker">Artikel berikutnya</p>
+          <p class="kicker">{T.nextArticle}</p>
           <p class="mt-1 font-serif text-xl leading-snug font-semibold group-hover:text-accent">{next.title}</p>
         </div>
         {next.cover && <img src={next.cover.src} alt="" width="160" height="90" loading="lazy" class="hidden aspect-[16/9] w-36 object-cover sm:block" />}
@@ -144,7 +148,7 @@ const notice = {
 
     {related.length > 0 && (
       <section class="mt-12" aria-labelledby="terkait" data-reveal>
-        <div class="section-head"><h2 id="terkait">Baca juga</h2></div>
+        <div class="section-head"><h2 id="terkait">{T.readAlso}</h2></div>
         {related.length >= 3 ? (
           <div class="rule-row">{related.map((a) => <ArticleCard article={a} />)}</div>
         ) : (

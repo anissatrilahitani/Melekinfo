@@ -1,10 +1,14 @@
 ---
+import { langOf, localize, t } from '@/lib/i18n';
+
 interface Props {
   items: { name: string; href: string }[];
 }
 
 const { items } = Astro.props;
-const all = [{ name: 'Beranda', href: '/' }, ...items];
+const lang = langOf(Astro.locals);
+// Href boleh berupa rute internal (/penulis/...); diterjemahkan ke URL edisi halaman ini.
+const all = [{ name: t(lang).home, href: '/' }, ...items].map((item) => ({ ...item, href: localize(lang, item.href) }));
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',

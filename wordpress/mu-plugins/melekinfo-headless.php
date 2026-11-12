@@ -50,12 +50,16 @@ add_filter('pre_post_link', function ($permalink, $post) {
 	return str_replace('%category%', melekinfo_primary_category_slug($post), $permalink);
 }, 10, 2);
 
-// Tombol "Lihat artikel" dan field `link` di REST API menunjuk ke frontend.
-add_filter('post_link', fn($url) => melekinfo_frontend_url(melekinfo_relative($url)), 20);
+// Tombol "Lihat artikel" dan field `link` di REST API menunjuk ke frontend. Artikel berbahasa
+// Inggris (kategori English, lihat bagian 1b) tinggal di bawah /en/.
+add_filter('post_link', function ($url, $post) {
+	$path = melekinfo_relative($url);
+	return melekinfo_frontend_url(melekinfo_post_lang($post) === 'en' ? "/en{$path}" : $path);
+}, 20, 2);
 add_filter('author_link', fn($url, $id, $nicename) => melekinfo_frontend_url("/penulis/{$nicename}/"), 20, 3);
 add_filter('term_link', function ($url, $term, $taxonomy) {
 	if ($taxonomy === 'category') {
-		return melekinfo_frontend_url("/{$term->slug}/");
+		return melekinfo_frontend_url((get_term_meta($term->term_id, 'melekinfo_lang', true) === 'en' ? '/en' : '') . "/{$term->slug}/");
 	}
 	if ($taxonomy === 'post_tag') {
 		return melekinfo_frontend_url("/tag/{$term->slug}/");
@@ -109,24 +113,29 @@ add_action('init', function () {
 	]);
 });
 
-function melekinfo_category_fields(int $order, bool $in_menu, bool $table): void {
+function melekinfo_category_fields(int $order, bool $in_menu, bool $english, bool $table): void {
 	wp_nonce_field('melekinfo_category', 'melekinfo_category_nonce');
 	$order_input = sprintf('<input type="number" min="0" name="melekinfo_order" id="melekinfo_order" value="%d" style="width:6em">', $order);
 	$menu_input = sprintf('<label><input type="checkbox" name="melekinfo_in_menu" value="1" %s> Tampilkan di menu navigasi situs</label>', checked($in_menu, true, false));
+	$lang_input = sprintf('<label><input type="checkbox" name="melekinfo_lang_en" value="1" %s> Kategori bahasa Inggris (English edition, melekinfo.com/en/)</label>', checked($english, true, false));
 	$hint = '<p class="description">Angka kecil tampil lebih dulu di menu.</p>';
+	$lang_hint = '<p class="description">Artikel di kategori ini otomatis menjadi artikel bahasa Inggris: tampil hanya di /en/ dan tidak di situs bahasa Indonesia.</p>';
 	if ($table) {
 		printf('<tr class="form-field"><th scope="row"><label for="melekinfo_order">Urutan menu</label></th><td>%s%s</td></tr>', $order_input, $hint);
 		printf('<tr class="form-field"><th scope="row">Menu</th><td>%s</td></tr>', $menu_input);
+		printf('<tr class="form-field"><th scope="row">Bahasa</th><td>%s%s</td></tr>', $lang_input, $lang_hint);
 	} else {
 		printf('<div class="form-field"><label for="melekinfo_order">Urutan menu</label>%s%s</div>', $order_input, $hint);
 		printf('<div class="form-field">%s</div>', $menu_input);
+		printf('<div class="form-field">%s%s</div>', $lang_input, $lang_hint);
 	}
 }
-add_action('category_add_form_fields', fn() => melekinfo_category_fields(0, true, false));
+add_action('category_add_form_fields', fn() => melekinfo_category_fields(0, true, false, false));
 add_action('category_edit_form_fields', fn($term) => melekinfo_category_fields(
 	(int) get_term_meta($term->term_id, 'melekinfo_order', true),
 	// Meta boolean tersimpan sebagai '' (false) atau '1'; bila belum ada, default-nya true.
 	(bool) get_term_meta($term->term_id, 'melekinfo_in_menu', true),
+	get_term_meta($term->term_id, 'melekinfo_lang', true) === 'en',
 	true
 ));
 
@@ -139,6 +148,14 @@ $melekinfo_save_category = function ($term_id) {
 	}
 	update_term_meta($term_id, 'melekinfo_order', absint($_POST['melekinfo_order'] ?? 0));
 	update_term_meta($term_id, 'melekinfo_in_menu', empty($_POST['melekinfo_in_menu']) ? '0' : '1');
+	$was_en = get_term_meta($term_id, 'melekinfo_lang', true) === 'en';
+	empty($_POST['melekinfo_lang_en']) ? delete_term_meta($term_id, 'melekinfo_lang') : update_term_meta($term_id, 'melekinfo_lang', 'en');
+	// Bahasa kategori berubah → perbarui bahasa semua artikel di dalamnya.
+	if ($was_en !== !empty($_POST['melekinfo_lang_en'])) {
+		foreach (get_posts(['category' => $term_id, 'numberposts' => -1, 'post_status' => 'any', 'fields' => 'ids']) as $post_id) {
+			melekinfo_sync_post_lang($post_id);
+		}
+	}
 };
 add_action('created_category', $melekinfo_save_category);
 add_action('edited_category', $melekinfo_save_category);
@@ -153,8 +170,58 @@ add_filter('manage_category_custom_column', function ($out, $column, $term_id) {
 		return '<span style="color:#999">Tidak tampil (kategori bawaan)</span>';
 	}
 	$in_menu = (bool) get_term_meta($term_id, 'melekinfo_in_menu', true);
-	return $in_menu ? '#' . (int) get_term_meta($term_id, 'melekinfo_order', true) : '<span style="color:#999">Disembunyikan</span>';
+	$lang = get_term_meta($term_id, 'melekinfo_lang', true) === 'en' ? ' <strong>EN</strong>' : '';
+	return ($in_menu ? '#' . (int) get_term_meta($term_id, 'melekinfo_order', true) : '<span style="color:#999">Disembunyikan</span>') . $lang;
 }, 10, 3);
+
+// ---------------------------------------------------------------------------
+// 1b. Bahasa artikel: English edition di melekinfo.com/en/
+//     Bahasa artikel mengikuti kategorinya (kategori yang dicentang "bahasa Inggris"), jadi
+//     penulis cukup memilih kategori English. Disimpan sebagai meta melekinfo_lang = 'en';
+//     artikel bahasa Indonesia tidak punya meta ini (data lama tidak perlu diubah).
+//     Frontend menyaring daftar artikel lewat parameter REST ?melekinfo_lang=id|en.
+// ---------------------------------------------------------------------------
+add_action('init', function () {
+	register_term_meta('category', 'melekinfo_lang', ['type' => 'string', 'single' => true, 'default' => '', 'show_in_rest' => true]);
+	register_post_meta('post', 'melekinfo_lang', ['type' => 'string', 'single' => true, 'default' => '', 'show_in_rest' => true]);
+});
+
+function melekinfo_post_lang($post): string {
+	$post = get_post($post);
+	return $post && get_post_meta($post->ID, 'melekinfo_lang', true) === 'en' ? 'en' : 'id';
+}
+
+function melekinfo_sync_post_lang(int $post_id): void {
+	$english = false;
+	foreach (wp_get_post_categories($post_id) as $term_id) {
+		$english = $english || get_term_meta($term_id, 'melekinfo_lang', true) === 'en';
+	}
+	$english ? update_post_meta($post_id, 'melekinfo_lang', 'en') : delete_post_meta($post_id, 'melekinfo_lang');
+}
+// Setelah kategori artikel tersimpan (editor blok menyimpan kategori lewat REST, setelah save_post).
+add_action('set_object_terms', function ($object_id, $terms, $tt_ids, $taxonomy) {
+	if ($taxonomy === 'category' && get_post_type($object_id) === 'post') {
+		melekinfo_sync_post_lang((int) $object_id);
+	}
+}, 10, 4);
+
+add_filter('rest_post_query', function ($args, WP_REST_Request $request) {
+	$lang = $request->get_param('melekinfo_lang');
+	if ($lang === 'en') {
+		$args['meta_query'][] = ['key' => 'melekinfo_lang', 'value' => 'en'];
+	} elseif ($lang === 'id') {
+		$args['meta_query'][] = ['key' => 'melekinfo_lang', 'compare' => 'NOT EXISTS'];
+	}
+	return $args;
+}, 10, 2);
+
+// Label EN di daftar Pos, supaya redaksi tahu artikel mana yang tayang di English edition.
+add_filter('display_post_states', function ($states, $post) {
+	if ($post->post_type === 'post' && melekinfo_post_lang($post) === 'en') {
+		$states['melekinfo_en'] = 'English';
+	}
+	return $states;
+}, 10, 2);
 
 // ---------------------------------------------------------------------------
 // 2a. Topik pilihan: tag yang dicentang tampil di bar "Topik" di bawah header situs

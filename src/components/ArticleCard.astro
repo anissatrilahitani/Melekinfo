@@ -2,6 +2,7 @@
 import ArticleBadges from './ArticleBadges.astro';
 import { articlePath, type ArticleSummary } from '@/lib/content';
 import { formatDateTime } from '@/lib/text';
+import { t } from '@/lib/i18n';
 
 interface Props {
   article: ArticleSummary;
@@ -20,6 +21,7 @@ interface Props {
 const { article, variant = 'standard', priority = false, headingLevel: H = 'h3', hideDescription = false } = Astro.props;
 const { title, description, cover, categoryName, publishedAt, readingMinutes, author } = article;
 const url = articlePath(article);
+const T = t(article.lang);
 
 const layout = {
   hero: { sizes: '(min-width: 1024px) 720px, 100vw', aspect: 'aspect-[16/9]' },
@@ -85,8 +87,8 @@ const side = variant === 'compact' || variant === 'list';
           <span aria-hidden="true"> · </span>
         </>
       )}
-      <time datetime={publishedAt.toISOString()}>{formatDateTime(publishedAt)}</time>
-      {variant === 'hero' && <span> · {readingMinutes} menit baca</span>}
+      <time datetime={publishedAt.toISOString()}>{formatDateTime(publishedAt, article.lang)}</time>
+      {variant === 'hero' && <span> · {T.readMinutes(readingMinutes)}</span>}
     </p>
   </div>
 </article>

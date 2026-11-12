@@ -9,6 +9,7 @@ import BackToTop from '@/components/BackToTop.astro';
 import AdSlot from '@/components/AdSlot.astro';
 import { SITE, getSocial, affiliateBanners, getAds, isAdEnabled } from '@/site.config';
 import { env } from '@/lib/env';
+import { LANG_META, langOf, t } from '@/lib/i18n';
 // Font utama dimuat lebih awal (preload) agar headline cepat tampil dan teks tidak bergeser (CLS)
 // saat font web selesai dimuat. File yang sama dengan yang dirujuk @fontsource di global.css.
 import interFont from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
@@ -20,6 +21,8 @@ type Props = Parameters<typeof SEO>[0] & {
   analytics?: Record<string, string | number>;
 };
 const { showTopAd = true, analytics = {}, ...seo } = Astro.props;
+const lang = langOf(Astro.locals);
+const T = t(lang);
 const ADS = getAds();
 const AFFILIATE = affiliateBanners();
 // Kode verifikasi Google Search Console dan Bing Webmaster (hanya nilai content-nya).
@@ -51,6 +54,7 @@ const PAGE_TYPES: Record<string, string> = {
 const pageData = {
   page_type: PAGE_TYPES[Astro.routePattern] ?? 'halaman',
   content_group: PAGE_TYPES[Astro.routePattern] ?? 'halaman',
+  site_edition: lang,
   ...analytics,
 };
 
@@ -62,13 +66,14 @@ const organization = {
   // Google meminta logo raster minimal 112px; SVG tidak selalu dipakai.
   logo: new URL('/icons/icon-512.png', Astro.site).href,
   email: SITE.email,
+  description: T.siteDescription,
   sameAs: Object.values(getSocial()).filter(Boolean),
 };
 const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.jsonLd]) : [];
 ---
 
 <!doctype html>
-<html lang={SITE.lang}>
+<html lang={LANG_META[lang].html} data-edition={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -82,7 +87,7 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content={SITE.name} />
-    <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.name} href={lang === 'en' ? '/en/rss.xml' : '/rss.xml'} />
     <link rel="sitemap" href="/sitemap.xml" />
     {GOOGLE_VERIFICATION && <meta name="google-site-verification" content={GOOGLE_VERIFICATION} />}
     {BING_VERIFICATION && <meta name="msvalidate.01" content={BING_VERIFICATION} />}
@@ -163,11 +168,11 @@ const extraLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.json
       <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`} height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     )}
     <a href="#konten" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-bg focus:px-3 focus:py-2">
-      Langsung ke konten
+      {T.skipToContent}
     </a>
     <Header />
     <MarketTicker />
-    <TrendingBar />
+    {lang === 'id' && <TrendingBar />}
     {showTopAd && isAdEnabled('leaderboard') && (
       <div class="container-page pt-4">
         <AdSlot placement="leaderboard" />

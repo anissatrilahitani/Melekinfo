@@ -5,14 +5,18 @@ import AdSlot from '@/components/AdSlot.astro';
 import Sidebar from '@/components/Sidebar.astro';
 import ContinueReading from '@/components/ContinueReading.astro';
 import { SITE, isAdEnabled } from '@/site.config';
-import { articlePath, dataCharts, getMenuCategories, listArticles, popularArticles, type ArticleSummary } from '@/lib/content';
+import { articlePath, categoryPath, dataCharts, getMenuCategories, listArticles, popularArticles, type ArticleSummary } from '@/lib/content';
+import { LANG_META, langOf, localize, t } from '@/lib/i18n';
 
+// Beranda kedua edisi: / (Indonesia) dan /en/ (English, lewat rewrite middleware).
+const lang = langOf(Astro.locals);
+const T = t(lang);
 const [{ items: pinned }, { items: recent }, categories, popular, charts] = await Promise.all([
-  listArticles({ featured: true, limit: 1 }),
-  listArticles({ limit: 24 }),
-  getMenuCategories(),
-  popularArticles(10, 7),
-  dataCharts(4),
+  listArticles({ featured: true, limit: 1, lang }),
+  listArticles({ limit: 24, lang }),
+  getMenuCategories(lang),
+  popularArticles(10, 7, lang),
+  dataCharts(4, lang),
 ]);
 
 // Setiap artikel tampil sekali saja di beranda: tiap blok mengambil dari yang belum dipakai.
@@ -34,7 +38,7 @@ const latest = take(recent, 8);
 
 const sections = (
   await Promise.all(
-    categories.map(async (c) => ({ ...c, pool: (await listArticles({ categoryId: c.id, limit: 6 })).items })),
+    categories.map(async (c) => ({ ...c, pool: (await listArticles({ categoryId: c.id, limit: 6, lang })).items })),
   )
 )
   // Blok rubrik hanya muncul bila punya minimal 2 artikel yang belum tampil di atas.
@@ -46,13 +50,13 @@ const websiteLd = {
   '@type': 'WebSite',
   name: SITE.name,
   alternateName: ['Melek Info', 'melekinfo.com'],
-  url: Astro.site?.href,
-  inLanguage: SITE.lang,
+  url: new URL(localize(lang, '/'), Astro.site).href,
+  inLanguage: LANG_META[lang].html,
 };
 ---
 
-<BaseLayout title={SITE.name} jsonLd={websiteLd}>
-  <h1 class="sr-only">{SITE.name}: {SITE.tagline}</h1>
+<BaseLayout title={SITE.name} jsonLd={websiteLd} noindex={recent.length === 0}>
+  <h1 class="sr-only">{SITE.name}: {T.siteTagline}</h1>
   <ContinueReading />
 
   <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -60,7 +64,7 @@ const websiteLd = {
       {hero ? (
         <div data-track-list="headline"><ArticleCard article={hero} variant="hero" priority headingLevel="h2" /></div>
       ) : (
-        <p class="text-muted">Belum ada artikel. Tulis dan terbitkan artikel pertama dari WordPress.</p>
+        <p class="text-muted">{T.noArticles}</p>
       )}
 
       {secondary.length > 0 && (
@@ -70,7 +74,7 @@ const websiteLd = {
       )}
     </div>
 
-    <Sidebar picks={mostRead} heading="Paling banyak dibaca" />
+    <Sidebar picks={mostRead} heading={T.mostRead} listName="paling_banyak_dibaca" />
   </div>
 
   {latest.length > 0 && (
@@ -78,8 +82,8 @@ const websiteLd = {
       {latest.length > 0 && (
         <section aria-labelledby="terbaru" class="min-w-0" data-reveal>
           <div class="section-head">
-            <h2 id="terbaru">Berita terbaru</h2>
-            <a href="/indeks/">Indeks berita →</a>
+            <h2 id="terbaru">{T.latestNews}</h2>
+            {lang === 'id' && <a href="/indeks/">{T.newsIndex}</a>}
           </div>
           <div class="divide-y divide-line">
             {latest.map((a, i) => (
@@ -94,7 +98,7 @@ const websiteLd = {
 
       {/* Kolom kanan (dulu Kolom & Opini): slot iklan; tidak me-render apa pun bila belum ada iklan. */}
       {isAdEnabled('sidebar') && (
-        <aside class="lg:col-start-2" aria-label="Iklan">
+        <aside class="lg:col-start-2" aria-label={T.advertisement}>
           <AdSlot placement="sidebar" />
         </aside>
       )}
@@ -104,8 +108,8 @@ const websiteLd = {
   {charts.length > 0 && (
     <section aria-labelledby="data" class="container-page mt-14" data-reveal>
       <div class="section-head">
-        <h2 id="data">Data &amp; Grafik</h2>
-        <span class="text-[13px] text-subtle">Angka di balik berita</span>
+        <h2 id="data">{T.dataCharts}</h2>
+        <span class="text-[13px] text-subtle">{T.dataChartsHint}</span>
       </div>
       <div class="rule-row">
         {charts.map((c) => (
@@ -125,7 +129,7 @@ const websiteLd = {
     <section aria-labelledby={`sec-${s.slug}`} class="container-page mt-14" data-reveal>
       <div class="section-head">
         <h2 id={`sec-${s.slug}`}>{s.name}</h2>
-        <a href={`/${s.slug}/`}>Lihat semua →</a>
+        <a href={categoryPath(s)}>{T.seeAll}</a>
       </div>
       <div class="rule-row">
         {s.items.map((a) => <ArticleCard article={a} />)}

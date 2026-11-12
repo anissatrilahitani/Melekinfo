@@ -1,0 +1,17 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+---
+
+<PageLayout title="Contact" description={`How to reach the ${SITE.name} newsroom.`}>
+  <p>We'd love to hear from you, whether it's a suggestion, a correction, or a partnership idea.</p>
+  <h2>Newsroom and corrections</h2>
+  <p>Story tips, error reports, or right of reply: <a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+  <h2 id="partnerships">Partnerships and advertising</h2>
+  <p>
+    For sponsored articles, banner placements, or content partnerships, email
+    <a href={`mailto:${SITE.email}?subject=Advertising%20partnership`}>{SITE.email}</a> with the subject
+    "Advertising partnership". Sponsored content is always clearly labeled.
+  </p>
+  <p>We aim to reply to every email within two business days (Western Indonesia Time, GMT+7).</p>
+</PageLayout>

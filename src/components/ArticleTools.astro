@@ -1,12 +1,14 @@
 ---
 import type { Article } from '@/lib/content';
 import { articlePath } from '@/lib/content';
+import { t } from '@/lib/i18n';
 
 interface Props {
   article: Article;
 }
 
 const { article } = Astro.props;
+const T = t(article.lang);
 // Data minimal untuk "Simpan artikel" dan "Lanjutkan membaca" (disimpan di localStorage pembaca).
 const meta = JSON.stringify({
   id: article.id,
@@ -20,20 +22,20 @@ const btn =
 ---
 
 <div class="article-tools flex flex-wrap items-center gap-2" data-article={meta}>
-  <div class="inline-flex h-9 items-center rounded-full border border-line text-sm text-muted" role="group" aria-label="Ukuran huruf">
-    <button type="button" data-font="-1" class="h-full rounded-l-full px-3 hover:text-accent" aria-label="Perkecil huruf" title="Perkecil huruf">A−</button>
+  <div class="inline-flex h-9 items-center rounded-full border border-line text-sm text-muted" role="group" aria-label={T.fontSize}>
+    <button type="button" data-font="-1" class="h-full rounded-l-full px-3 hover:text-accent" aria-label={T.fontSmaller} title={T.fontSmaller}>A−</button>
     <span class="h-4 w-px bg-line" aria-hidden="true"></span>
-    <button type="button" data-font="1" class="h-full rounded-r-full px-3 text-base hover:text-accent" aria-label="Perbesar huruf" title="Perbesar huruf">A+</button>
+    <button type="button" data-font="1" class="h-full rounded-r-full px-3 text-base hover:text-accent" aria-label={T.fontBigger} title={T.fontBigger}>A+</button>
   </div>
 
-  <button type="button" data-listen class:list={[btn, 'hidden']} aria-pressed="false" title="Dengarkan artikel">
+  <button type="button" data-listen class:list={[btn, 'hidden']} aria-pressed="false" title={T.listenTitle}>
     <svg data-icon="play" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></svg>
     <svg data-icon="stop" class="hidden size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
-    <span data-label>Dengarkan</span>
+    <span data-label>{T.listen}</span>
   </button>
 
-  <button type="button" data-save class={btn} aria-pressed="false" title="Simpan untuk dibaca nanti">
+  <button type="button" data-save class={btn} aria-pressed="false" title={T.saveTitle}>
     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
-    <span data-label>Simpan</span>
+    <span data-label>{T.save}</span>
   </button>
 </div>

@@ -1,0 +1,22 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+---
+
+<PageLayout title="Terms of use" description={`Terms for using the ${SITE.name} website.`}>
+  <p>By using {SITE.name}, you agree to the following terms.</p>
+  <h2>Copyright</h2>
+  <p>
+    All content (text, images, graphics) belongs to {SITE.name} unless stated otherwise. You may quote our articles
+    with attribution and an active link to the original. Republishing full articles is not permitted.
+  </p>
+  <h2>Prohibited use</h2>
+  <ul>
+    <li>Automated scraping to republish our content.</li>
+    <li>Attempts to disrupt the security or availability of the site.</li>
+    <li>Invalid or automated clicks on advertisements.</li>
+  </ul>
+  <h2>Changes</h2>
+  <p>We may update these terms at any time. Changes take effect when published on this page.</p>
+  <p>These terms are a translation of our <a href="/syarat-ketentuan/" hreflang="id">Indonesian terms</a>, which prevail in case of any difference.</p>
+</PageLayout>
