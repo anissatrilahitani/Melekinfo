@@ -19,7 +19,8 @@ const source = lang === 'en' ? 'Finnhub' : market?.source;
 // Angka dari server berformat Indonesia (Rp18.268, 0,79%); English memakai pemisah sebaliknya.
 const num = (v: string) => (lang === 'en' ? v.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.')) : v);
 const time = (iso: string) =>
-  new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(iso)).replaceAll(':', '.');
+  // Jam gaya Indonesia memakai titik (22.34.12); English memakai titik dua (22:34:12).
+  new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(iso)).replace(/[:.]/g, lang === 'en' ? ':' : '.');
 const changeClass = (n: number | null) =>
   n === null ? 'hidden' : n >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400';
 ---
@@ -65,7 +66,7 @@ const changeClass = (n: number | null) =>
   const fmtTime = (iso: string) =>
     new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' })
       .format(new Date(iso))
-      .replaceAll(':', '.');
+      .replace(/[:.]/g, edition === 'en' ? ':' : '.');
   const digits = (s: string) => Number(s.replace(/[^\d,]/g, '').replace(',', '.'));
 
   function apply(data: { quotes: Quote[]; updatedAt: string }) {
