@@ -82,11 +82,11 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
 </BaseLayout>
 
 <script>
-  import { bindMoneyInputs, parseNum, persistForm, rupiah } from '@/scripts/calc';
+  import { bindMoneyInputs, inputNum, persistForm, rupiah } from '@/scripts/calc';
 
   const form = document.getElementById('calc') as HTMLFormElement;
   const out = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
-  const val = (n: string) => parseNum((form.elements.namedItem(n) as HTMLInputElement).value);
+  const val = (n: string) => inputNum(form.elements.namedItem(n) as HTMLInputElement);
 
   function calc() {
     const initial = val('initial');

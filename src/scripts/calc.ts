@@ -8,6 +8,15 @@ export const parseNum = (s: string) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+/**
+ * Nilai input form. Input type="number" selalu memakai titik desimal (6.5), jadi dibaca langsung
+ * sebagai angka; parseNum akan membuang titiknya (6.5 → 65). Input rupiah [data-money] diurai parseNum.
+ */
+export function inputNum(el: HTMLInputElement) {
+  if (el.type === 'number') return Number.isFinite(el.valueAsNumber) ? el.valueAsNumber : 0;
+  return parseNum(el.value);
+}
+
 export const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString('id-ID')}`;
 export const pct = (n: number, digits = 2) => `${n.toLocaleString('id-ID', { maximumFractionDigits: digits })}%`;
 

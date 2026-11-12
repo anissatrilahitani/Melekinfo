@@ -87,13 +87,13 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
 <script type="application/json" id="zakat-config" set:html={JSON.stringify(config)} />
 
 <script>
-  import { bindMoneyInputs, parseNum, persistForm, rupiah } from '@/scripts/calc';
+  import { bindMoneyInputs, inputNum, persistForm, rupiah } from '@/scripts/calc';
 
   const cfg = JSON.parse(document.getElementById('zakat-config')!.textContent!);
   const income = document.getElementById('income') as HTMLFormElement;
   const wealth = document.getElementById('wealth') as HTMLFormElement;
   const out = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
-  const v = (form: HTMLFormElement, n: string) => parseNum((form.elements.namedItem(n) as HTMLInputElement).value);
+  const v = (form: HTMLFormElement, n: string) => inputNum(form.elements.namedItem(n) as HTMLInputElement);
 
   function calcIncome() {
     const month = v(income, 'salary') + v(income, 'other');
