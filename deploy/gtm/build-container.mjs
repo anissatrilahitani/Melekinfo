@@ -16,6 +16,18 @@ const variable = [
     ...base, variableId: String(vid++), name: `DLV - ${k}`, type: 'v', fingerprint: '0',
     parameter: [{ type: 'INTEGER', key: 'dataLayerVersion', value: '2' }, { type: 'BOOLEAN', key: 'setDefaultValue', value: 'false' }, T('name', k)],
   })),
+  // true untuk browser tim (cookie mi_internal dari ?internal=1) dan bot/browser otomatis; dipakai sebagai pengecualian semua tag GA4.
+  { ...base, variableId: String(vid++), name: 'JS - Trafik dikecualikan', type: 'jsm', fingerprint: '0',
+    parameter: [T('javascript', `function() {
+  try {
+    var q = location.search;
+    if (/[?&]internal=1(&|$)/.test(q)) return true;
+    if (/[?&]internal=0(&|$)/.test(q)) return false;
+    if (document.cookie.indexOf('mi_internal=1') > -1) return true;
+    if (navigator.webdriver) return true;
+    return /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent);
+  } catch (e) { return false; }
+}`)] },
 ];
 function table(key, keys) { return {
   type: 'LIST', key,
@@ -24,8 +36,12 @@ function table(key, keys) { return {
 const trigger = [{
   ...base, triggerId: '1', name: 'CE - Interaksi pembaca MelekInfo', type: 'CUSTOM_EVENT', fingerprint: '0',
   customEventFilter: [{ type: 'MATCH_REGEX', parameter: [T('arg0', '{{_event}}'), T('arg1', `^(${EVENTS.join('|')})$`)] }],
+}, {
+  ...base, triggerId: '2', name: 'Pengecualian - Tim dan bot', type: 'CUSTOM_EVENT', fingerprint: '0',
+  customEventFilter: [{ type: 'MATCH_REGEX', parameter: [T('arg0', '{{_event}}'), T('arg1', '.*')] }],
+  filter: [{ type: 'EQUALS', parameter: [T('arg0', '{{JS - Trafik dikecualikan}}'), T('arg1', 'true')] }],
 }];
-const common = { ...base, tagFiringOption: 'ONCE_PER_EVENT', monitoringMetadata: { type: 'MAP' }, consentSettings: { consentStatus: 'NOT_SET' }, fingerprint: '0' };
+const common = { ...base, tagFiringOption: 'ONCE_PER_EVENT', monitoringMetadata: { type: 'MAP' }, consentSettings: { consentStatus: 'NOT_SET' }, fingerprint: '0', blockingTriggerId: ['2'] };
 const tag = [
   { ...common, tagId: '1', name: 'GA4 - Google tag melekinfo.com', type: 'googtag',
     parameter: [T('tagId', '{{GA4 Measurement ID}}'), T('eventSettingsVariable', '{{GA4 - Data halaman (shared event settings)}}'), { type: 'LIST', key: 'configSettingsTable', list: [{ type: 'MAP', map: [T('parameter', 'send_page_view'), T('parameterValue', 'false')] }] }],
@@ -33,9 +49,19 @@ const tag = [
   { ...common, tagId: '2', name: 'GA4 - Event - Interaksi pembaca', type: 'gaawe',
     parameter: [{ type: 'BOOLEAN', key: 'sendEcommerceData', value: 'false' }, T('eventName', '{{Event}}'), T('measurementIdOverride', '{{GA4 Measurement ID}}'), T('eventSettingsVariable', '{{GA4 - Data halaman (shared event settings)}}'), table('eventSettingsTable', EVENT)],
     firingTriggerId: ['1'] },
-  // page_view dikirim di sini (bukan otomatis oleh Google tag) agar membawa data halaman.
-  { ...common, tagId: '3', name: 'GA4 - page_view + data halaman', type: 'gaawe',
+  // Dijeda: Google tag tetap mengirim page_view sendiri, jadi tag ini membuat page_view ganda.
+  { ...common, tagId: '3', name: 'GA4 - page_view + data halaman', type: 'gaawe', paused: true,
     parameter: [{ type: 'BOOLEAN', key: 'sendEcommerceData', value: 'false' }, T('eventName', 'page_view'), T('measurementIdOverride', '{{GA4 Measurement ID}}'), T('eventSettingsVariable', '{{GA4 - Data halaman (shared event settings)}}')],
+    firingTriggerId: ['2147479553'] },
+  // Buka melekinfo.com/?internal=1 sekali di browser tim untuk berhenti terhitung; ?internal=0 untuk membatalkan.
+  { ...common, blockingTriggerId: undefined, tagId: '4', name: 'Cookie - Tandai browser tim', type: 'html',
+    parameter: [T('html', `<script>
+(function () {
+  var q = location.search, d = ';path=/;domain=.melekinfo.com;SameSite=Lax';
+  if (/[?&]internal=1(&|$)/.test(q)) document.cookie = 'mi_internal=1;max-age=31536000' + d;
+  else if (/[?&]internal=0(&|$)/.test(q)) document.cookie = 'mi_internal=;max-age=0' + d;
+})();
+</script>`), { type: 'BOOLEAN', key: 'supportDocumentWrite', value: 'false' }],
     firingTriggerId: ['2147479553'] },
 ];
 const out = {

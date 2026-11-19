@@ -29,6 +29,9 @@
           "consentStatus": "NOT_SET"
         },
         "fingerprint": "0",
+        "blockingTriggerId": [
+          "2"
+        ],
         "tagId": "1",
         "name": "GA4 - Google tag melekinfo.com",
         "type": "googtag",
@@ -80,6 +83,9 @@
           "consentStatus": "NOT_SET"
         },
         "fingerprint": "0",
+        "blockingTriggerId": [
+          "2"
+        ],
         "tagId": "2",
         "name": "GA4 - Event - Interaksi pembaca",
         "type": "gaawe",
@@ -351,9 +357,13 @@
           "consentStatus": "NOT_SET"
         },
         "fingerprint": "0",
+        "blockingTriggerId": [
+          "2"
+        ],
         "tagId": "3",
         "name": "GA4 - page_view + data halaman",
         "type": "gaawe",
+        "paused": true,
         "parameter": [
           {
             "type": "BOOLEAN",
@@ -374,6 +384,36 @@
             "type": "TEMPLATE",
             "key": "eventSettingsVariable",
             "value": "{{GA4 - Data halaman (shared event settings)}}"
+          }
+        ],
+        "firingTriggerId": [
+          "2147479553"
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": {
+          "type": "MAP"
+        },
+        "consentSettings": {
+          "consentStatus": "NOT_SET"
+        },
+        "fingerprint": "0",
+        "tagId": "4",
+        "name": "Cookie - Tandai browser tim",
+        "type": "html",
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "html",
+            "value": "<script>\n(function () {\n  var q = location.search, d = ';path=/;domain=.melekinfo.com;SameSite=Lax';\n  if (/[?&]internal=1(&|$)/.test(q)) document.cookie = 'mi_internal=1;max-age=31536000' + d;\n  else if (/[?&]internal=0(&|$)/.test(q)) document.cookie = 'mi_internal=;max-age=0' + d;\n})();\n</script>"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "supportDocumentWrite",
+            "value": "false"
           }
         ],
         "firingTriggerId": [
@@ -402,6 +442,48 @@
                 "type": "TEMPLATE",
                 "key": "arg1",
                 "value": "^(select_content|share|article_progress|article_complete|article_save|listen_article|font_size_change|article_feedback|notification_optin|search|language_change|follow_click|sign_up|adblock_detected)$"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "2",
+        "name": "Pengecualian - Tim dan bot",
+        "type": "CUSTOM_EVENT",
+        "fingerprint": "0",
+        "customEventFilter": [
+          {
+            "type": "MATCH_REGEX",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": ".*"
+              }
+            ]
+          }
+        ],
+        "filter": [
+          {
+            "type": "EQUALS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{JS - Trafik dikecualikan}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "true"
               }
             ]
           }
@@ -1252,6 +1334,21 @@
             "type": "TEMPLATE",
             "key": "name",
             "value": "platform"
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "29",
+        "name": "JS - Trafik dikecualikan",
+        "type": "jsm",
+        "fingerprint": "0",
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "javascript",
+            "value": "function() {\n  try {\n    var q = location.search;\n    if (/[?&]internal=1(&|$)/.test(q)) return true;\n    if (/[?&]internal=0(&|$)/.test(q)) return false;\n    if (document.cookie.indexOf('mi_internal=1') > -1) return true;\n    if (navigator.webdriver) return true;\n    return /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent);\n  } catch (e) { return false; }\n}"
           }
         ]
       }
