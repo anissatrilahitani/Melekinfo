@@ -1,0 +1,56 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+---
+
+<PageLayout title="Privacy policy" description={`How ${SITE.name} collects and uses visitor data.`}>
+  <p><em>Last updated: November 12, 2026</em></p>
+  <p>
+    Your privacy matters to us. This page explains what information {SITE.name} collects and how it is used. It applies
+    to both the Indonesian edition and the English edition of this site.
+  </p>
+
+  <h2>Log files</h2>
+  <p>
+    Like most websites, we record standard data such as IP address, browser type, internet provider, access time, and
+    pages visited. This data is used to analyze trends and is not linked to personally identifiable information.
+  </p>
+
+  <h2>Cookies and web beacons</h2>
+  <p>We use cookies to remember visitor preferences (such as light or dark theme) and to measure traffic.</p>
+
+  <h2>Google AdSense and the DoubleClick cookie</h2>
+  <p>
+    Google, as a third-party vendor, uses cookies to serve ads on this site. The DART cookie lets Google and its partners
+    serve ads based on your visits to this and other sites on the internet. You can opt out of personalized advertising
+    in <a href="https://adssettings.google.com" rel="nofollow noopener" target="_blank">Google Ad Settings</a>, or learn
+    more in <a href="https://policies.google.com/technologies/ads" rel="nofollow noopener" target="_blank">Google's advertising policies</a>.
+  </p>
+
+  <h2>Analytics</h2>
+  <p>We use Google Analytics to understand how visitors use this site. The data collected is aggregated.</p>
+
+  <h2>Data stored in your browser</h2>
+  <p>
+    <strong>Saved articles</strong>, <strong>Continue reading</strong>, text size, and theme are stored in your own
+    browser's local storage and are not sent to our servers. You can clear them at any time in your browser settings.
+  </p>
+
+  <h2>Reading statistics and feedback</h2>
+  <p>
+    We count views per article (for the Most popular list) and answers to "Was this article helpful?". Both are stored
+    as totals without identifying readers.
+  </p>
+
+  <h2>Your rights</h2>
+  <p>
+    You can set your browser to refuse cookies. For requests about personal data, contact
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+  </p>
+
+  <h2>Consent</h2>
+  <p>
+    By using this site, you agree to this privacy policy. This policy is a translation of our
+    <a href="/kebijakan-privasi/" hreflang="id">Indonesian privacy policy</a>, which prevails in case of any difference.
+  </p>
+</PageLayout>

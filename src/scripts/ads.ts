@@ -1,16 +1,18 @@
 /**
  * Loader iklan tunggal untuk semua .ad-slot.
  *
- * Slot hanya di-render server bila ID AdSense-nya diisi (lihat AdSlot.astro). Di browser:
+ * Slot hanya di-render server bila ada ID AdSense atau banner afiliasi untuknya (lihat
+ * AdSlot.astro). Di browser:
  * - Script AdSense dimuat sekali saat browser idle; tiap slot baru diisi ketika mendekati
  *   viewport (lazy), supaya LCP dan INP tetap ringan.
- * - Bila AdSense tidak punya iklan untuk slot itu ("unfilled"), slot disembunyikan.
- * - Bila script AdSense gagal dimuat (mis. ad blocker), semua slot dihapus.
+ * - Slot tanpa ID AdSense, iklan "unfilled", atau AdSense yang diblokir diisi banner sponsor
+ *   dari wp-admin → Banner Iklan; bila tidak ada banner, slot dihapus.
  * Hasilnya: pengunjung tidak pernah melihat kotak iklan kosong.
  */
 import { trackOnce } from './analytics';
 
-type AdsConfig = { client: string; slots: Record<string, string> };
+type Banner = { campaign: string; href: string; src: string; width: number; height: number; placements: string[]; until?: string | null };
+type AdsConfig = { client: string; slots: Record<string, string>; affiliate?: Banner[] };
 
 declare global {
   interface Window {
@@ -47,11 +49,45 @@ function loadAdSense(client: string) {
 
 const hide = (slot: HTMLElement) => slot.remove();
 
+// Banner afiliasi: tiap banner paling banyak sekali per halaman, dan jumlah per penempatan dibatasi
+// agar artikel tidak penuh promo.
+const AFFILIATE_MAX: Record<string, number> = { inArticle: 1, inFeed: 2, sidebar: 2 };
+const usedBanners = new Set<string>();
+const affiliateCount: Record<string, number> = {};
+
+function affiliate(slot: HTMLElement) {
+  if (!slot.isConnected || slot.dataset.adAffiliate !== undefined) return;
+  const placement = slot.dataset.adPlacement ?? '';
+  const today = new Date().toISOString().slice(0, 10);
+  const options = (config?.affiliate ?? []).filter(
+    (b) => b.placements.includes(placement) && !usedBanners.has(b.src) && (!b.until || b.until >= today),
+  );
+  if (!options.length || (affiliateCount[placement] ?? 0) >= (AFFILIATE_MAX[placement] ?? 1)) return hide(slot);
+  const banner = options[Math.floor(Math.random() * options.length)];
+  usedBanners.add(banner.src);
+  affiliateCount[placement] = (affiliateCount[placement] ?? 0) + 1;
+
+  const a = document.createElement('a');
+  a.href = banner.href;
+  a.target = '_blank';
+  a.rel = 'sponsored noopener';
+  a.className = 'affiliate-banner';
+  const img = document.createElement('img');
+  Object.assign(img, { src: banner.src, loading: 'lazy', alt: `Promo ${banner.campaign}` });
+  // Ukuran dibaca WordPress saat banner disimpan; 0 bila gagal dibaca.
+  if (banner.width && banner.height) Object.assign(img, { width: banner.width, height: banner.height });
+  // Gambar diblokir ad blocker atau gagal dimuat: jangan sisakan kotak kosong.
+  img.onerror = () => hide(slot);
+  a.appendChild(img);
+  slot.replaceChildren(a);
+  slot.dataset.adAffiliate = '';
+}
+
 /** AdSense menandai <ins> dengan data-ad-status="filled" | "unfilled" setelah lelang iklan selesai. */
 function watchStatus(slot: HTMLElement, ins: HTMLElement) {
   const check = () => {
     if (ins.dataset.adStatus === 'unfilled') {
-      hide(slot);
+      affiliate(slot);
       return true;
     }
     if (ins.dataset.adStatus === 'filled') {
@@ -66,9 +102,10 @@ function watchStatus(slot: HTMLElement, ins: HTMLElement) {
 }
 
 async function fill(slot: HTMLElement) {
+  if (!slot.isConnected || slot.dataset.adAffiliate !== undefined) return;
   const placement = slot.dataset.adPlacement ?? '';
   const slotId = config?.slots?.[placement];
-  if (!config?.client || !slotId) return hide(slot);
+  if (!config?.client || !slotId) return affiliate(slot);
 
   const ins = document.createElement('ins');
   ins.className = 'adsbygoogle';
@@ -86,7 +123,7 @@ async function fill(slot: HTMLElement) {
     (window.adsbygoogle = window.adsbygoogle || []).push({});
   } catch {
     trackOnce('adblock_detected');
-    document.querySelectorAll<HTMLElement>('.ad-slot').forEach(hide);
+    document.querySelectorAll<HTMLElement>('.ad-slot:not([data-ad-affiliate])').forEach(affiliate);
   }
 }
 
@@ -94,7 +131,7 @@ function init() {
   const slots = [...document.querySelectorAll<HTMLElement>('.ad-slot:not([data-ad-ready])')];
   if (!slots.length) return;
   slots.forEach((slot) => (slot.dataset.adReady = ''));
-  if (!config?.client) return slots.forEach(hide);
+  if (!config) return slots.forEach(hide);
 
   const io = new IntersectionObserver(
     (entries) => {

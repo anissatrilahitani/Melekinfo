@@ -1,5 +1,6 @@
 import { track } from './analytics';
 import { isSaved, recordProgress, toggleSaved } from './library';
+import { tc } from './i18n';
 
 /** Interaksi pembaca di halaman artikel: ukuran huruf, dengarkan, simpan, posisi baca, lightbox. */
 
@@ -39,7 +40,7 @@ if (listenBtn && 'speechSynthesis' in window && content) {
   const setState = (on: boolean) => {
     speaking = on;
     listenBtn.setAttribute('aria-pressed', String(on));
-    label.textContent = on ? 'Berhenti' : 'Dengarkan';
+    label.textContent = on ? tc.stop : tc.listen;
     playIcon.classList.toggle('hidden', on);
     stopIcon.classList.toggle('hidden', !on);
   };
@@ -84,7 +85,7 @@ if (saveBtn && meta?.id) {
   const label = saveBtn.querySelector('[data-label]')!;
   const render = (saved: boolean) => {
     saveBtn.setAttribute('aria-pressed', String(saved));
-    label.textContent = saved ? 'Tersimpan' : 'Simpan';
+    label.textContent = saved ? tc.saved : tc.save;
     saveBtn.querySelector('path')?.setAttribute('fill', saved ? 'currentColor' : 'none');
   };
   render(isSaved(meta.id));
@@ -141,7 +142,7 @@ function openLightbox(img: HTMLImageElement) {
   if (!dialog) {
     dialog = document.createElement('dialog');
     dialog.className = 'lightbox';
-    dialog.innerHTML = '<button type="button" class="lightbox-close" aria-label="Tutup">×</button><img alt="" /><p class="lightbox-caption"></p>';
+    dialog.innerHTML = `<button type="button" class="lightbox-close" aria-label="${tc.close}">×</button><img alt="" /><p class="lightbox-caption"></p>`;
     dialog.addEventListener('click', () => dialog!.close());
     document.body.appendChild(dialog);
   }

@@ -1,27 +1,32 @@
 ---
 import { trendingTags } from '@/lib/content';
+import { langOf, localize, t } from '@/lib/i18n';
 
 // Popup pencarian di header. Tanpa JavaScript, ikon tetap berupa link ke /cari/;
 // dengan JavaScript, klik (atau tombol "/" / Ctrl+K) membuka popup dengan hasil langsung.
 // Topik trending tampil sebagai saran awal sebelum pembaca mengetik.
-const tags = await trendingTags(6).catch(() => []);
+const lang = langOf(Astro.locals);
+const T = t(lang);
+const searchPath = localize(lang, '/cari/');
+// Tag trending berasal dari artikel edisi Indonesia; English edition tidak menampilkannya.
+const tags = lang === 'id' ? await trendingTags(6).catch(() => []) : [];
 ---
 
-<a href="/cari/" data-search-open class="rounded-md p-2 text-muted hover:bg-surface hover:text-ink" aria-label="Cari artikel" title="Cari (tekan /)">
+<a href={searchPath} data-search-open class="rounded-md p-2 text-muted hover:bg-surface hover:text-ink" aria-label={T.searchArticles} title={T.searchShortcut}>
   <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
 </a>
 
-<dialog id="search-modal" class="search-modal" aria-label="Cari artikel">
+<dialog id="search-modal" class="search-modal" aria-label={T.searchArticles}>
   <div class="search-panel mx-auto w-full max-w-2xl overflow-hidden rounded-xl border border-line bg-bg shadow-2xl">
-    <form role="search" action="/cari/" method="get" class="flex items-center gap-3 border-b border-line px-4">
+    <form role="search" action={searchPath} method="get" class="flex items-center gap-3 border-b border-line px-4">
       <svg class="size-5 shrink-0 text-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-      <label for="search-input" class="sr-only">Kata kunci</label>
+      <label for="search-input" class="sr-only">{T.keyword}</label>
       <input
         id="search-input"
         name="q"
         type="search"
         autocomplete="off"
-        placeholder="Cari berita, topik, atau tag…"
+        placeholder={T.searchPlaceholder}
         role="combobox"
         aria-expanded="false"
         aria-controls="search-results"
@@ -29,14 +34,14 @@ const tags = await trendingTags(6).catch(() => []);
         class="min-w-0 flex-1 bg-transparent py-4 text-base text-ink placeholder:text-subtle focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       <span data-search-spinner class="hidden size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-accent" aria-hidden="true"></span>
-      <button type="button" data-search-close class="shrink-0 rounded border border-line px-1.5 py-0.5 text-xs text-subtle hover:text-ink" aria-label="Tutup pencarian">Esc</button>
+      <button type="button" data-search-close class="shrink-0 rounded border border-line px-1.5 py-0.5 text-xs text-subtle hover:text-ink" aria-label={T.closeSearch}>Esc</button>
     </form>
 
     <div class="max-h-[min(70vh,32rem)] overflow-y-auto">
       <div data-search-initial class="p-4">
         {tags.length > 0 && (
           <>
-            <p class="mb-2 text-xs font-semibold tracking-wide text-subtle uppercase">Topik trending</p>
+            <p class="mb-2 text-xs font-semibold tracking-wide text-subtle uppercase">{T.trendingTopics}</p>
             <ul class="flex flex-wrap gap-2">
               {tags.map((t) => (
                 <li><a href={`/tag/${t.slug}/`} class="inline-block rounded-full bg-surface px-3 py-1 text-sm text-muted hover:bg-accent-soft hover:text-accent-ink">#{t.name}</a></li>
@@ -44,12 +49,12 @@ const tags = await trendingTags(6).catch(() => []);
             </ul>
           </>
         )}
-        <p class="mt-4 text-xs text-subtle">Ketik minimal 2 huruf. Gunakan ↑ ↓ untuk memilih dan Enter untuk membuka.</p>
+        <p class="mt-4 text-xs text-subtle">{T.searchHint}</p>
       </div>
 
-      <ul id="search-results" data-track-list="pencarian_popup" role="listbox" aria-label="Hasil pencarian" class="hidden divide-y divide-line"></ul>
+      <ul id="search-results" data-track-list="pencarian_popup" role="listbox" aria-label={T.searchResults} class="hidden divide-y divide-line"></ul>
       <p data-search-empty class="hidden px-4 py-8 text-center text-sm text-muted" role="status"></p>
-      <a data-search-all href="/cari/" class="hidden border-t border-line px-4 py-3 text-center text-sm font-medium text-accent hover:bg-surface"></a>
+      <a data-search-all href={searchPath} class="hidden border-t border-line px-4 py-3 text-center text-sm font-medium text-accent hover:bg-surface"></a>
     </div>
   </div>
 </dialog>
@@ -96,6 +101,9 @@ const tags = await trendingTags(6).catch(() => []);
 
 <script>
   import { track } from '@/scripts/analytics';
+  import { edition, tc } from '@/scripts/i18n';
+
+  const searchPath = edition === 'en' ? '/en/search/' : '/cari/';
 
   type Result = { title: string; href: string; category: string; date: string; image: string };
 
@@ -177,10 +185,10 @@ const tags = await trendingTags(6).catch(() => []);
 
   function render(q: string, items: Result[]) {
     list.replaceChildren();
-    all.href = `/cari/?q=${encodeURIComponent(q)}`;
-    all.textContent = `Lihat semua hasil untuk "${q}"`;
+    all.href = `${searchPath}?q=${encodeURIComponent(q)}`;
+    all.textContent = tc.seeAllResults(q);
     if (!items.length) {
-      empty.textContent = `Tidak ada artikel yang cocok dengan "${q}".`;
+      empty.textContent = tc.noMatch(q);
       show('empty');
       return;
     }
@@ -216,11 +224,11 @@ const tags = await trendingTags(6).catch(() => []);
     controller = new AbortController();
     spinner.classList.remove('hidden');
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&lang=${edition}`, { signal: controller.signal });
       render(q, await res.json());
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
-        empty.textContent = 'Pencarian sedang bermasalah. Coba lagi sebentar.';
+        empty.textContent = tc.searchError;
         show('empty');
       }
     } finally {

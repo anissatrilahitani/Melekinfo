@@ -3,20 +3,26 @@ import AdSlot from './AdSlot.astro';
 import ArticleCard from './ArticleCard.astro';
 import Newsletter from './Newsletter.astro';
 import { editorPicks, popularArticles, type ArticleSummary } from '@/lib/content';
+import { langOf, t } from '@/lib/i18n';
 
 interface Props {
   excludeId?: number;
   /** Daftar yang sudah disiapkan halaman (beranda memilihnya sendiri agar tidak dobel). */
   picks?: ArticleSummary[];
   heading?: string;
+  /** Nama daftar untuk GA4 (sama di kedua edisi bahasa). */
+  listName?: string;
 }
 
-let { picks, heading = 'Terpopuler' } = Astro.props;
+const lang = langOf(Astro.locals);
+const T = t(lang);
+let { picks, heading = T.popular, listName = 'terpopuler' } = Astro.props;
 if (!picks) {
   // Terpopuler (dari jumlah views 7 hari) bila datanya sudah ada; kalau belum, Pilihan redaksi.
-  const popular = (await popularArticles(6, 7)).filter((a) => a.id !== Astro.props.excludeId).slice(0, 5);
-  picks = popular.length >= 3 ? popular : await editorPicks(5, Astro.props.excludeId);
-  heading = popular.length >= 3 ? 'Terpopuler' : 'Pilihan redaksi';
+  const popular = (await popularArticles(6, 7, lang)).filter((a) => a.id !== Astro.props.excludeId).slice(0, 5);
+  picks = popular.length >= 3 ? popular : await editorPicks(5, Astro.props.excludeId, lang);
+  heading = popular.length >= 3 ? T.popular : T.editorsPicks;
+  listName = popular.length >= 3 ? 'terpopuler' : 'pilihan_redaksi';
 }
 ---
 
@@ -24,7 +30,7 @@ if (!picks) {
   <AdSlot placement="sidebar" />
 
   {picks.length > 0 && (
-    <section aria-labelledby="pilihan-redaksi" data-track-list={`sidebar_${heading.toLowerCase().replace(/\W+/g, '_')}`}>
+    <section aria-labelledby="pilihan-redaksi" data-track-list={`sidebar_${listName}`}>
       <div class="section-head !mb-4"><h2 id="pilihan-redaksi">{heading}</h2></div>
       <ol class="divide-y divide-line">
         {picks.map((a, i) => (

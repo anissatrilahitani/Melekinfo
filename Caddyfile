@@ -13,6 +13,16 @@
 {$DOMAIN} {
 	encode zstd gzip
 
+	# Log akses untuk melacak masalah (mis. robot verifikasi pihak ketiga). Disimpan di volume
+	# caddy_data, maksimal 5 file × 20 MB. Baca: docker compose exec caddy tail -f /data/logs/access.log
+	log {
+		output file /data/logs/access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+		format json
+	}
+
 	# Aset build Astro punya hash di nama file, aman di-cache selamanya.
 	@assets path /_astro/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"

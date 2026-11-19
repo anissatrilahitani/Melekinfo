@@ -39,7 +39,7 @@
           {
             "type": "TEMPLATE",
             "key": "tagId",
-            "value": "{{GA4 Measurement ID}}"
+            "value": "G-PFXV9YN3BX"
           },
           {
             "type": "TEMPLATE",
@@ -103,7 +103,7 @@
           {
             "type": "TEMPLATE",
             "key": "measurementIdOverride",
-            "value": "{{GA4 Measurement ID}}"
+            "value": "G-PFXV9YN3BX"
           },
           {
             "type": "TEMPLATE",
@@ -378,7 +378,7 @@
           {
             "type": "TEMPLATE",
             "key": "measurementIdOverride",
-            "value": "{{GA4 Measurement ID}}"
+            "value": "G-PFXV9YN3BX"
           },
           {
             "type": "TEMPLATE",
@@ -495,21 +495,6 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "1",
-        "name": "GA4 Measurement ID",
-        "type": "c",
-        "parameter": [
-          {
-            "type": "TEMPLATE",
-            "key": "value",
-            "value": "G-PFXV9YN3BX"
-          }
-        ],
-        "fingerprint": "0"
-      },
-      {
-        "accountId": "0",
-        "containerId": "0",
-        "variableId": "2",
         "name": "GA4 - Data halaman (shared event settings)",
         "type": "gtes",
         "fingerprint": "0",
@@ -690,7 +675,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "3",
+        "variableId": "2",
         "name": "DLV - page_type",
         "type": "v",
         "fingerprint": "0",
@@ -715,7 +700,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "4",
+        "variableId": "3",
         "name": "DLV - content_group",
         "type": "v",
         "fingerprint": "0",
@@ -740,7 +725,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "5",
+        "variableId": "4",
         "name": "DLV - article_id",
         "type": "v",
         "fingerprint": "0",
@@ -765,7 +750,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "6",
+        "variableId": "5",
         "name": "DLV - article_category",
         "type": "v",
         "fingerprint": "0",
@@ -790,7 +775,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "7",
+        "variableId": "6",
         "name": "DLV - article_author",
         "type": "v",
         "fingerprint": "0",
@@ -815,7 +800,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "8",
+        "variableId": "7",
         "name": "DLV - article_tags",
         "type": "v",
         "fingerprint": "0",
@@ -840,7 +825,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "9",
+        "variableId": "8",
         "name": "DLV - article_type",
         "type": "v",
         "fingerprint": "0",
@@ -865,7 +850,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "10",
+        "variableId": "9",
         "name": "DLV - is_breaking",
         "type": "v",
         "fingerprint": "0",
@@ -890,7 +875,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "11",
+        "variableId": "10",
         "name": "DLV - publish_date",
         "type": "v",
         "fingerprint": "0",
@@ -915,7 +900,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "12",
+        "variableId": "11",
         "name": "DLV - content_age",
         "type": "v",
         "fingerprint": "0",
@@ -940,7 +925,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "13",
+        "variableId": "12",
         "name": "DLV - reading_minutes",
         "type": "v",
         "fingerprint": "0",
@@ -965,7 +950,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "14",
+        "variableId": "13",
         "name": "DLV - percent_read",
         "type": "v",
         "fingerprint": "0",
@@ -990,7 +975,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "15",
+        "variableId": "14",
         "name": "DLV - engaged_seconds",
         "type": "v",
         "fingerprint": "0",
@@ -1015,7 +1000,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "16",
+        "variableId": "15",
         "name": "DLV - method",
         "type": "v",
         "fingerprint": "0",
@@ -1040,7 +1025,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "17",
+        "variableId": "16",
         "name": "DLV - content_type",
         "type": "v",
         "fingerprint": "0",
@@ -1065,7 +1050,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "18",
+        "variableId": "17",
         "name": "DLV - item_id",
         "type": "v",
         "fingerprint": "0",
@@ -1090,7 +1075,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "19",
+        "variableId": "18",
         "name": "DLV - action",
         "type": "v",
         "fingerprint": "0",
@@ -1115,7 +1100,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "20",
+        "variableId": "19",
         "name": "DLV - font_scale",
         "type": "v",
         "fingerprint": "0",
@@ -1140,7 +1125,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "21",
+        "variableId": "20",
         "name": "DLV - vote",
         "type": "v",
         "fingerprint": "0",
@@ -1165,7 +1150,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "22",
+        "variableId": "21",
         "name": "DLV - result",
         "type": "v",
         "fingerprint": "0",
@@ -1190,7 +1175,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "23",
+        "variableId": "22",
         "name": "DLV - search_term",
         "type": "v",
         "fingerprint": "0",
@@ -1215,7 +1200,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "24",
+        "variableId": "23",
         "name": "DLV - list_name",
         "type": "v",
         "fingerprint": "0",
@@ -1240,7 +1225,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "25",
+        "variableId": "24",
         "name": "DLV - list_position",
         "type": "v",
         "fingerprint": "0",
@@ -1265,7 +1250,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "26",
+        "variableId": "25",
         "name": "DLV - link_url",
         "type": "v",
         "fingerprint": "0",
@@ -1290,7 +1275,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "27",
+        "variableId": "26",
         "name": "DLV - language",
         "type": "v",
         "fingerprint": "0",
@@ -1315,7 +1300,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "28",
+        "variableId": "27",
         "name": "DLV - platform",
         "type": "v",
         "fingerprint": "0",
@@ -1340,7 +1325,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "29",
+        "variableId": "28",
         "name": "JS - Trafik dikecualikan",
         "type": "jsm",
         "fingerprint": "0",

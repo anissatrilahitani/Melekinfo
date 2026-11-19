@@ -1,8 +1,9 @@
 ---
 import PushOptIn from './PushOptIn.astro';
-import { FOLLOW, SITE } from '@/site.config';
+import { SITE, getFollow } from '@/site.config';
 import { isPushEnabled } from '@/lib/push';
 
+const FOLLOW = getFollow();
 const links = [
   FOLLOW.whatsappChannel && {
     href: FOLLOW.whatsappChannel,

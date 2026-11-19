@@ -1,3 +1,5 @@
+import type { Lang } from './i18n';
+
 const WORDS_PER_MINUTE = 200;
 
 const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”' };
@@ -25,9 +27,16 @@ export function truncate(s: string, max = 160) {
   return s.slice(0, s.lastIndexOf(' ', max - 1)).replace(/[\s,.;:]+$/, '') + '…';
 }
 
-const dateFmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
-export const formatDate = (d: Date) => dateFmt.format(d);
+const DATE_FMT = {
+  id: new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }),
+  en: new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }),
+};
+export const formatDate = (d: Date, lang: Lang = 'id') => DATE_FMT[lang].format(d);
 
 const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' });
-/** "5 November 2026, 20:00 WIB", seperti format portal berita. */
-export const formatDateTime = (d: Date) => `${dateFmt.format(d)}, ${timeFmt.format(d).replace('.', ':')} WIB`;
+/**
+ * "5 November 2026, 20:00 WIB", seperti format portal berita. English edition memakai GMT+7
+ * (pembaca luar negeri belum tentu tahu WIB): "November 5, 2026, 20:00 GMT+7".
+ */
+export const formatDateTime = (d: Date, lang: Lang = 'id') =>
+  `${DATE_FMT[lang].format(d)}, ${timeFmt.format(d).replace('.', ':')} ${lang === 'en' ? 'GMT+7' : 'WIB'}`;

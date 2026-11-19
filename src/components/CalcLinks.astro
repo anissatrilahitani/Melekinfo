@@ -1,0 +1,27 @@
+---
+import { CALCULATORS } from '@/lib/calculators';
+
+/** Tautan antar-kalkulator dan halaman data, di bagian bawah setiap kalkulator. */
+interface Props {
+  current?: string;
+}
+
+const { current } = Astro.props;
+const others = CALCULATORS.filter((c) => c.key !== current);
+---
+
+<section class="mt-12" aria-labelledby="kalkulator-lain">
+  <div class="section-head"><h2 id="kalkulator-lain">Kalkulator lainnya</h2><a href="/kalkulator/">Semua →</a></div>
+  <ul class="rule-row">
+    {others.map((c) => (
+      <li class="group relative">
+        <h3 class="font-serif text-lg font-semibold group-hover:text-accent"><a href={c.href} class="after:absolute after:inset-0">{c.title}</a></h3>
+        <p class="mt-1 text-sm text-muted">{c.desc}</p>
+      </li>
+    ))}
+    <li class="group relative">
+      <h3 class="font-serif text-lg font-semibold group-hover:text-accent"><a href="/harga-emas-hari-ini/" class="after:absolute after:inset-0">Harga Emas Hari Ini</a></h3>
+      <p class="mt-1 text-sm text-muted">Harga emas dunia per gram dalam rupiah, diperbarui otomatis.</p>
+    </li>
+  </ul>
+</section>

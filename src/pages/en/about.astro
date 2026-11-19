@@ -1,0 +1,64 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+import { categoryPath, getAuthors, getMenuCategories } from '@/lib/content';
+
+const [authors, categories] = await Promise.all([getAuthors().catch(() => []), getMenuCategories('en').catch(() => [])]);
+---
+
+<PageLayout title="About us" description={`About the ${SITE.name} English edition: what we cover, how our newsroom works, corrections, and the team behind every story.`}>
+  <p>
+    <strong>{SITE.name}</strong> is an independent digital publication founded in Indonesia in 2026. The English edition
+    explains Indonesia to readers abroad: travelers, expats, remote workers, investors, and anyone curious about the
+    country. We focus on practical, verified information you can act on.
+  </p>
+  <p>
+    Our name comes from the Indonesian word <em>melek</em>, meaning "aware" or "awake". We want every reader to finish
+    an article understanding not just what happened, but what it means for them.
+  </p>
+
+  <h2>What we cover</h2>
+  <p>
+    Money, travel, work, and everyday life in Indonesia, written by people who live here. We do not cover partisan
+    politics.{' '}
+    {categories.length > 0 && <>Our sections: {categories.map((c, i) => <>{i > 0 && ', '}<a href={categoryPath(c)}>{c.name}</a></>)}.</>}
+  </p>
+
+  <h2>How we work</h2>
+  <ul>
+    <li><strong>Primary sources first.</strong> Official data and regulations (Statistics Indonesia, Bank Indonesia, ministries, immigration), company filings, and direct interviews. We link to our sources so you can check them yourself.</li>
+    <li><strong>Verified before publishing.</strong> Key facts are confirmed with at least two credible sources. Figures, dates, and quotes are checked by an editor.</li>
+    <li><strong>Written for clarity.</strong> We explain local terms in plain English and put the answer near the top.</li>
+    <li><strong>Kept up to date.</strong> Rules in Indonesia change often. When they do, we update the article and show the update date.</li>
+    <li><strong>Not professional advice.</strong> Articles about money, visas, health, or law are general information. For important decisions, consult a licensed professional. See our <a href="/en/disclaimer/">disclaimer</a>.</li>
+  </ul>
+
+  <h2>Advertising and independence</h2>
+  <p>
+    {SITE.name} is funded by advertising. Advertisers do not influence our coverage and cannot ask us to change or remove
+    an article. Sponsored content is always clearly labeled <strong>Advertorial</strong>. We do not accept gambling,
+    illegal lending, or adult advertising.
+  </p>
+
+  <h2>Corrections</h2>
+  <p>
+    We sometimes get things wrong. If you spot an error, email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>{' '}
+    with the article link and supporting evidence. Corrections are noted openly in the article.
+  </p>
+
+  {authors.length > 0 && (
+    <>
+      <h2>Our team</h2>
+      <p>
+        Every article carries the name of its writer. Our team:{' '}
+        {authors.map((a, i) => <>{i > 0 && (i === authors.length - 1 ? ', and ' : ', ')}<a href={`/en/author/${a.slug}/`} translate="no" class="notranslate">{a.name}</a></>)}.
+      </p>
+    </>
+  )}
+
+  <h2>Contact</h2>
+  <p>
+    Suggestions, corrections, or story tips: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>, or visit our{' '}
+    <a href="/en/contact/">contact page</a>. Prefer Indonesian? Read the <a href="/" hreflang="id">Indonesian edition</a>.
+  </p>
+</PageLayout>

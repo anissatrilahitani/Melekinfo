@@ -4,38 +4,42 @@ import ArticleCard from '@/components/ArticleCard.astro';
 import Breadcrumb from '@/components/Breadcrumb.astro';
 import Pagination from '@/components/Pagination.astro';
 import { listArticles } from '@/lib/content';
+import { langOf, localize, t } from '@/lib/i18n';
 
+const lang = langOf(Astro.locals);
+const T = t(lang);
+const searchPath = localize(lang, '/cari/');
 const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
 const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
-const result = q.length >= 2 ? await listArticles({ search: q, limit: 12, page }) : null;
+const result = q.length >= 2 ? await listArticles({ search: q, limit: 12, page, lang }) : null;
 // Hasil pencarian tidak boleh diindeks (konten tipis/duplikat) dan tidak di-cache CDN.
 Astro.response.headers.set('Cache-Control', 'private, max-age=0');
 ---
 
-<BaseLayout title={q ? `Hasil pencarian "${q}"` : 'Cari artikel'} description="Cari artikel di MelekInfo." noindex showTopAd={false}>
+<BaseLayout title={q ? T.searchResultsFor(q) : T.searchArticles} description={T.searchDescription} noindex showTopAd={false}>
   <div class="container-page mt-8">
-    <Breadcrumb items={[{ name: 'Cari', href: '/cari/' }]} />
-    <h1 class="mt-4 font-serif text-4xl font-semibold tracking-tight">Cari artikel</h1>
-    <form method="get" action="/cari/" role="search" class="mt-5 flex max-w-2xl gap-2">
-      <label for="q" class="sr-only">Kata kunci</label>
+    <Breadcrumb items={[{ name: T.search, href: searchPath }]} />
+    <h1 class="mt-4 font-serif text-4xl font-semibold tracking-tight">{T.searchArticles}</h1>
+    <form method="get" action={searchPath} role="search" class="mt-5 flex max-w-2xl gap-2">
+      <label for="q" class="sr-only">{T.keyword}</label>
       <input
         id="q"
         name="q"
         type="search"
         value={q}
-        placeholder="Misalnya: laptop kuliah"
+        placeholder={T.searchPagePlaceholder}
         autofocus={!q}
         autocomplete="off"
         minlength="2"
         required
         class="min-w-0 flex-1 rounded-md border border-line bg-bg px-4 py-3 text-base focus:border-accent focus:outline-none"
       />
-      <button class="rounded-md bg-accent px-5 font-medium text-white hover:opacity-90">Cari</button>
+      <button class="rounded-md bg-accent px-5 font-medium text-white hover:opacity-90">{T.search}</button>
     </form>
 
     {result && (
       <p class="mt-6 text-sm text-muted">
-        {result.total > 0 ? `${result.total} artikel ditemukan untuk "${q}"` : `Tidak ada artikel yang cocok dengan "${q}". Coba kata kunci lain.`}
+        {result.total > 0 ? T.foundFor(result.total, q) : T.notFoundFor(q)}
       </p>
     )}
     {result && result.items.length > 0 && (

@@ -1,0 +1,23 @@
+---
+import PageLayout from '@/layouts/PageLayout.astro';
+import { SITE } from '@/site.config';
+---
+
+<PageLayout title="Disclaimer" description={`Limits of liability for information published on ${SITE.name}.`}>
+  <p>
+    All information on {SITE.name} is published in good faith and for general information purposes only. We make no
+    warranty about the completeness, reliability, or accuracy of this information.
+  </p>
+  <h2>Not professional advice</h2>
+  <p>
+    Articles about money, investing, visas, health, or law are not a substitute for advice from a licensed professional.
+    Indonesian regulations change frequently; always confirm with the relevant authority before making important decisions.
+  </p>
+  <h2>External and affiliate links</h2>
+  <p>
+    This site may contain links to other websites and affiliate links. We may earn a commission from purchases made
+    through these links at no extra cost to you. This does not affect our editorial judgment.
+  </p>
+  <h2>Advertising</h2>
+  <p>Ads shown on this site are provided by third parties and do not imply endorsement by {SITE.name}.</p>
+</PageLayout>

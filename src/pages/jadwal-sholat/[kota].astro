@@ -1,0 +1,188 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { getCity, getSchedule, listCities, MANDATORY, POPULAR_SLUGS, PRAYERS, todayIn, zoneOf, type City } from '@/lib/prayer';
+
+/** Jadwal salat satu kota: hari ini (dengan hitung mundur) dan sebulan penuh, ?bulan=YYYY-MM untuk bulan lain. */
+const city = await getCity(Astro.params.kota!).catch(() => undefined);
+if (!city) return new Response(null, { status: 404 });
+
+const nowJakarta = todayIn('Asia/Jakarta');
+const [curY, curM] = nowJakarta.split('-').map(Number);
+// Bulan lain bisa dibuka 1 bulan ke belakang sampai 13 bulan ke depan (mis. Imsakiyah Ramadan).
+const monthIndex = (y: number, m: number) => y * 12 + (m - 1);
+const req = /^(\d{4})-(\d{2})$/.exec(Astro.url.searchParams.get('bulan') ?? '');
+let year = curY;
+let month = curM;
+if (req) {
+  const idx = monthIndex(Number(req[1]), Number(req[2]));
+  if (idx >= monthIndex(curY, curM) - 1 && idx <= monthIndex(curY, curM) + 13) [year, month] = [Number(req[1]), Number(req[2])];
+}
+const isCurrent = year === curY && month === curM;
+
+const schedule = await getSchedule(city.id, year, month).catch(() => null);
+const zone = zoneOf(schedule?.province ?? '');
+const today = todayIn(zone.tz);
+const todayRow = schedule?.days.find((d) => d.date === today);
+const todayIdx = schedule && todayRow ? schedule.days.indexOf(todayRow) : -1;
+const tomorrowRow = schedule && todayIdx >= 0 ? schedule.days[todayIdx + 1] : undefined;
+
+const monthName = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, 1)));
+const dateLong = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: zone.tz }).format(new Date());
+const hijri = new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone.tz }).format(new Date());
+const dayName = (d: string) => new Intl.DateTimeFormat('id-ID', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+const monthHref = (y: number, m: number) => {
+  const d = new Date(Date.UTC(y, m - 1, 1));
+  const y2 = d.getUTCFullYear();
+  const m2 = d.getUTCMonth() + 1;
+  return y2 === curY && m2 === curM ? `/jadwal-sholat/${city.slug}/` : `/jadwal-sholat/${city.slug}/?bulan=${y2}-${String(m2).padStart(2, '0')}`;
+};
+const canNav = (y: number, m: number) => {
+  const d = new Date(Date.UTC(y, m - 1, 1));
+  const idx = monthIndex(d.getUTCFullYear(), d.getUTCMonth() + 1);
+  return idx >= monthIndex(curY, curM) - 1 && idx <= monthIndex(curY, curM) + 13;
+};
+
+const cities = await listCities().catch((): City[] => []);
+const popular = POPULAR_SLUGS.filter((s) => s !== city.slug).map((s) => cities.find((c) => c.slug === s)).filter((c) => c !== undefined).slice(0, 12);
+
+const pageTitle = isCurrent ? `Jadwal Sholat ${city.short} Hari Ini` : `Jadwal Sholat ${city.short} ${monthName}`;
+const description = todayRow
+  ? `Jadwal sholat ${city.name} hari ini, ${dateLong}: Subuh ${todayRow.subuh}, Dzuhur ${todayRow.dzuhur}, Ashar ${todayRow.ashar}, Maghrib ${todayRow.maghrib}, Isya ${todayRow.isya} ${zone.label}. Lengkap sebulan penuh.`
+  : `Jadwal sholat ${city.name} ${monthName}: imsak, subuh, dzuhur, ashar, maghrib, dan isya setiap hari. Data Kementerian Agama RI.`;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={description}
+  canonical={isCurrent ? `/jadwal-sholat/${city.slug}/` : monthHref(year, month)}
+  noindex={!isCurrent}
+  analytics={{ page_type: 'jadwal_sholat', city: city.name }}
+>
+  <div class="container-page mt-8" data-prayer data-tz={zone.tz} data-today={today}>
+    <Breadcrumb items={[{ name: 'Jadwal Sholat', href: '/jadwal-sholat/' }, { name: city.short, href: `/jadwal-sholat/${city.slug}/` }]} />
+    <header class="mt-4 border-t-[3px] border-b border-t-ink border-b-line pt-3 pb-5">
+      <p class="kicker">{schedule?.province ?? 'Indonesia'} · waktu setempat ({zone.label})</p>
+      <h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Jadwal Sholat {city.short}{isCurrent ? ' Hari Ini' : ` ${monthName}`}</h1>
+      {isCurrent && <p class="mt-2 text-muted">{dateLong} · <span title="Perkiraan kalender Hijriah (Umm al-Qura); penetapan resmi bisa berbeda.">{hijri}</span></p>}
+    </header>
+
+    {!schedule && <p class="mt-6 text-muted">Jadwal sedang tidak dapat dimuat. Silakan muat ulang halaman beberapa saat lagi.</p>}
+
+    {isCurrent && todayRow && (
+      <section class="mt-6" aria-labelledby="hari-ini">
+        <h2 id="hari-ini" class="sr-only">Jadwal hari ini</h2>
+        <p class="mb-3 min-h-6 text-sm font-medium text-accent" data-countdown aria-live="polite"></p>
+        <ul class="grid grid-cols-2 gap-px overflow-hidden border border-line bg-line sm:grid-cols-4">
+          {PRAYERS.map((p) => (
+            <li
+              class:list={['bg-bg px-4 py-3 transition-colors', !MANDATORY.has(p.key) && 'text-muted']}
+              data-prayer-time={todayRow[p.key]}
+              data-prayer-name={p.label}
+              data-mandatory={MANDATORY.has(p.key) ? '' : undefined}
+            >
+              <p class="text-xs tracking-wide uppercase">{p.label}</p>
+              <p class:list={['mt-0.5 font-serif tabular-nums', MANDATORY.has(p.key) ? 'text-2xl font-semibold text-ink' : 'text-xl']}>{todayRow[p.key]}</p>
+            </li>
+          ))}
+        </ul>
+        {tomorrowRow && <span hidden data-tomorrow-subuh={tomorrowRow.subuh}></span>}
+      </section>
+    )}
+
+    {schedule && (
+      <section class="mt-10" aria-labelledby="sebulan">
+        <div class="section-head">
+          <h2 id="sebulan">Jadwal {monthName}</h2>
+          <span class="flex gap-4 text-[13px]">
+            {canNav(year, month - 1) && <a href={monthHref(year, month - 1)} rel={isCurrent ? undefined : 'nofollow'}>← Bulan lalu</a>}
+            {canNav(year, month + 1) && <a href={monthHref(year, month + 1)} rel="nofollow">Bulan depan →</a>}
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[640px] text-sm tabular-nums">
+            <thead>
+              <tr class="border-b border-line text-left text-xs text-subtle">
+                <th class="py-2 pr-2 font-medium">Tanggal</th>
+                {PRAYERS.map((p) => <th class:list={['px-1 py-2 text-center font-medium', MANDATORY.has(p.key) && 'text-ink']}>{p.label}</th>)}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              {schedule.days.map((d) => (
+                <tr class:list={[d.date === today && 'bg-accent-soft font-semibold', dayName(d.date) === 'Jumat' && d.date !== today && 'bg-surface']} aria-current={d.date === today ? 'date' : undefined}>
+                  <td class="py-2 pr-2 whitespace-nowrap">
+                    <span class="inline-block w-6 text-right">{Number(d.date.slice(8))}</span> <span class="text-muted">{dayName(d.date)}</span>
+                  </td>
+                  {PRAYERS.map((p) => <td class:list={['px-1 py-2 text-center', !MANDATORY.has(p.key) && 'text-muted']}>{d[p.key]}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-xs text-subtle">Waktu dalam {zone.label}. Baris berwarna: hari ini; abu-abu: hari Jumat.</p>
+      </section>
+    )}
+
+    <div class="mt-10 grid gap-10 lg:grid-cols-2">
+      <section aria-labelledby="tentang-data">
+        <div class="section-head"><h2 id="tentang-data">Tentang jadwal ini</h2></div>
+        <div class="space-y-3 text-[15px] text-muted">
+          <p>Jadwal sholat {city.name} bersumber dari data Bimas Islam Kementerian Agama RI melalui API MyQuran, sudah termasuk waktu ihtiyat (pengaman) sesuai ketentuan Kemenag.</p>
+          <p>Imsak adalah batas akhir makan sahur, sekitar 10 menit sebelum subuh. Terbit menandai berakhirnya waktu subuh, dan dhuha dimulai setelah matahari naik.</p>
+          <p>Selisih satu-dua menit dengan masjid setempat bisa terjadi karena perbedaan titik koordinat. Untuk ibadah yang menuntut ketepatan, ikuti juga pengumuman masjid terdekat.</p>
+        </div>
+      </section>
+      {popular.length > 0 && (
+        <section aria-labelledby="kota-lain">
+          <div class="section-head"><h2 id="kota-lain">Kota lainnya</h2><a href="/jadwal-sholat/">Semua kota →</a></div>
+          <ul class="grid grid-cols-2 gap-x-6 sm:grid-cols-3">
+            {popular.map((c) => <li><a href={`/jadwal-sholat/${c.slug}/`} class="block py-1.5 text-[15px] hover:text-accent">{c.short}</a></li>)}
+          </ul>
+        </section>
+      )}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  // Hitung mundur menuju waktu sholat wajib berikutnya, memakai jam di zona waktu kota.
+  const root = document.querySelector<HTMLElement>('[data-prayer]');
+  const out = root?.querySelector<HTMLElement>('[data-countdown]');
+  const cells = [...(root?.querySelectorAll<HTMLElement>('[data-prayer-time][data-mandatory]') ?? [])];
+  const tomorrowSubuh = root?.querySelector<HTMLElement>('[data-tomorrow-subuh]')?.dataset.tomorrowSubuh;
+  const tz = root?.dataset.tz ?? 'Asia/Jakarta';
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  const toSec = (hm: string) => Number(hm.slice(0, 2)) * 3600 + Number(hm.slice(3, 5)) * 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  function tick() {
+    if (!out || !cells.length) return;
+    const [h, m, s] = clock.format(new Date()).split(':').map(Number);
+    const now = h * 3600 + m * 60 + s;
+    let next = cells.find((c) => toSec(c.dataset.prayerTime!) > now);
+    let wait = next ? toSec(next.dataset.prayerTime!) - now : null;
+    let name = next?.dataset.prayerName;
+    if (!next && tomorrowSubuh) {
+      wait = 86_400 - now + toSec(tomorrowSubuh);
+      name = 'Subuh besok';
+    }
+    cells.forEach((c) => c.classList.toggle('prayer-next', c === next));
+    if (wait === null || !name) {
+      out.textContent = '';
+      return;
+    }
+    out.textContent = `Menuju ${name} · ${pad(Math.floor(wait / 3600))}:${pad(Math.floor((wait % 3600) / 60))}:${pad(wait % 60)}`;
+  }
+
+  if (root && out && cells.length) {
+    tick();
+    setInterval(tick, 1000);
+  }
+</script>
+
+<style is:global>
+  .prayer-next {
+    background: var(--accent-soft) !important;
+    box-shadow: inset 0 3px 0 var(--accent);
+  }
+</style>

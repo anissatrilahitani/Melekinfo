@@ -9,8 +9,15 @@
  * Script Google baru dimuat saat pengunjung memilih bahasa (atau sudah pernah memilih),
  * jadi tidak membebani pengunjung biasa.
  */
+import { langOf, pairOf } from '@/lib/i18n';
+
+// English edition tidak memakai terjemahan mesin, jadi tombol ini tidak tampil di sana (kembali ke
+// edisi Indonesia lewat footer). Di edisi Indonesia, "English" adalah English edition asli, bukan
+// terjemahan Google.
+const lang = langOf(Astro.locals);
+const enHref = pairOf(Astro.originPathname)?.en ?? '/en/';
+
 const LANGUAGES = [
-  { code: 'en', name: 'English' },
   { code: 'ms', name: 'Bahasa Melayu' },
   { code: 'jw', name: 'Basa Jawa' },
   { code: 'su', name: 'Basa Sunda' },
@@ -29,6 +36,7 @@ const LANGUAGES = [
 ];
 ---
 
+{lang === 'id' && (
 <details class="lang-switcher relative" translate="no">
   <summary
     class="flex cursor-pointer list-none items-center gap-1 rounded-md p-2 text-muted hover:bg-surface hover:text-ink [&::-webkit-details-marker]:hidden"
@@ -39,7 +47,11 @@ const LANGUAGES = [
     <span data-lang-current class="hidden text-xs font-medium uppercase sm:inline">ID</span>
   </summary>
   <div class="absolute right-0 z-50 mt-2 w-60 rounded-lg border border-line bg-bg p-2 shadow-lg">
-    <p class="px-3 pt-1 pb-2 text-xs text-subtle">Terjemahan otomatis oleh Google</p>
+    <a href={enHref} hreflang="en" class="lang-option !block">
+      <span class="font-medium">English edition</span>
+      <span class="block text-xs text-subtle">Original English articles</span>
+    </a>
+    <p class="mt-1 border-t border-line px-3 pt-2 pb-2 text-xs text-subtle">Terjemahan otomatis oleh Google</p>
     <ul class="max-h-80 overflow-y-auto" role="listbox" aria-label="Pilih bahasa">
       <li>
         <button type="button" data-lang="id" class="lang-option">
@@ -52,7 +64,8 @@ const LANGUAGES = [
     </ul>
   </div>
 </details>
-<div id="gt-element" class="hidden" aria-hidden="true"></div>
+)}
+{lang === 'id' && <div id="gt-element" class="hidden" aria-hidden="true"></div>}
 
 <style>
   .lang-option {
@@ -77,11 +90,13 @@ const LANGUAGES = [
 </style>
 
 <script>
-  import { activeLanguage, setLanguage, initTranslate } from '@/scripts/translate';
+  import { activeLanguage, clearLanguage, setLanguage, initTranslate } from '@/scripts/translate';
   import { track } from '@/scripts/analytics';
 
   const switcher = document.querySelector<HTMLDetailsElement>('.lang-switcher');
   const current = switcher?.querySelector('[data-lang-current]');
+  // Pilihan lama "English" (terjemahan Google) sudah dihapus: kembalikan ke bahasa asli.
+  if (activeLanguage() === 'en') clearLanguage();
   const lang = activeLanguage();
 
   const mark = (code: string) => {
@@ -90,8 +105,8 @@ const LANGUAGES = [
   };
   mark(lang);
 
-  // Pernah memilih bahasa → muat terjemahan lagi di halaman ini.
-  if (lang !== 'id') initTranslate();
+  // Pernah memilih bahasa → muat terjemahan lagi di halaman ini (tidak di English edition).
+  if (switcher && lang !== 'id') initTranslate();
 
   switcher?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-lang]');

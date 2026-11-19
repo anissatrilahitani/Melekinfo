@@ -1,12 +1,47 @@
 ---
 import Logo from './Logo.astro';
-import { SITE, SOCIAL } from '@/site.config';
-import { getMenuCategories } from '@/lib/content';
+import { SITE, getSocial } from '@/site.config';
+import { categoryPath, getMenuCategories } from '@/lib/content';
+import { langOf, localize, t } from '@/lib/i18n';
 
-const categories = await getMenuCategories().catch(() => []);
+const lang = langOf(Astro.locals);
+const T = t(lang);
+const categories = await getMenuCategories(lang).catch(() => []);
 const year = new Date().getFullYear();
 
-const groups = [
+// English edition: tanpa layanan data dan halaman khusus Indonesia (pedoman Dewan Pers, pasang iklan).
+const EN_GROUPS = [
+  {
+    title: 'Company',
+    links: [
+      { href: '/en/about/', label: 'About us' },
+      { href: '/en/contact/', label: 'Contact' },
+      { href: '/en/saved/', label: 'Saved articles' },
+      { href: '/', label: 'Bahasa Indonesia' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { href: '/en/privacy-policy/', label: 'Privacy policy' },
+      { href: '/en/disclaimer/', label: 'Disclaimer' },
+      { href: '/en/terms/', label: 'Terms of use' },
+    ],
+  },
+];
+
+const ID_GROUPS = [
+  {
+    title: 'Layanan',
+    links: [
+      { href: '/jadwal-sholat/', label: 'Jadwal sholat' },
+      { href: '/harga-emas-hari-ini/', label: 'Harga emas hari ini' },
+      { href: '/kurs-dolar-hari-ini/', label: 'Kurs dolar hari ini' },
+      { href: '/harga-bitcoin-hari-ini/', label: 'Harga Bitcoin hari ini' },
+      { href: '/harga-ethereum-hari-ini/', label: 'Harga Ethereum hari ini' },
+      { href: '/kalkulator/', label: 'Kalkulator zakat, gaji, investasi' },
+    ],
+  },
   {
     title: 'Perusahaan',
     links: [
@@ -15,7 +50,8 @@ const groups = [
       { href: '/indeks/', label: 'Indeks berita' },
       { href: '/tersimpan/', label: 'Artikel tersimpan' },
       { href: '/kontak/', label: 'Kontak' },
-      { href: '/kontak/#kerja-sama', label: 'Pasang iklan' },
+      { href: '/pasang-iklan/', label: 'Pasang iklan' },
+      { href: '/en/', label: 'English edition' },
     ],
   },
   {
@@ -28,6 +64,7 @@ const groups = [
     ],
   },
 ];
+const groups = lang === 'en' ? EN_GROUPS : ID_GROUPS;
 
 // Ikon sederhana 24×24 (path dari Simple Icons, lisensi CC0).
 const ICONS: Record<string, { label: string; path: string }> = {
@@ -53,7 +90,7 @@ const ICONS: Record<string, { label: string; path: string }> = {
   },
 };
 
-const socials = Object.entries(SOCIAL)
+const socials = Object.entries(getSocial())
   .filter(([, url]) => url)
   .map(([key, url]) => ({ url, ...ICONS[key] }));
 const RSS_PATH = 'M6.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM1.5 9v3.4A10.1 10.1 0 0 1 11.6 22.5H15A13.5 13.5 0 0 0 1.5 9zm0-7.5v3.4c9.7 0 17.6 7.9 17.6 17.6h3.4c0-11.6-9.4-21-21-21z';
@@ -63,14 +100,14 @@ const RSS_PATH = 'M6.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM1.5 9v3.4A10.1 10
 
 <footer class="dark mt-20 border-t-4 border-accent bg-bg text-ink">
   <div class="container-page grid grid-cols-2 gap-x-6 gap-y-10 py-14 lg:grid-cols-12 lg:gap-8">
-    <div class="col-span-2 lg:col-span-4">
-      <a href="/" class="text-3xl" aria-label={`Beranda ${SITE.name}`}><Logo /></a>
-      <p class="mt-4 max-w-sm text-[15px] leading-relaxed text-muted">{SITE.description}</p>
+    <div class="col-span-2 lg:col-span-3">
+      <a href={localize(lang, '/')} class="text-3xl" aria-label={T.homeOf(SITE.name)}><Logo /></a>
+      <p class="mt-4 max-w-sm text-[15px] leading-relaxed text-muted">{T.siteDescription}</p>
       <a href={`mailto:${SITE.email}`} class="mt-5 inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent">
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
         {SITE.email}
       </a>
-      <ul class="mt-6 flex items-center gap-2" aria-label="Ikuti MelekInfo">
+      <ul class="mt-6 flex items-center gap-2" aria-label={T.footerFollow(SITE.name)}>
         {socials.map((s) => (
           <li>
             <a
@@ -86,7 +123,7 @@ const RSS_PATH = 'M6.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM1.5 9v3.4A10.1 10
         ))}
         <li>
           <a
-            href="/rss.xml"
+            href={lang === 'en' ? '/en/rss.xml' : '/rss.xml'}
             aria-label="RSS feed"
             class="flex size-9 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-accent hover:text-accent"
           >
@@ -97,11 +134,11 @@ const RSS_PATH = 'M6.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM1.5 9v3.4A10.1 10
     </div>
 
     {categories.length > 0 && (
-      <nav aria-labelledby="footer-kategori" class="lg:col-span-3 lg:col-start-6">
-        <h2 id="footer-kategori" class="footer-heading">Kategori</h2>
+      <nav aria-labelledby="footer-kategori" class="lg:col-span-3">
+        <h2 id="footer-kategori" class="footer-heading">{T.categories}</h2>
         <ul class:list={['mt-5 grid gap-x-6 gap-y-3', categories.length > 5 && 'lg:grid-cols-2']}>
           {categories.map((c) => (
-            <li><a class="footer-link" href={`/${c.slug}/`}>{c.name}</a></li>
+            <li><a class="footer-link" href={categoryPath(c)}>{c.name}</a></li>
           ))}
         </ul>
       </nav>
@@ -119,9 +156,9 @@ const RSS_PATH = 'M6.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM1.5 9v3.4A10.1 10
 
   <div class="border-t border-line">
     <div class="container-page flex flex-col gap-3 py-6 text-xs text-subtle sm:flex-row sm:items-center sm:justify-between">
-      <p>© {year} {SITE.name}. Seluruh hak cipta dilindungi undang-undang.</p>
+      <p>© {year} {SITE.name}. {T.copyright}</p>
       <a href="#" class="inline-flex items-center gap-1.5 transition-colors hover:text-accent">
-        Kembali ke atas
+        {T.backToTop}
         <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
       </a>
     </div>

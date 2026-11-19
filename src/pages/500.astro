@@ -4,21 +4,23 @@
 import '@/styles/global.css';
 import Logo from '@/components/Logo.astro';
 import { SITE } from '@/site.config';
+
+const en = Astro.locals.lang === 'en';
 ---
 
 <!doctype html>
-<html lang={SITE.lang}>
+<html lang={en ? 'en' : 'id'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Sedang ada gangguan | {SITE.name}</title>
+    <title>{en ? 'Something went wrong' : 'Sedang ada gangguan'} | {SITE.name}</title>
   </head>
   <body class="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-    <a href="/" class="text-3xl"><Logo /></a>
-    <h1 class="mt-8 font-serif text-3xl font-semibold">Sedang ada gangguan sebentar</h1>
-    <p class="mt-2 max-w-md text-muted">Halaman ini gagal dimuat. Coba muat ulang dalam beberapa saat.</p>
-    <a href="/" class="mt-6 inline-block rounded-md bg-accent px-4 py-2 font-medium text-white hover:opacity-90">Ke beranda</a>
+    <a href={en ? '/en/' : '/'} class="text-3xl"><Logo /></a>
+    <h1 class="mt-8 font-serif text-3xl font-semibold">{en ? 'Something went wrong' : 'Sedang ada gangguan sebentar'}</h1>
+    <p class="mt-2 max-w-md text-muted">{en ? 'This page failed to load. Please try again in a moment.' : 'Halaman ini gagal dimuat. Coba muat ulang dalam beberapa saat.'}</p>
+    <a href={en ? '/en/' : '/'} class="mt-6 inline-block rounded-md bg-accent px-4 py-2 font-medium text-white hover:opacity-90">{en ? 'Go to home page' : 'Ke beranda'}</a>
   </body>
 </html>

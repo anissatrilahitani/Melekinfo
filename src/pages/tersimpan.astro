@@ -1,29 +1,34 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Breadcrumb from '@/components/Breadcrumb.astro';
+import { langOf, localize, t } from '@/lib/i18n';
+
+const lang = langOf(Astro.locals);
+const T = t(lang);
 ---
 
-<BaseLayout title="Artikel tersimpan" description="Artikel yang kamu simpan untuk dibaca nanti." noindex showTopAd={false}>
+<BaseLayout title={T.savedArticles} description={T.savedDescription} noindex showTopAd={false}>
   <div class="container-page mt-8 max-w-3xl">
-    <Breadcrumb items={[{ name: 'Artikel tersimpan', href: '/tersimpan/' }]} />
-    <h1 class="mt-4 font-serif text-4xl font-semibold tracking-tight">Artikel tersimpan</h1>
-    <p class="mt-2 text-muted">Disimpan di browser ini saja, tanpa perlu akun.</p>
+    <Breadcrumb items={[{ name: T.savedArticles, href: '/tersimpan/' }]} />
+    <h1 class="mt-4 font-serif text-4xl font-semibold tracking-tight">{T.savedArticles}</h1>
+    <p class="mt-2 text-muted">{T.savedNote}</p>
 
     <ul id="saved-list" class="mt-8 divide-y divide-line border-y border-line"></ul>
     <div id="saved-empty" class="mt-8 hidden rounded-lg border border-dashed border-line p-8 text-center">
-      <p class="font-medium">Belum ada artikel tersimpan</p>
-      <p class="mt-1 text-sm text-muted">Tekan tombol <strong>Simpan</strong> di artikel untuk membacanya nanti.</p>
-      <a href="/" class="mt-4 inline-block text-sm font-medium text-accent hover:underline">Jelajahi berita terbaru →</a>
+      <p class="font-medium">{T.savedEmpty}</p>
+      <p class="mt-1 text-sm text-muted" set:html={T.savedEmptyHint} />
+      <a href={localize(lang, '/')} class="mt-4 inline-block text-sm font-medium text-accent hover:underline">{T.exploreLatest}</a>
     </div>
   </div>
 </BaseLayout>
 
 <script>
   import { removeSaved, savedItems } from '@/scripts/library';
+  import { edition, tc } from '@/scripts/i18n';
 
   const list = document.getElementById('saved-list')!;
   const empty = document.getElementById('saved-empty')!;
-  const dateFmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  const dateFmt = new Intl.DateTimeFormat(edition === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 
   function render() {
     const items = savedItems();
@@ -48,7 +53,7 @@ import Breadcrumb from '@/components/Breadcrumb.astro';
       box.className = 'min-w-0';
       const cat = document.createElement('p');
       cat.className = 'text-xs text-subtle';
-      cat.textContent = `${item.category} · disimpan ${dateFmt.format(item.at)}`;
+      cat.textContent = `${item.category} · ${tc.savedOn(dateFmt.format(item.at))}`;
       const title = document.createElement('p');
       title.className = 'mt-1 font-serif text-lg leading-snug font-semibold group-hover:text-accent';
       title.textContent = item.title;
@@ -57,8 +62,8 @@ import Breadcrumb from '@/components/Breadcrumb.astro';
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'shrink-0 rounded-md px-3 py-2 text-sm text-muted hover:bg-surface hover:text-accent';
-      remove.textContent = 'Hapus';
-      remove.setAttribute('aria-label', `Hapus "${item.title}" dari daftar tersimpan`);
+      remove.textContent = tc.remove;
+      remove.setAttribute('aria-label', tc.removeFromSaved(item.title));
       remove.addEventListener('click', () => {
         removeSaved(item.id);
         render();

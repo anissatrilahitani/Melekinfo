@@ -10,9 +10,18 @@ export type WpTerm = {
   count: number;
   taxonomy: string;
   // Diisi mu-plugin melekinfo-headless (order/in_menu untuk kategori, topic untuk tag).
-  meta?: { melekinfo_order?: number; melekinfo_in_menu?: boolean; melekinfo_topic?: boolean };
+  meta?: { melekinfo_order?: number; melekinfo_in_menu?: boolean; melekinfo_topic?: boolean; melekinfo_lang?: string };
 };
-export type WpUser = { id: number; slug: string; name: string; description: string; url: string; avatar_urls?: Record<string, string> };
+export type WpUser = {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  url: string;
+  avatar_urls?: Record<string, string>;
+  /** Bio untuk English edition (mu-plugin, profil pengguna → Bio (English)). */
+  melekinfo_bio_en?: string;
+};
 export type WpMedia = {
   id: number;
   /** ID artikel tempat media ini pertama kali diunggah. */
@@ -37,7 +46,7 @@ export type WpPost = {
   tags: number[];
   yoast_head_json?: { description?: string; og_image?: { url: string }[] };
   // Diisi mu-plugin melekinfo-headless.
-  meta?: { melekinfo_sponsored?: boolean; melekinfo_breaking?: boolean };
+  meta?: { melekinfo_sponsored?: boolean; melekinfo_breaking?: boolean; melekinfo_lang?: string };
   _embedded?: {
     author?: WpUser[];
     'wp:featuredmedia'?: WpMedia[];

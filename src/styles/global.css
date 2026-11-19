@@ -189,6 +189,13 @@
   .ad-slot[data-ad-placement='inFeed'] {
     @apply min-h-[250px];
   }
+  /* Banner afiliasi punya ukuran sendiri: lepas tinggi minimum yang disiapkan untuk AdSense. */
+  .ad-slot[data-ad-affiliate] {
+    @apply min-h-0 bg-transparent pt-5;
+  }
+  .affiliate-banner img {
+    @apply mx-auto h-auto w-full rounded-md;
+  }
   /* AdSense tidak punya iklan untuk slot ini: sembunyikan (JS juga menghapusnya). */
   .ad-slot:has(ins[data-ad-status='unfilled']) {
     display: none;
@@ -379,4 +386,31 @@
   .market-track > ul + ul {
     display: none;
   }
+}
+
+/* Tabel/kotak buatan redaksi dengan gaya inline: jangan ditimpa jarak & garis bawaan gaya artikel. */
+.prose-article table[style] {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.prose-article section[style] :where(h2, h3, p) {
+  margin-top: 0;
+}
+
+/* Kalkulator: label, input, dan kotak hasil yang konsisten. */
+.calc-field {
+  @apply block;
+}
+.calc-field > span {
+  @apply mb-1.5 block text-sm font-medium;
+}
+.calc-field input,
+.calc-field select {
+  @apply w-full border border-line bg-bg px-3 py-2.5 text-base tabular-nums outline-none focus:border-accent;
+}
+.calc-field small {
+  @apply mt-1 block text-xs text-subtle;
+}
+.calc-result {
+  @apply border-t-[3px] border-t-ink bg-surface p-5;
 }

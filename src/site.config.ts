@@ -1,4 +1,6 @@
 import { env } from '@/lib/env';
+import { loadedAffiliateBanners, type AffiliateBanner } from '@/lib/banners';
+import { socialLinks } from '@/lib/social';
 
 export const SITE = {
   name: 'MelekInfo',
@@ -13,26 +15,21 @@ export const SITE = {
 };
 
 /**
- * Akun media sosial resmi. Isi URL lengkap setelah akunnya dibuat; yang kosong tidak ditampilkan.
+ * Akun media sosial resmi, diatur di wp-admin → Media Sosial (yang kosong tidak ditampilkan).
  * Juga dipakai sebagai `sameAs` di data terstruktur Organization (sinyal kepercayaan untuk Google).
  */
-export const SOCIAL = {
-  instagram: '',
-  x: '',
-  facebook: '',
-  youtube: '',
-  tiktok: '',
-} satisfies Record<string, string>;
+export const getSocial = () => {
+  const { facebook, instagram, tiktok, x, youtube } = socialLinks();
+  return { instagram, x, facebook, youtube, tiktok };
+};
 
 /**
- * Ajakan "Ikuti kami" di akhir artikel: pembaca kembali tanpa lewat pencarian.
- * - whatsappChannel: link channel, mis. https://whatsapp.com/channel/XXXX
- * - googleNews: link publikasi di Google News (setelah terdaftar di Publisher Center)
- * Yang kosong tidak ditampilkan.
+ * Ajakan "Ikuti kami" di akhir artikel: pembaca kembali tanpa lewat pencarian. Diatur di
+ * wp-admin → Media Sosial (WhatsApp Channel, Google News); yang kosong tidak ditampilkan.
  */
-export const FOLLOW = {
-  whatsappChannel: '',
-  googleNews: '',
+export const getFollow = () => {
+  const { whatsappChannel, googleNews } = socialLinks();
+  return { whatsappChannel, googleNews };
 };
 
 /**
@@ -52,7 +49,41 @@ export const getAds = () => ({
 
 export type AdPlacement = keyof ReturnType<typeof getAds>['slots'];
 
+/**
+ * Banner iklan dari wp-admin → Banner Iklan (sponsor langsung). Mengisi slot yang tidak
+ * terisi AdSense: slot tanpa ID AdSense, iklan "unfilled", atau AdSense diblokir.
+ * Banner dengan `until` (promo musiman) otomatis berhenti tampil setelah tanggal itu.
+ */
+export function affiliateBanners(placement?: AdPlacement): AffiliateBanner[] {
+  const today = new Date().toISOString().slice(0, 10);
+  return loadedAffiliateBanners().filter(
+    (b) => (!b.until || b.until >= today) && (!placement || b.placements.includes(placement)),
+  );
+}
+
 export function isAdEnabled(placement: AdPlacement) {
+  return hasAdSense(placement) || affiliateBanners(placement).length > 0;
+}
+
+export function hasAdSense(placement: AdPlacement) {
   const ads = getAds();
   return Boolean(ads.client && ads.slots[placement]);
+}
+
+// Banner afiliasi dipilih di server (bukan oleh JS setelah halaman tampil), supaya ukurannya sudah
+// diketahui saat render pertama dan isi halaman tidak bergeser. Per halaman: tiap banner paling
+// banyak sekali, dan jumlah per penempatan dibatasi agar artikel tidak penuh promo.
+const AFFILIATE_MAX: Partial<Record<AdPlacement, number>> = { inArticle: 1, inFeed: 2, sidebar: 2 };
+const affiliateUsage = new WeakMap<Request, { used: Set<string>; count: Partial<Record<AdPlacement, number>> }>();
+
+export function pickAffiliateBanner(placement: AdPlacement, request: Request): AffiliateBanner | null {
+  let usage = affiliateUsage.get(request);
+  if (!usage) affiliateUsage.set(request, (usage = { used: new Set(), count: {} }));
+  if ((usage.count[placement] ?? 0) >= (AFFILIATE_MAX[placement] ?? 1)) return null;
+  const options = affiliateBanners(placement).filter((b) => !usage.used.has(b.src));
+  if (!options.length) return null;
+  const banner = options[Math.floor(Math.random() * options.length)];
+  usage.used.add(banner.src);
+  usage.count[placement] = (usage.count[placement] ?? 0) + 1;
+  return banner;
 }
