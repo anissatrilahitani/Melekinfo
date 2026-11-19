@@ -56,7 +56,7 @@ const description = todayRow
   title={pageTitle}
   description={description}
   canonical={isCurrent ? `/jadwal-sholat/${city.slug}/` : monthHref(year, month)}
-  noindex={!isCurrent}
+  noindex={!isCurrent || !POPULAR_SLUGS.includes(city.slug)}
   analytics={{ page_type: 'jadwal_sholat', city: city.name }}
 >
   <div class="container-page mt-8" data-prayer data-tz={zone.tz} data-today={today}>
