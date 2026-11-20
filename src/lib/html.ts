@@ -103,6 +103,11 @@ function rehypeEnhance() {
           n.properties.rel = sponsored ? ['sponsored', 'noopener', 'noreferrer'] : ['noopener', 'noreferrer'];
         }
       }
+      // Tabel lebar (klasemen, daftar UMP) digeser di dalam kotaknya sendiri di HP, bukan
+      // melebarkan seluruh halaman.
+      if (n.tagName === 'table' && !parent.properties?.className?.includes('table-scroll')) {
+        parent.children[i] = { type: 'element', tagName: 'div', properties: { className: ['table-scroll'] }, children: [n] };
+      }
       if (n.tagName === 'iframe') {
         let host = '';
         try {

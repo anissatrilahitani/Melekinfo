@@ -153,6 +153,23 @@
   .prose-article :where(.wp-block-table table) {
     @apply w-full;
   }
+  /* Tabel dibungkus .table-scroll (lib/html.ts): bila tetap lebih lebar dari layar, digeser di dalam
+     kotaknya, halaman tidak ikut melebar. Di HP huruf tabel lebih kecil agar kolom muat. */
+  .prose-article .table-scroll {
+    @apply my-8 overflow-x-auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .prose-article .table-scroll > table {
+    @apply my-0;
+  }
+  @media (max-width: 639px) {
+    .prose-article :where(.table-scroll table) {
+      @apply font-sans text-[13px] leading-snug;
+    }
+    .prose-article :where(.table-scroll th, .table-scroll td) {
+      @apply px-2 py-1.5;
+    }
+  }
   /* "Baca juga:" di tengah artikel */
   .prose-article .read-also {
     @apply my-7 border-l-4 border-accent bg-surface py-3 pr-4 pl-4 font-sans text-[15px] leading-snug;
