@@ -1333,7 +1333,7 @@
           {
             "type": "TEMPLATE",
             "key": "javascript",
-            "value": "function() {\n  try {\n    var q = location.search;\n    if (/[?&]internal=1(&|$)/.test(q)) return true;\n    if (/[?&]internal=0(&|$)/.test(q)) return false;\n    if (document.cookie.indexOf('mi_internal=1') > -1) return true;\n    if (navigator.webdriver) return true;\n    return /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent);\n  } catch (e) { return false; }\n}"
+            "value": "function() {\n  try {\n    var q = location.search, ua = navigator.userAgent || '';\n    if (/[?&]internal=1(&|$)/.test(q)) return true;\n    if (/[?&]internal=0(&|$)/.test(q)) return false;\n    if (document.cookie.indexOf('mi_internal=1') > -1) return true;\n    if (navigator.webdriver) return true;\n    if (/bot|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|pingdom|google-|mediapartners|adsbot|phantomjs|puppeteer|playwright|selenium/i.test(ua)) return true;\n    var tz = (window.Intl && Intl.DateTimeFormat().resolvedOptions().timeZone) || '';\n    if (/^(UTC|Etc\\/UTC|Etc\\/GMT|GMT|Etc\\/Universal)$/.test(tz)) return true;\n    if (window.outerWidth === 0 && window.outerHeight === 0) return true;\n    if (navigator.languages && navigator.languages.length === 0) return true;\n    if (/Chrome\\//.test(ua) && !/Mobile|Android/.test(ua) && navigator.plugins && navigator.plugins.length === 0) return true;\n    return false;\n  } catch (e) { return false; }\n}"
           }
         ]
       }

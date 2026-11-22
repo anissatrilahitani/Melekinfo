@@ -20,15 +20,23 @@ const variable = [
     parameter: [{ type: 'INTEGER', key: 'dataLayerVersion', value: '2' }, { type: 'BOOLEAN', key: 'setDefaultValue', value: 'false' }, T('name', k)],
   })),
   // true untuk browser tim (cookie mi_internal dari ?internal=1) dan bot/browser otomatis; dipakai sebagai pengecualian semua tag GA4.
+  // Bot data center (Council Bluffs, Boardman, Ashburn) memakai Chrome headless tanpa kata "bot" di UA,
+  // jadi ikut dicek: zona waktu UTC, jendela berukuran 0, tanpa daftar bahasa, dan Chrome desktop tanpa plugin.
   { ...base, variableId: String(vid++), name: 'JS - Trafik dikecualikan', type: 'jsm', fingerprint: '0',
     parameter: [T('javascript', `function() {
   try {
-    var q = location.search;
+    var q = location.search, ua = navigator.userAgent || '';
     if (/[?&]internal=1(&|$)/.test(q)) return true;
     if (/[?&]internal=0(&|$)/.test(q)) return false;
     if (document.cookie.indexOf('mi_internal=1') > -1) return true;
     if (navigator.webdriver) return true;
-    return /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent);
+    if (/bot|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|pingdom|google-|mediapartners|adsbot|phantomjs|puppeteer|playwright|selenium/i.test(ua)) return true;
+    var tz = (window.Intl && Intl.DateTimeFormat().resolvedOptions().timeZone) || '';
+    if (/^(UTC|Etc\\/UTC|Etc\\/GMT|GMT|Etc\\/Universal)$/.test(tz)) return true;
+    if (window.outerWidth === 0 && window.outerHeight === 0) return true;
+    if (navigator.languages && navigator.languages.length === 0) return true;
+    if (/Chrome\\//.test(ua) && !/Mobile|Android/.test(ua) && navigator.plugins && navigator.plugins.length === 0) return true;
+    return false;
   } catch (e) { return false; }
 }`)] },
 ];
