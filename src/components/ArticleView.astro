@@ -52,7 +52,7 @@ const notice = lang === 'en' ? undefined : {
 )}
 
 <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-  <article>
+  <article class="min-w-0">
     <Breadcrumb items={[{ name: article.categoryName, href: categoryPath({ slug: article.categorySlug, lang }) }, { name: article.title, href: path }]} />
 
     <header class="mt-4">
