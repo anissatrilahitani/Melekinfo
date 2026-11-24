@@ -20,7 +20,8 @@ const [{ items: articles, total, totalPages }, topics] = await Promise.all([
 ]);
 if (articles.length === 0) return new Response(null, { status: 404 });
 const href = localize(lang, `/tag/${tag.slug}/`);
-// Topik pilihan disusun redaksi dan diberi pengantar, jadi layak diindeks walau artikelnya masih sedikit.
+// Hanya topik pilihan (disusun redaksi dan diberi pengantar) yang diindeks. Tag biasa isinya daftar
+// artikel tanpa teks unik, dan ratusan halaman seperti itu menghabiskan jatah crawl Google.
 const topic = topics.find((t) => t.id === tag.id);
 const [lead, ...rest] = articles;
 const showLead = page === 1 && Boolean(lead);
@@ -29,7 +30,7 @@ const showLead = page === 1 && Boolean(lead);
 <BaseLayout
   title={topic ? T.topicTitle(tag.name) : T.tagTitle(tag.name)}
   description={topic?.description || T.tagDescription(tag.name)}
-  noindex={!topic && total < 5}
+  noindex={!topic}
   canonical={page > 1 ? `${href}?page=${page}` : href}
 >
   <div class="container-page mt-8">

@@ -34,9 +34,11 @@ const POPCASH_VERIFICATION = /^[a-f0-9]+$/.test(env('POPCASH_VERIFICATION')) ? e
 const POPCASH = /^\d+$/.test(env('POPCASH_UID')) && /^\d+$/.test(env('POPCASH_WID')) ? { uid: env('POPCASH_UID'), wid: env('POPCASH_WID') } : null;
 // Google Tag Manager (GTM-XXXXXXX). Bila diisi, GA4 dimuat lewat GTM; GA_MEASUREMENT_ID hanya
 // dipakai langsung selama GTM belum diisi, agar kunjungan tidak terhitung dua kali.
-const GTM_ID = /^GTM-[A-Z0-9]+$/.test(env('GTM_ID')) ? env('GTM_ID') : '';
+// Pratinjau draf hanya dibuka redaksi, jadi tidak dilacak sama sekali.
+const TRACKED = Astro.routePattern !== '/preview';
+const GTM_ID = TRACKED && /^GTM-[A-Z0-9]+$/.test(env('GTM_ID')) ? env('GTM_ID') : '';
 // Measurement ID Google Analytics 4 (G-XXXXXXXXXX). Nilai yang formatnya salah diabaikan.
-const GA_ID = !GTM_ID && /^G-[A-Z0-9]+$/.test(env('GA_MEASUREMENT_ID')) ? env('GA_MEASUREMENT_ID') : '';
+const GA_ID = TRACKED && !GTM_ID && /^G-[A-Z0-9]+$/.test(env('GA_MEASUREMENT_ID')) ? env('GA_MEASUREMENT_ID') : '';
 
 // Jenis halaman untuk laporan GA4, dari pola rute Astro.
 const PAGE_TYPES: Record<string, string> = {
