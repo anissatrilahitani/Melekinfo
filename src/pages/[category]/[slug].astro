@@ -5,6 +5,7 @@ import { SITE } from '@/site.config';
 import { articlePath, getArticle, listArticles, relatedArticles, resolveOldSlug } from '@/lib/content';
 import { renderContent, splitPages, withInArticleAffiliate } from '@/lib/html';
 import { LANG_META, langOf, localize, t } from '@/lib/i18n';
+import { readingMinutes } from '@/lib/text';
 
 const article = await getArticle(Astro.params.slug!);
 if (!article) {
@@ -41,6 +42,8 @@ const page = totalPages > 1 && pageParam ? Number(pageParam) : 1;
 if (!Number.isInteger(page) || page < 1 || page > totalPages) return new Response(null, { status: 404 });
 if (pageParam === '1' && totalPages > 1) return Astro.redirect(canonicalPath, 301);
 const pagePath = page > 1 ? `${canonicalPath}?page=${page}` : canonicalPath;
+// Waktu baca yang ditampilkan dihitung dari halaman yang sedang dibuka, bukan seluruh artikel.
+const shown = totalPages > 1 ? { ...article, readingMinutes: readingMinutes(parts[page - 1]) } : article;
 
 const { html, toc } = await renderContent(article.id, article.updatedAt, parts[page - 1] ?? '', {
   sponsored: article.sponsored,
@@ -89,8 +92,8 @@ const articleLd = {
     article_type: article.sponsored ? 'advertorial' : 'berita',
     is_breaking: article.breaking ? 'ya' : 'tidak',
     publish_date: article.publishedAt.toISOString().slice(0, 10),
-    reading_minutes: article.readingMinutes,
+    reading_minutes: shown.readingMinutes,
   }}
 >
-  <ArticleView article={article} html={withInArticleAffiliate(html, Astro.request, T.advertisement)} toc={toc} related={related} next={next} page={page} totalPages={totalPages} />
+  <ArticleView article={shown} html={withInArticleAffiliate(html, Astro.request, T.advertisement)} toc={toc} related={related} next={next} page={page} totalPages={totalPages} />
 </BaseLayout>
