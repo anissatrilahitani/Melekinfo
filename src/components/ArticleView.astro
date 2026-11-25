@@ -21,9 +21,12 @@ interface Props {
   /** Artikel yang terbit tepat sebelum artikel ini. */
   next?: ArticleSummary;
   preview?: boolean;
+  /** Halaman yang sedang dibuka untuk artikel yang dipecah "Page break". */
+  page?: number;
+  totalPages?: number;
 }
 
-const { article, html, toc, related, next, preview = false } = Astro.props;
+const { article, html, toc, related, next, preview = false, page = 1, totalPages = 1 } = Astro.props;
 // Bahasa antarmuka mengikuti artikel (juga untuk pratinjau draf English).
 const lang = article.lang;
 const T = t(lang);
@@ -31,6 +34,7 @@ const path = articlePath(article);
 const url = new URL(path, Astro.site).href;
 const authorUrl = localize(lang, `/penulis/${article.author.slug}/`);
 const bio = authorBio(article.author, lang);
+const pageHref = (p: number) => (p > 1 ? `${path}?page=${p}` : path);
 const showUpdated = article.updatedAt.valueOf() - article.publishedAt.valueOf() > 86_400_000;
 
 // Opini dipisahkan tegas dari berita; artikel pasar diberi penafian (bukan saran investasi).
@@ -71,6 +75,12 @@ const notice = lang === 'en' ? undefined : {
         )}
         <span aria-hidden="true">·</span>
         <span>{T.readMinutes(article.readingMinutes)}</span>
+        {totalPages > 1 && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{T.pageOf(page, totalPages)}</span>
+          </>
+        )}
       </div>
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
         {!preview && <ShareButtons url={url} title={article.title} image={article.cover?.og} />}
@@ -79,7 +89,7 @@ const notice = lang === 'en' ? undefined : {
       <TableOfContents items={toc} />
     </header>
 
-    {article.cover && (
+    {article.cover && page === 1 && (
       <figure class="mt-6" data-zoomable>
         <img
           src={article.cover.src}
@@ -102,6 +112,29 @@ const notice = lang === 'en' ? undefined : {
     )}
 
     <div class="prose-article mt-8 max-w-[68ch]" set:html={html} />
+
+    {totalPages > 1 && (
+      <nav aria-label={T.pagination} class="mt-8 max-w-[68ch] border-y border-line py-5">
+        {page < totalPages && (
+          <a href={pageHref(page + 1)} rel="next" data-track-list="halaman_artikel" class="group flex items-center justify-between gap-4 bg-ink px-5 py-4 font-semibold text-bg hover:bg-accent">
+            <span>{T.nextPage(page + 1)}</span>
+            <span class="text-xl transition-transform duration-200 ease-out group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true">→</span>
+          </a>
+        )}
+        <ol class:list={['flex flex-wrap items-center gap-2 text-sm', page < totalPages && 'mt-4']}>
+          {page > 1 && <li><a href={pageHref(page - 1)} rel="prev" class="inline-block px-2 py-1.5 hover:text-accent">{T.prev}</a></li>}
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+            <li>
+              {p === page ? (
+                <span aria-current="page" class="inline-flex min-w-9 justify-center border border-ink bg-ink px-2.5 py-1.5 font-semibold text-bg">{p}</span>
+              ) : (
+                <a href={pageHref(p)} aria-label={T.toPage(p)} class="inline-flex min-w-9 justify-center border border-line px-2.5 py-1.5 hover:border-accent hover:text-accent">{p}</a>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )}
 
     {notice && (
       <aside class="mt-8 max-w-[68ch] border-l-[3px] border-line py-1 pl-4 text-sm text-muted" aria-label={T.editorNote}>

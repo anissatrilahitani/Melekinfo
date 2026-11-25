@@ -201,7 +201,17 @@ const base = () =>
 const withAds = base().use(rehypeInArticleAds, { firstAfter: 2, every: 5 }).use(rehypeStringify);
 const withoutAds = base().use(rehypeStringify);
 
-type RenderOptions = { sponsored?: boolean; readAlso?: ReadAlso[]; /** Label "Baca juga:" sesuai bahasa artikel. */ readAlsoLabel?: string };
+/**
+ * Pecah isi artikel panjang di penanda "Page break" WordPress (<!--nextpage-->, yang dibungkus
+ * wpautop menjadi <p><!--nextpage--></p>). Artikel tanpa penanda tetap satu halaman.
+ */
+export const splitPages = (html: string) =>
+  html
+    .split(/(?:<p>\s*)?<!--nextpage-->(?:\s*<\/p>)?/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+type RenderOptions = { sponsored?: boolean; readAlso?: ReadAlso[]; /** Label "Baca juga:" sesuai bahasa artikel. */ readAlsoLabel?: string; /** Nomor halaman artikel multi-halaman (kunci cache). */ page?: number };
 
 // Slot in-article hanya disisipkan bila iklannya sudah diatur di .env.
 const render = async (html: string, opts: RenderOptions = {}) => {
@@ -211,7 +221,7 @@ const render = async (html: string, opts: RenderOptions = {}) => {
 
 export const renderContent = (id: number, updatedAt: Date, html: string, opts: RenderOptions = {}) =>
   cached(
-    `html:${id}:${updatedAt.valueOf()}:${isAdEnabled('inArticle')}:${opts.sponsored}:${opts.readAlsoLabel}:${opts.readAlso?.map((r) => r.href).join(',')}`,
+    `html:${id}:${opts.page ?? 1}:${updatedAt.valueOf()}:${isAdEnabled('inArticle')}:${opts.sponsored}:${opts.readAlsoLabel}:${opts.readAlso?.map((r) => r.href).join(',')}`,
     3600,
     () => render(html, opts),
   );

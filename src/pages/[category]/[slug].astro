@@ -3,7 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import ArticleView from '@/components/ArticleView.astro';
 import { SITE } from '@/site.config';
 import { articlePath, getArticle, listArticles, relatedArticles, resolveOldSlug } from '@/lib/content';
-import { renderContent, withInArticleAffiliate } from '@/lib/html';
+import { renderContent, splitPages, withInArticleAffiliate } from '@/lib/html';
 import { LANG_META, langOf, localize, t } from '@/lib/i18n';
 
 const article = await getArticle(Astro.params.slug!);
@@ -32,10 +32,21 @@ const [relatedAll, older, newest] = await Promise.all([
 const next = older.items[0] ?? newest.items[0];
 const inline = relatedAll.slice(0, 2);
 const related = relatedAll.length >= 5 ? relatedAll.slice(2) : relatedAll.slice(0, 3);
-const { html, toc } = await renderContent(article.id, article.updatedAt, article.html, {
+// Artikel panjang dipecah redaksi dengan "Page break" (?page=2, ?page=3, ...). Tiap halaman punya
+// canonical sendiri agar isinya ikut diindeks, bukan dianggap duplikat halaman pertama.
+const parts = splitPages(article.html);
+const totalPages = Math.max(1, parts.length);
+const pageParam = Astro.url.searchParams.get('page');
+const page = totalPages > 1 && pageParam ? Number(pageParam) : 1;
+if (!Number.isInteger(page) || page < 1 || page > totalPages) return new Response(null, { status: 404 });
+if (pageParam === '1' && totalPages > 1) return Astro.redirect(canonicalPath, 301);
+const pagePath = page > 1 ? `${canonicalPath}?page=${page}` : canonicalPath;
+
+const { html, toc } = await renderContent(article.id, article.updatedAt, parts[page - 1] ?? '', {
   sponsored: article.sponsored,
   readAlso: inline.map((a) => ({ title: a.title, href: articlePath(a) })),
   readAlsoLabel: T.readAlsoInline,
+  page,
 });
 const url = new URL(canonicalPath, Astro.site).href;
 
@@ -61,8 +72,9 @@ const articleLd = {
 ---
 
 <BaseLayout
-  title={article.title}
+  title={page > 1 ? T.articlePage(article.title, page, totalPages) : article.title}
   description={article.description}
+  canonical={pagePath}
   type="article"
   image={article.cover?.og}
   publishedTime={article.publishedAt}
@@ -80,5 +92,5 @@ const articleLd = {
     reading_minutes: article.readingMinutes,
   }}
 >
-  <ArticleView article={article} html={withInArticleAffiliate(html, Astro.request, T.advertisement)} toc={toc} related={related} next={next} />
+  <ArticleView article={article} html={withInArticleAffiliate(html, Astro.request, T.advertisement)} toc={toc} related={related} next={next} page={page} totalPages={totalPages} />
 </BaseLayout>
