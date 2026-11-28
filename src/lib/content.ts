@@ -235,6 +235,13 @@ export const getCategories = () =>
       .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'id'));
   });
 
+/**
+ * Rubrik yang isinya baru 1–2 artikel: halamannya noindex dan tidak masuk sitemap,
+ * supaya arsip yang nyaris kosong tidak dinilai sebagai konten tipis.
+ */
+export const MIN_INDEXED_CATEGORY_POSTS = 3;
+export const isThinCategory = (c: Pick<Category, 'count'>) => c.count < MIN_INDEXED_CATEGORY_POSTS;
+
 /** Kategori untuk menu navigasi edisi `lang`: yang dicentang "Tampilkan di menu". */
 export const getMenuCategories = async (lang: Lang = 'id') => (await getCategories()).filter((c) => c.inMenu && c.lang === lang);
 

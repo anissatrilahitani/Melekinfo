@@ -6,13 +6,26 @@ import { getAuthors } from '@/lib/content';
 const authors = await getAuthors();
 ---
 
-<PageLayout title="Redaksi" description={`Tim redaksi dan penulis ${SITE.name}.`}>
-  <p>Kenali orang-orang di balik setiap tulisan di {SITE.name}.</p>
+<PageLayout title="Redaksi" description={`Tim redaksi dan penulis ${SITE.name}, standar sumber, cara kami mengolah data, dan prosedur koreksi.`}>
+  <p>Kenali orang-orang di balik setiap tulisan di {SITE.name}, dan cara kami menyiapkan setiap artikel.</p>
+
+  <h2>Tim penulis</h2>
   {authors.map((a) => (
     <section>
-      <h2 translate="no" class="notranslate"><a href={`/penulis/${a.slug}/`}>{a.name}</a></h2>
+      <h3 translate="no" class="notranslate"><a href={`/penulis/${a.slug}/`}>{a.name}</a></h3>
       {a.bio && <p>{a.bio}</p>}
     </section>
   ))}
-  <p>Email redaksi: <a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+
+  <h2>Standar redaksi</h2>
+  <ul>
+    <li><strong>Sumber primer.</strong> Angka dan fakta diambil dari dokumen resmi, seperti keputusan pemerintah, pengumuman instansi, rilis perusahaan, dan data pasar. Tautan sumber resmi dicantumkan di artikel.</li>
+    <li><strong>Data diolah sendiri.</strong> Grafik, infografis, dan perhitungan, misalnya indikator teknikal atau rekap tabel dari dokumen resmi, dibuat oleh redaksi dari data mentah.</li>
+    <li><strong>Tanggal dan angka lengkap.</strong> Setiap informasi yang bisa berubah ditulis dengan tanggal berlakunya, dan artikel diperbarui ketika ada perkembangan resmi.</li>
+    <li><strong>Bukan nasihat keuangan.</strong> Artikel investasi dan kripto bersifat informasi umum dan menyertakan pengingat risiko.</li>
+  </ul>
+  <p>Penjelasan lengkap tentang independensi, iklan, serta koreksi dan hak jawab ada di halaman <a href="/tentang/">tentang kami</a> dan <a href="/pedoman-media-siber/">pedoman media siber</a>.</p>
+
+  <h2>Kontak redaksi</h2>
+  <p>Koreksi, hak jawab, dan informasi untuk diliput dapat dikirim ke <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
 </PageLayout>

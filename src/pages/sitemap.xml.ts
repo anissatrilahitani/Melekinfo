@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { categoryPath, getCategories, sitemapEntries } from '@/lib/content';
+import { categoryPath, getCategories, isThinCategory, sitemapEntries } from '@/lib/content';
 import { CALCULATORS } from '@/lib/calculators';
 import { ASSETS } from '@/lib/prices';
 import { listCities, POPULAR_SLUGS } from '@/lib/prayer';
@@ -27,7 +27,7 @@ export const GET: APIRoute = async ({ site }) => {
     // Hanya kota populer: ratusan halaman kabupaten yang isinya nyaris sama membuat Google
     // menunda crawl seluruh situs. Kota lain tetap bisa dibuka, tetapi noindex.
     ...cities.filter((c) => POPULAR_SLUGS.includes(c.slug)).map((c) => url(`/jadwal-sholat/${c.slug}/`)),
-    ...categories.filter((c) => c.count > 0).map((c) => url(categoryPath(c))),
+    ...categories.filter((c) => !isThinCategory(c)).map((c) => url(categoryPath(c))),
     ...articles.map((a) => url(a.path, a.updatedAt)),
     '</urlset>',
   ].join('\n');
