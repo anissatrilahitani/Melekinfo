@@ -25,6 +25,8 @@ export type ArticleSummary = {
   author: Author;
   /** Edisi bahasa artikel, mengikuti kategorinya (kategori English → /en/). */
   lang: Lang;
+  /** "Jangan tampilkan di Google" (berita cepat basi): noindex dan tidak masuk sitemap. */
+  noindex: boolean;
 };
 
 export type Author = { id: number; slug: string; name: string; bio: string; bioEn: string; url: string; avatar: string };
@@ -93,6 +95,7 @@ function toSummary(p: WpPost): ArticleSummary {
     breaking: Boolean(p.meta?.melekinfo_breaking) && Date.now() - publishedAt.valueOf() < BREAKING_HOURS * 3_600_000,
     author: toAuthor(p._embedded?.author?.[0]),
     lang: postLang(p),
+    noindex: Boolean(p.meta?.melekinfo_noindex),
   };
 }
 
@@ -270,11 +273,13 @@ export async function getArticle(slug: string) {
   return data[0] ? toArticle(data[0]) : undefined;
 }
 
-/** Slug baru untuk slug artikel yang sudah diganti di WordPress (untuk redirect 301), atau undefined. */
-export async function resolveOldSlug(slug: string) {
-  const res = await wpGet<{ slug: string }>('/melekinfo/v1/old-slug', { slug }).catch(() => undefined);
+/** Tujuan redirect 301 untuk slug artikel lama: slug barunya, atau path halaman pengganti; undefined bila tidak ada. */
+export async function resolveOldSlug(slug: string): Promise<{ slug: string } | { path: string } | undefined> {
+  const res = await wpGet<{ slug?: string; path?: string }>('/melekinfo/v1/old-slug', { slug }).catch(() => undefined);
+  // path: artikel digabung ke halaman lain lalu dibuang ("Alihkan ke" di WordPress).
+  if (res?.data.path?.startsWith('/')) return { path: res.data.path };
   const next = res?.data.slug;
-  return next && next !== slug ? next : undefined;
+  return next && next !== slug ? { slug: next } : undefined;
 }
 
 /**
@@ -315,6 +320,7 @@ export const sitemapEntries = () =>
     for (let page = 1; page <= 500; page++) {
       const { data, totalPages } = await wpGet<WpPost[]>('/wp/v2/posts', { per_page: 100, page, _embed: 'wp:term', _fields: 'slug,modified_gmt,meta,_links,_embedded' });
       for (const p of data) {
+        if (p.meta?.melekinfo_noindex) continue;
         const cat = (p._embedded?.['wp:term']?.flat() ?? []).find((t) => t.taxonomy === 'category' && !HIDDEN_CATEGORIES.has(t.slug));
         const lang = postLang(p);
         entries.push({ path: articlePath({ categorySlug: cat?.slug ?? 'berita', slug: p.slug, lang }), updatedAt: new Date(`${p.modified_gmt}Z`), lang });

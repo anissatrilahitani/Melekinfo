@@ -9,7 +9,7 @@ const MAX_AGE_MS = 48 * 3_600_000;
 export const GET: APIRoute = async ({ site }) => {
   const [{ items: id }, { items: en }] = await Promise.all([listArticles({ limit: 100 }), listArticles({ limit: 100, lang: 'en' })]);
   const items = [...id, ...en];
-  const fresh = items.filter((a) => !a.sponsored && Date.now() - a.publishedAt.valueOf() < MAX_AGE_MS);
+  const fresh = items.filter((a) => !a.sponsored && !a.noindex && Date.now() - a.publishedAt.valueOf() < MAX_AGE_MS);
 
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',

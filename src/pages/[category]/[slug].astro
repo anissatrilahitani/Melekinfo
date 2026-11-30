@@ -10,8 +10,10 @@ import { readingMinutes } from '@/lib/text';
 const article = await getArticle(Astro.params.slug!);
 if (!article) {
   // Slug diganti di WordPress → alihkan link lama ke alamat baru (301), bukan 404.
-  const renamed = await resolveOldSlug(Astro.params.slug!);
-  const target = renamed && (await getArticle(renamed));
+  // Artikel digabung ke halaman lain → alihkan ke halaman pengganti.
+  const old = await resolveOldSlug(Astro.params.slug!);
+  if (old && 'path' in old) return Astro.redirect(old.path, 301);
+  const target = old && (await getArticle(old.slug));
   if (target) return Astro.redirect(articlePath(target), 301);
   return new Response(null, { status: 404 });
 }
@@ -78,6 +80,7 @@ const articleLd = {
   title={page > 1 ? T.articlePage(article.title, page, totalPages) : article.title}
   description={article.description}
   canonical={pagePath}
+  noindex={article.noindex}
   type="article"
   image={article.cover?.og}
   publishedTime={article.publishedAt}

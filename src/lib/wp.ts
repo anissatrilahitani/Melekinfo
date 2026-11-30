@@ -46,7 +46,7 @@ export type WpPost = {
   tags: number[];
   yoast_head_json?: { description?: string; og_image?: { url: string }[] };
   // Diisi mu-plugin melekinfo-headless.
-  meta?: { melekinfo_sponsored?: boolean; melekinfo_breaking?: boolean; melekinfo_lang?: string };
+  meta?: { melekinfo_sponsored?: boolean; melekinfo_breaking?: boolean; melekinfo_noindex?: boolean; melekinfo_lang?: string };
   _embedded?: {
     author?: WpUser[];
     'wp:featuredmedia'?: WpMedia[];

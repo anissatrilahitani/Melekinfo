@@ -86,7 +86,9 @@ add_action('rest_api_init', function () {
 				'fields' => 'ids',
 			]);
 			if (!$ids) {
-				return new WP_Error('not_found', 'Slug lama tidak dikenal.', ['status' => 404]);
+				// Artikel yang digabung ke halaman lain lalu dibuang ke tong sampah (lihat bagian 2b).
+				$path = ((array) get_option('melekinfo_redirects', []))[$req['slug']] ?? '';
+				return $path ? ['path' => $path] : new WP_Error('not_found', 'Slug lama tidak dikenal.', ['status' => 404]);
 			}
 			return ['slug' => get_post_field('post_name', $ids[0])];
 		},
@@ -291,7 +293,7 @@ add_action('admin_notices', function () {
 // 2b. Penanda artikel: Advertorial (konten berbayar) dan Breaking news
 // ---------------------------------------------------------------------------
 add_action('init', function () {
-	foreach (['melekinfo_sponsored', 'melekinfo_breaking'] as $key) {
+	foreach (['melekinfo_sponsored', 'melekinfo_breaking', 'melekinfo_noindex'] as $key) {
 		register_post_meta('post', $key, [
 			'type' => 'boolean',
 			'single' => true,
@@ -309,9 +311,15 @@ add_action('add_meta_boxes_post', function () {
 			'<p><label><input type="checkbox" name="melekinfo_sponsored" value="1" %s> <strong>Advertorial</strong> (konten berbayar / backlink)</label></p>'
 			. '<p class="description" style="margin-top:-6px">Tampil label "Advertorial", link keluar diberi rel="sponsored", dan tidak masuk Google News. Wajib menurut Pedoman Media Siber.</p>'
 			. '<p><label><input type="checkbox" name="melekinfo_breaking" value="1" %s> <strong>Breaking news</strong></label></p>'
-			. '<p class="description" style="margin-top:-6px">Badge "Breaking" tampil selama 24 jam sejak terbit.</p>',
+			. '<p class="description" style="margin-top:-6px">Badge "Breaking" tampil selama 24 jam sejak terbit.</p>'
+			. '<p><label><input type="checkbox" name="melekinfo_noindex" value="1" %s> <strong>Jangan tampilkan di Google</strong> (noindex)</label></p>'
+			. '<p class="description" style="margin-top:-6px">Untuk berita yang cepat basi (hasil pertandingan, promo harian). Artikel tetap bisa dibaca, tapi tidak diajukan ke Google dan tidak masuk sitemap.</p>'
+			. '<p><label for="melekinfo_redirect"><strong>Alihkan ke</strong> (bila digabung)</label><br><input type="text" class="widefat" name="melekinfo_redirect" id="melekinfo_redirect" value="%s" placeholder="/kategori/artikel-tujuan/"></p>'
+			. '<p class="description" style="margin-top:-6px">Isi alamat artikel pengganti, lalu buang artikel ini ke tong sampah: link lamanya dialihkan permanen (301) ke alamat tersebut.</p>',
 			checked((bool) get_post_meta($post->ID, 'melekinfo_sponsored', true), true, false),
-			checked((bool) get_post_meta($post->ID, 'melekinfo_breaking', true), true, false)
+			checked((bool) get_post_meta($post->ID, 'melekinfo_breaking', true), true, false),
+			checked((bool) get_post_meta($post->ID, 'melekinfo_noindex', true), true, false),
+			esc_attr(get_post_meta($post->ID, 'melekinfo_redirect', true))
 		);
 	}, 'post', 'side', 'high');
 });
@@ -325,6 +333,30 @@ add_action('save_post_post', function ($post_id) {
 	}
 	update_post_meta($post_id, 'melekinfo_sponsored', !empty($_POST['melekinfo_sponsored']));
 	update_post_meta($post_id, 'melekinfo_breaking', !empty($_POST['melekinfo_breaking']));
+	update_post_meta($post_id, 'melekinfo_noindex', !empty($_POST['melekinfo_noindex']));
+	$redirect = melekinfo_relative(esc_url_raw(trim((string) wp_unslash($_POST['melekinfo_redirect'] ?? ''))));
+	$redirect !== '' && str_starts_with($redirect, '/') ? update_post_meta($post_id, 'melekinfo_redirect', $redirect) : delete_post_meta($post_id, 'melekinfo_redirect');
+});
+
+// Artikel bertujuan "Alihkan ke" dibuang ke tong sampah → catat slug-nya di peta pengalihan,
+// dibaca endpoint /melekinfo/v1/old-slug. Dipulihkan dari tong sampah → pengalihan dihapus.
+add_action('wp_trash_post', function ($post_id) {
+	$target = get_post_meta($post_id, 'melekinfo_redirect', true);
+	if (get_post_type($post_id) !== 'post' || !$target) {
+		return;
+	}
+	$map = (array) get_option('melekinfo_redirects', []);
+	$map[get_post_field('post_name', $post_id)] = $target;
+	update_option('melekinfo_redirects', $map, false);
+});
+add_action('untrashed_post', function ($post_id) {
+	$map = (array) get_option('melekinfo_redirects', []);
+	// Slug di tong sampah berakhiran __trashed; WordPress mengembalikannya saat dipulihkan.
+	$slug = preg_replace('/__trashed$/', '', get_post_field('post_name', $post_id));
+	if (isset($map[$slug])) {
+		unset($map[$slug]);
+		update_option('melekinfo_redirects', $map, false);
+	}
 });
 
 // ---------------------------------------------------------------------------
