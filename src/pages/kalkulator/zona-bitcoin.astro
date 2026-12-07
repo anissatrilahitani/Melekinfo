@@ -145,11 +145,12 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
         <div class="section-head"><h2 id="ambil-untung">Zona ambil untung sebagian</h2></div>
         <p class="mb-3 text-sm text-muted">Sinyal lemah. Pada data Bitcoin, menjual di zona ini sering terlalu cepat, dan puncak 2025 tidak terdeteksi sama sekali. Gunakan hanya untuk mengamankan sebagian keuntungan, bukan untuk keluar seluruhnya.</p>
         <div class="overflow-x-auto">
-          <table class="w-full min-w-[560px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
-            <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Zona</th><th class="py-2 text-right font-medium">Harga</th><th class="py-2 text-right font-medium">Porsi dijual</th><th class="py-2 text-right font-medium">Terakhir terjadi</th></tr></thead>
+          <table class="w-full min-w-[640px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
+            <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Zona (Mayer Multiple)</th><th class="py-2 text-right font-medium">Harga minimal*</th><th class="py-2 text-right font-medium">Porsi dijual</th><th class="py-2 text-right font-medium">Terakhir Mayer setinggi ini</th></tr></thead>
             <tbody class="divide-y divide-line" data-out="sell"></tbody>
           </table>
         </div>
+        <p class="mt-3 text-sm text-muted">*Dihitung dengan rata-rata 200 hari saat ini. Bila harga naik, rata-rata itu ikut naik, sehingga harga zona jual yang sebenarnya akan lebih tinggi. Kolom terakhir menunjukkan kapan Mayer Multiple terakhir setinggi itu, bukan kapan harga menyentuh angka di kolom harga.</p>
       </section>
     </form>
 
@@ -483,8 +484,9 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
     out('sell').innerHTML = SELL_Q.map((q, i) => {
       const t = x.sellLast[i];
       const share = profile.sell[i];
-      const p = quantile(x.mayerHist, q) * x.ma200d;
-      return `<tr><td class="py-2">Lebih mahal dari ${pct(q * 100, 0)} hari</td><td class="py-2 text-right font-medium ${i ? 'text-red-700 dark:text-red-400' : 'text-orange-600 dark:text-orange-400'}">${money(p)}</td><td class="py-2 text-right">${share ? `${share}% dari ${x.sym}` : 'tahan'}</td><td class="py-2 text-right text-subtle">${t ? date(t) : 'belum pernah'}</td></tr>`;
+      const m = quantile(x.mayerHist, q);
+      const p = m * x.ma200d;
+      return `<tr><td class="py-2">${num(m)}× <span class="text-subtle">(lebih mahal dari ${pct(q * 100, 0)} hari)</span></td><td class="py-2 text-right font-medium ${i ? 'text-red-700 dark:text-red-400' : 'text-orange-600 dark:text-orange-400'}">${money(p)}</td><td class="py-2 text-right">${share ? `${share}% dari ${x.sym}` : 'tahan'}</td><td class="py-2 text-right text-subtle">${t ? date(t) : 'belum pernah'}</td></tr>`;
     }).join('');
   }
 
