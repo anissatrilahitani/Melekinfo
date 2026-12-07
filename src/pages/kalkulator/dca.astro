@@ -121,7 +121,7 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
 
     <section class="mt-10" aria-labelledby="skenario">
       <div class="section-head"><h2 id="skenario">Simulasi harga</h2></div>
-      <p class="mb-3 text-sm text-muted">Nilai posisi setelah semua pembelian di beberapa tingkat harga.</p>
+      <p class="mb-3 text-sm text-muted">Nilai posisi setelah semua pembelian di beberapa tingkat harga. Persentase dihitung dari harga saat ini, bukan dari modal.</p>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[480px] text-sm tabular-nums">
           <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Harga</th><th class="py-2 text-right font-medium">Nilai posisi</th><th class="py-2 text-right font-medium">Untung/rugi</th></tr></thead>
@@ -226,10 +226,10 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
     }
     out('steps').innerHTML = rows.join('') || '<tr><td class="py-3 text-subtle" colspan="5">Isi posisi awal atau rencana pembelian.</td></tr>';
 
-    // Simulasi: harga saat ini dikali beberapa faktor, ditambah titik BEP dan rata-rata awal.
+    // Simulasi: harga saat ini dikali beberapa faktor, ditambah titik BEP, modal 2x, dan rata-rata awal.
     const points: [string, number][] = [];
-    if (now > 0) for (const f of [0.6, 0.8, 1, 1.25, 1.5, 2]) points.push([f === 1 ? 'Harga saat ini' : `${f > 1 ? '+' : '−'}${pct(Math.abs(f - 1) * 100, 0)}`, now * f]);
-    if (avg) points.push(['BEP baru', avg]);
+    if (now > 0) for (const f of [0.6, 0.8, 1, 1.25, 1.5, 2]) points.push([f === 1 ? 'Harga saat ini' : `${f > 1 ? '+' : '−'}${pct(Math.abs(f - 1) * 100, 0)} dari harga saat ini`, now * f]);
+    if (avg) points.push(['BEP baru', avg], ['modal jadi 2x lipat', avg * 2]);
     if (avg0 > 0 && capital0 > 0 && added) points.push(['Rata-rata awal', avg0]);
     points.sort((a, b) => a[1] - b[1]);
     out('scenarios').innerHTML = held
