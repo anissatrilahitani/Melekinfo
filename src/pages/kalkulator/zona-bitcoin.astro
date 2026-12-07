@@ -17,28 +17,28 @@ const COINS = [
 ];
 
 const faqs = [
-  { q: 'Apa itu Mayer Multiple?', a: 'Mayer Multiple adalah harga koin dibagi rata-rata harga 200 hari terakhir. Angka di bawah 1 berarti harga di bawah rata-rata jangka panjangnya. Zona di halaman ini membandingkan angka hari ini dengan seluruh riwayat koin itu sendiri: lebih rendah dari 90% hari dalam sejarah berarti sangat murah, lebih tinggi dari 90% hari berarti sangat mahal.' },
-  { q: 'Apakah level beli selalu sama?', a: 'Tidak. Level dihitung ulang setiap kali halaman dibuka dari rata-rata 200 hari yang terus bergerak dan dari posisi harga saat itu. Bila harga naik, level ikut naik; bila harga turun lebih dalam, level berikutnya bergeser ke bawah.' },
-  { q: 'Kenapa zona jual disebut sinyal lemah?', a: 'Pada data Bitcoin, menjual saat indikator menunjukkan mahal sering terlalu cepat. Sinyal mahal muncul pada Maret 2024 di kisaran US$70 ribu, padahal harga kemudian naik di atas US$100 ribu, dan puncak 2025 tidak terdeteksi sama sekali. Karena itu zona jual hanya untuk ambil untung sebagian, bukan titik keluar.' },
-  { q: 'Apakah zona ini berlaku untuk altcoin?', a: 'Bisa dihitung dengan cara yang sama, tetapi risikonya lebih besar. Banyak altcoin turun 80 sampai 90 persen dan tidak pernah kembali ke puncaknya. Harga yang murah dibanding sejarahnya sendiri bisa saja menandakan proyek yang sedang ditinggalkan, bukan kesempatan beli.' },
-  { q: 'Apa beda profil risiko konservatif, moderat, dan agresif?', a: 'Konservatif menaruh porsi kecil di harga sekarang dan menyimpan lebih banyak untuk level yang lebih dalam. Agresif sebaliknya, membeli porsi besar sekarang karena tidak ingin ketinggalan bila harga langsung naik. Moderat berada di tengah.' },
-  { q: 'Dari mana data harganya?', a: 'Harga harian dan mingguan terhadap USDT diambil langsung dari data publik Binance oleh browser Anda, sejak koin tersebut tercatat (paling awal Agustus 2017). Kurs rupiah memakai harga USDT di Indodax. Semua perhitungan dilakukan di perangkat Anda.' },
+  { q: 'Bagaimana halaman ini memutuskan beli atau jual?', a: 'Dari skor pasar 0 sampai 100 yang menggabungkan dua indikator: posisi Mayer Multiple hari ini dibanding seluruh riwayat koin (bobot 60%) dan RSI mingguan (bobot 40%). Skor di bawah 45 berarti murah dan halaman menampilkan rencana DCA. Skor 45 sampai 75 berarti tahan. Skor 75 ke atas berarti sangat mahal dan halaman menampilkan rencana jual bertahap.' },
+  { q: 'Seberapa akurat sinyalnya?', a: 'Pada data Bitcoin sejak 2018, skor di bawah 25 muncul di semua dasar pasar besar: akhir 2018, Maret 2020, pertengahan dan akhir 2022, serta Desember 2026. Sinyal jual jauh kurang tepat: skor di atas 75 sudah muncul di harga US$5 ribu pada 2019 dan US$47 ribu pada awal 2024, jauh sebelum puncaknya. Karena itu porsi jual di setiap level dibuat kecil.' },
+  { q: 'Apa itu Mayer Multiple?', a: 'Harga koin dibagi rata-rata harga 200 hari terakhir. Angka hari ini dibandingkan dengan seluruh riwayat koin itu, sehingga satu ukuran yang sama bisa dipakai untuk Bitcoin maupun altcoin.' },
+  { q: 'Apakah level selalu sama?', a: 'Tidak. Semua level dihitung ulang setiap kali halaman dibuka dari rata-rata 200 hari yang terus bergerak dan dari harga saat itu. Cek ulang halaman ini setiap minggu.' },
+  { q: 'Apakah berlaku untuk altcoin?', a: 'Bisa dihitung dengan cara yang sama, tetapi risikonya lebih besar. Banyak altcoin turun 80 sampai 90 persen dan tidak pernah kembali ke puncaknya; murah dibanding sejarahnya belum tentu kesempatan.' },
+  { q: 'Dari mana data harganya?', a: 'Harga harian dan mingguan terhadap USDT diambil langsung dari data publik Binance oleh browser Anda. Kurs rupiah memakai harga USDT di Indodax. Semua perhitungan dilakukan di perangkat Anda.' },
 ];
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
 ---
 
 <BaseLayout
-  title="Zona Beli Bitcoin dan Altcoin, Rencana DCA per Level"
-  description="Cek apakah harga Bitcoin, Ethereum, Solana, dan altcoin lain sedang murah atau mahal menurut Mayer Multiple, rata-rata 200 minggu, dan RSI, lalu susun rencana DCA per level sesuai profil risiko."
+  title="Kapan Beli dan Jual Bitcoin? Zona DCA dan Jual Bertahap"
+  description="Halaman ini membaca kondisi Bitcoin, Ethereum, dan altcoin lain hari ini: bila murah menampilkan rencana DCA per level, bila sangat mahal menampilkan rencana jual bertahap. Berdasarkan Mayer Multiple dan RSI mingguan."
   jsonLd={faqLd}
   analytics={{ page_type: 'kalkulator', calculator: 'zona-bitcoin' }}
 >
   <div class="container-page mt-8 max-w-4xl">
-    <Breadcrumb items={[{ name: 'Kalkulator', href: '/kalkulator/' }, { name: 'Zona Beli Kripto', href: '/kalkulator/zona-bitcoin/' }]} />
+    <Breadcrumb items={[{ name: 'Kalkulator', href: '/kalkulator/' }, { name: 'Zona Beli dan Jual Kripto', href: '/kalkulator/zona-bitcoin/' }]} />
     <header class="mt-4 border-t-[3px] border-b border-t-ink border-b-line pt-3 pb-5">
       <p class="kicker">Kalkulator</p>
-      <h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Zona Beli Bitcoin dan Altcoin</h1>
-      <p class="mt-2 max-w-2xl text-muted">Posisi harga hari ini dibanding sejarah koinnya sendiri, level harga untuk mencicil sesuai profil risiko, dan zona untuk ambil untung. Angka diperbarui setiap kali halaman dibuka.</p>
+      <h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Kapan Beli dan Kapan Jual Kripto</h1>
+      <p class="mt-2 max-w-2xl text-muted">Halaman ini membaca kondisi harga hari ini. Saat murah, yang tampil rencana DCA per level. Saat sangat mahal, yang tampil rencana jual bertahap. Di antaranya, sarannya tahan.</p>
     </header>
 
     <form id="calc" class="mt-6" onsubmit="return false">
@@ -50,29 +50,25 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
       </label>
 
       <section class="calc-result mt-6" aria-live="polite">
-        <p class="text-sm text-muted">Zona hari ini</p>
-        <p class="mt-1 font-serif text-4xl font-semibold" data-out="zone">Memuat data…</p>
-        <p class="mt-1 text-sm text-muted" data-out="zoneNote"></p>
+        <p class="text-sm text-muted">Saran hari ini</p>
+        <p class="mt-1 font-serif text-4xl font-semibold" data-out="action">Memuat data…</p>
+        <p class="mt-1 text-sm text-muted" data-out="actionNote"></p>
         <div class="mt-5" data-out="gauge" hidden>
           <div class="relative">
             <div class="flex h-3 gap-0.5 overflow-hidden rounded-full">
-              <span class="flex-1 bg-emerald-600"></span><span class="flex-1 bg-emerald-400"></span><span class="flex-1 bg-amber-400"></span><span class="flex-1 bg-orange-500"></span><span class="flex-1 bg-red-600"></span>
+              <span class="bg-emerald-600" style="flex:25"></span><span class="bg-emerald-400" style="flex:20"></span><span class="bg-amber-400" style="flex:15"></span><span class="bg-orange-500" style="flex:15"></span><span class="bg-red-600" style="flex:25"></span>
             </div>
             <span class="absolute -top-1.5 size-6 -translate-x-1/2 rounded-full border-4 border-bg bg-ink shadow" data-out="marker" aria-hidden="true"></span>
           </div>
-          <div class="mt-2 grid grid-cols-5 text-center text-[11px] text-subtle sm:text-xs">
-            <span>Sangat murah</span><span>Murah</span><span>Wajar</span><span>Mahal</span><span>Sangat mahal</span>
+          <div class="mt-2 flex text-center text-[11px] text-subtle sm:text-xs">
+            <span style="flex:25">DCA agresif</span><span style="flex:20">DCA</span><span style="flex:30">Tahan</span><span style="flex:25">Jual bertahap</span>
           </div>
         </div>
-        <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-          <div><dt class="text-subtle">Harga <span data-sym>BTC</span></dt><dd class="mt-0.5 text-base font-semibold tabular-nums" data-out="price">–</dd></div>
-          <div><dt class="text-subtle">Rata-rata 200 hari</dt><dd class="mt-0.5 text-base font-semibold tabular-nums" data-out="ma200d">–</dd></div>
-          <div><dt class="text-subtle">Rata-rata 200 minggu</dt><dd class="mt-0.5 text-base font-semibold tabular-nums" data-out="ma200w">–</dd></div>
-        </dl>
+        <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3" data-out="stats"></dl>
       </section>
 
       <section class="mt-10" aria-labelledby="indikator">
-        <div class="section-head"><h2 id="indikator">Indikator</h2></div>
+        <div class="section-head"><h2 id="indikator">Dasar keputusan</h2></div>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[560px] text-sm">
             <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Indikator</th><th class="py-2 text-right font-medium">Nilai</th><th class="py-2 pl-4 font-medium">Artinya</th></tr></thead>
@@ -82,15 +78,16 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
       </section>
 
       <section class="mt-10" aria-labelledby="rencana">
-        <div class="section-head"><h2 id="rencana">Rencana DCA per level</h2></div>
-        <div class="mt-2 grid gap-5 sm:grid-cols-2">
+        <div class="section-head"><h2 id="rencana" data-out="planTitle">Rencana</h2></div>
+        <p class="mb-4 text-sm text-muted" data-out="planIntro"></p>
+        <div class="grid gap-5 sm:grid-cols-2" data-out="inputs">
           <label class="calc-field">
             <span>Modal dalam</span>
             <select name="fund">
               <option value="usd" selected>Dolar AS</option>
               <option value="idr">Rupiah</option>
             </select>
-            <small>Untuk modal dan dana di setiap level.</small>
+            <small>Untuk modal, dana, dan hasil penjualan.</small>
           </label>
           <label class="calc-field">
             <span>Harga dalam</span>
@@ -98,11 +95,20 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
               <option value="usd" selected>Dolar AS</option>
               <option value="idr">Rupiah</option>
             </select>
-            <small>Untuk harga koin, level beli, dan rata-rata.</small>
+            <small>Untuk harga koin dan level.</small>
           </label>
-          <label class="calc-field">
+          <label class="calc-field" data-for="buy">
             <span>Modal yang mau dicicilkan <em class="not-italic" data-cur></em></span>
             <input name="capital" data-money inputmode="numeric" value="1000" />
+          </label>
+          <label class="calc-field" data-for="sell">
+            <span>Jumlah <span data-sym>BTC</span> yang dimiliki</span>
+            <input name="holding" type="number" step="any" min="0" value="0.1" />
+          </label>
+          <label class="calc-field" data-for="sell">
+            <span>Harga rata-rata beli Anda <em class="not-italic" data-unit></em></span>
+            <input name="cost" data-money inputmode="numeric" value="" placeholder="Opsional" />
+            <small>Untuk menghitung untung di setiap level.</small>
           </label>
           <label class="calc-field">
             <span>Profil risiko</span>
@@ -121,36 +127,24 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
         </div>
 
         <div class="mt-6" data-out="alloc"></div>
-        <div class="mt-4 overflow-x-auto">
+        <div class="mt-4 overflow-x-auto" data-out="planWrap">
           <table class="w-full min-w-[720px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
-            <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Level</th><th class="py-2 text-right font-medium">Harga beli</th><th class="py-2 text-right font-medium">Sejarah</th><th class="py-2 text-right font-medium">Dana</th><th class="py-2 text-right font-medium"><span data-sym>BTC</span> didapat</th></tr></thead>
+            <thead data-out="planHead"></thead>
             <tbody class="divide-y divide-line" data-out="plan"></tbody>
           </table>
         </div>
         <p class="mt-3 text-sm text-muted" data-out="planNote"></p>
       </section>
 
-      <section class="mt-10" aria-labelledby="skenario">
+      <section class="mt-10" aria-labelledby="skenario" data-out="summarySection">
         <div class="section-head"><h2 id="skenario">Kalau level tercapai</h2></div>
-        <p class="mb-3 text-sm text-muted">Hasil bila pembelian berhenti di level tertentu. Dana untuk level yang tidak tersentuh tetap menjadi sisa dana.</p>
+        <p class="mb-3 text-sm text-muted" data-out="summaryIntro"></p>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[720px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
-            <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Tercapai sampai</th><th class="py-2 text-right font-medium">Dana terpakai</th><th class="py-2 text-right font-medium">Sisa dana</th><th class="py-2 text-right font-medium">Total <span data-sym>BTC</span></th><th class="py-2 text-right font-medium">Rata-rata (BEP)</th><th class="py-2 text-right font-medium">Bila kembali ke harga sekarang</th></tr></thead>
+            <thead data-out="summaryHead"></thead>
             <tbody class="divide-y divide-line" data-out="summary"></tbody>
           </table>
         </div>
-      </section>
-
-      <section class="mt-10" aria-labelledby="ambil-untung">
-        <div class="section-head"><h2 id="ambil-untung">Zona ambil untung sebagian</h2></div>
-        <p class="mb-3 text-sm text-muted">Sinyal lemah. Pada data Bitcoin, menjual di zona ini sering terlalu cepat, dan puncak 2025 tidak terdeteksi sama sekali. Gunakan hanya untuk mengamankan sebagian keuntungan, bukan untuk keluar seluruhnya.</p>
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[640px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
-            <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Zona (Mayer Multiple)</th><th class="py-2 text-right font-medium">Harga minimal*</th><th class="py-2 text-right font-medium">Porsi dijual</th><th class="py-2 text-right font-medium">Terakhir Mayer setinggi ini</th></tr></thead>
-            <tbody class="divide-y divide-line" data-out="sell"></tbody>
-          </table>
-        </div>
-        <p class="mt-3 text-sm text-muted">*Dihitung dengan rata-rata 200 hari saat ini. Bila harga naik, rata-rata itu ikut naik, sehingga harga zona jual yang sebenarnya akan lebih tinggi. Kolom terakhir menunjukkan kapan Mayer Multiple terakhir setinggi itu, bukan kapan harga menyentuh angka di kolom harga.</p>
       </section>
     </form>
 
@@ -163,7 +157,7 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
       </div>
     </section>
 
-    <p class="mt-8 border-l-[3px] border-line py-1 pl-4 text-sm text-muted"><span class="font-semibold text-ink">Catatan:</span> Zona dan level dihitung dari pola harga masa lalu, yang tidak menjamin pergerakan berikutnya. Riwayat data hanya mencakup beberapa tahun, dan altcoin jauh lebih berisiko daripada Bitcoin. Bukan saran investasi; gunakan dana yang siap Anda tahan dalam jangka panjang.</p>
+    <p class="mt-8 border-l-[3px] border-line py-1 pl-4 text-sm text-muted"><span class="font-semibold text-ink">Catatan:</span> Saran dihitung dari pola harga masa lalu, yang tidak menjamin pergerakan berikutnya. Sinyal beli secara historis jauh lebih tepat daripada sinyal jual. Altcoin jauh lebih berisiko daripada Bitcoin. Bukan saran investasi.</p>
 
     <CalcLinks current="zona-bitcoin" />
   </div>
@@ -180,18 +174,18 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
   const el = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
   const val = (n: string) => inputNum(el(n) as HTMLInputElement);
   const coin = () => el('coin').value;
-  /** Mata uang harga (harga koin, level, rata-rata) dan mata uang modal bisa berbeda. */
+  /** Mata uang harga (harga koin, level) dan mata uang modal bisa berbeda. */
   const isUsd = () => el('currency').value === 'usd';
   const fundUsd = () => el('fund').value === 'usd';
   const fx = () => Math.max(1, val('fx'));
   /** Desimal menyesuaikan besar harga, agar koin murah seperti DOGE tetap terbaca. */
   const usd = (n: number) => `US$${n.toLocaleString('id-ID', { maximumFractionDigits: n < 1 ? 4 : n < 100 ? 2 : 0 })}`;
   const idr = (n: number) => (n < 100 ? `Rp${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}` : rupiah(n));
-  /** Harga: nilai masuk dalam dolar, ditampilkan dalam mata uang harga. Dana (`local`): nilai dan tampilan dalam mata uang modal. */
-  const money = (n: number, local = false) => (local ? (fundUsd() ? usd(n) : rupiah(n)) : isUsd() ? usd(n) : idr(n * fx()));
+  /** Harga: nilai masuk dalam dolar, tampil dalam mata uang harga. Dana (`local`): nilai dolar, tampil dalam mata uang modal. */
+  const money = (n: number, local = false) => (local ? (fundUsd() ? usd(n) : rupiah(n * fx())) : isUsd() ? usd(n) : idr(n * fx()));
   const coins = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: n < 1 ? 6 : n < 100 ? 4 : 2 })} ${coin()}`;
   const num = (n: number, d = 2) => n.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const date = (t: number) => new Date(t).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
+  const signedPct = (n: number) => (Math.abs(n) < 0.05 ? '0%' : `${n > 0 ? '+' : '−'}${pct(Math.abs(n), 1)}`);
 
   async function klines(sym: string, interval: string): Promise<Candle[]> {
     const rows: Candle[] = [];
@@ -205,20 +199,17 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
       start = r[r.length - 1][0] + 1;
     }
   }
-
-  /** Rata-rata bergerak sederhana; null bila data belum cukup. */
   function smaSeries(c: number[], n: number) {
-    const outArr: (number | null)[] = [];
+    const res: (number | null)[] = [];
     let sum = 0;
     c.forEach((v, i) => {
       sum += v;
       if (i >= n) sum -= c[i - n];
-      outArr.push(i >= n - 1 ? sum / n : null);
+      res.push(i >= n - 1 ? sum / n : null);
     });
-    return outArr;
+    return res;
   }
-  function rsiSeries(c: number[], n = 14) {
-    const r: (number | null)[] = [null];
+  function rsiLast(c: number[], n = 14) {
     let g = 0, l = 0;
     for (let i = 1; i < c.length; i++) {
       const ch = c[i] - c[i - 1];
@@ -230,48 +221,45 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
         g = (g * (n - 1) + up) / n;
         l = (l * (n - 1) + dn) / n;
       }
-      r.push(i < n ? null : 100 - 100 / (1 + g / (l || 1e-9)));
     }
-    return r;
+    return 100 - 100 / (1 + g / (l || 1e-9));
+  }
+  const quantile = (sorted: number[], q: number) => sorted[Math.floor(Math.min(1, Math.max(0, q)) * (sorted.length - 1))];
+  const rankOf = (sorted: number[], v: number) => sorted.filter((x) => x <= v).length / sorted.length;
+
+  // Skor pasar 0..100 = 60% peringkat Mayer Multiple + 40% RSI mingguan.
+  const W_RANK = 0.6, W_RSI = 0.4;
+  const BUY_BELOW = 45, SELL_FROM = 75;
+  type Data = { sym: string; price: number; ma200d: number; ma200w: number | null; mayer: number; hist: number[]; rank: number; rsi: number; score: number };
+  let data: Data | null = null;
+  const cache = new Map<string, Data>();
+
+  function analyse(sym: string, d: Candle[], w: Candle[]): Data {
+    const dc = d.map((x) => x.c);
+    const ma200 = smaSeries(dc, 200);
+    const mayers = dc.map((c, i) => (ma200[i] ? c / ma200[i]! : null));
+    const hist = mayers.filter((x): x is number => x !== null).sort((a, b) => a - b);
+    const last = dc.length - 1;
+    const wc = w.map((x) => x.c);
+    const ma200w = smaSeries(wc, 200);
+    const mayer = mayers[last]!;
+    const rank = rankOf(hist, mayer);
+    const rsi = rsiLast(wc);
+    let score = W_RANK * rank * 100 + W_RSI * rsi;
+    // Hanya saat pengembangan: ?skor=80 untuk mencoba tampilan mode lain.
+    if (import.meta.env.DEV) {
+      const s = new URLSearchParams(location.search).get('skor');
+      if (s) score = +s;
+    }
+    return { sym, price: dc[last], ma200d: ma200[last]!, ma200w: ma200w[ma200w.length - 1], mayer, hist, rank, rsi, score };
   }
 
-  // Zona dari peringkat Mayer Multiple hari ini di antara seluruh riwayat koin itu sendiri.
-  const ZONE_EDGES = [0, 0.1, 0.35, 0.7, 0.9, 1];
-  type Zone = { key: string; name: string; note: string };
-  function zoneOf(rank: number): Zone {
-    const alt = coin() !== 'BTC';
-    const risk = alt ? ' Untuk altcoin, murah dibanding sejarahnya belum tentu kesempatan: banyak yang turun dan tidak kembali.' : '';
-    if (rank < 0.1) return { key: 'a', name: 'Sangat murah', note: `Mayer Multiple lebih rendah dari 90% hari dalam sejarah ${coin()}.${alt ? risk : ' Zona ini muncul di sekitar dasar pasar 2018, 2020, dan 2022.'}` };
-    if (rank < 0.35) return { key: 'b', name: 'Murah', note: `Harga di bawah kebiasaannya; secara historis zona yang baik untuk mencicil.${risk}` };
-    if (rank < 0.7) return { key: 'c', name: 'Wajar', note: 'Harga di sekitar rata-rata jangka panjangnya. Cicil rutin tanpa menambah porsi.' };
-    if (rank < 0.9) return { key: 'd', name: 'Mahal', note: 'Harga di atas kebiasaannya. Kurangi porsi beli; ambil untung sebagian bila perlu.' };
-    return { key: 'e', name: 'Sangat mahal', note: `Mayer Multiple lebih tinggi dari 90% hari dalam sejarah ${coin()}, kondisi yang biasanya hanya bertahan singkat.` };
-  }
+  /** Perkiraan harga saat skor menyentuh `target`. RSI ikut bergerak bersama harga, jadi dipakai nilai
+   *  yang biasa terjadi di batas itu: 50 di batas zona DCA, 70 di batas zona jual. */
+  const priceAtScore = (x: Data, target: number) => quantile(x.hist, (target - W_RSI * (target === BUY_BELOW ? 50 : 70)) / (W_RANK * 100)) * x.ma200d;
 
-  // Porsi modal untuk [harga sekarang, level 1, level 2, level 3].
-  const PROFILES: Record<string, { w: number[]; sell: number[]; note: string }> = {
-    konservatif: { w: [15, 25, 30, 30], sell: [20, 20, 20], note: 'Porsi kecil sekarang, lebih banyak disimpan untuk harga yang lebih dalam.' },
-    moderat: { w: [30, 30, 25, 15], sell: [10, 15, 20], note: 'Seimbang antara membeli sekarang dan menunggu harga lebih rendah.' },
-    agresif: { w: [50, 25, 15, 10], sell: [0, 10, 15], note: 'Porsi besar sekarang agar tidak ketinggalan bila harga langsung naik.' },
-  };
-  /** Pengali porsi "sekarang" menurut zona: makin mahal, makin kecil. */
-  const NOW_FACTOR: Record<string, number> = { a: 1.2, b: 1, c: 0.6, d: 0.25, e: 0 };
-  /** Zona ambil untung: Mayer Multiple di persentil 90/95/98 riwayat koin. */
-  const SELL_Q = [0.9, 0.95, 0.98];
-
-  // Warna zona: hijau = murah, kuning = wajar, merah = mahal (sama dengan skala di kartu zona).
-  const ZONE_TEXT: Record<string, string> = {
-    a: 'text-emerald-700 dark:text-emerald-400',
-    b: 'text-emerald-600 dark:text-emerald-300',
-    c: 'text-amber-600 dark:text-amber-400',
-    d: 'text-orange-600 dark:text-orange-400',
-    e: 'text-red-700 dark:text-red-400',
-  };
-  /** Posisi penanda di skala: proporsional di dalam segmen zonanya. */
-  const gaugePos = (rank: number) => {
-    const i = Math.min(4, ZONE_EDGES.findIndex((_, k) => rank < ZONE_EDGES[k + 1]));
-    return ((i + (rank - ZONE_EDGES[i]) / (ZONE_EDGES[i + 1] - ZONE_EDGES[i])) / 5) * 100;
-  };
+  type Mode = 'buy' | 'hold' | 'sell';
+  const modeOf = (s: number): Mode => (s < BUY_BELOW ? 'buy' : s < SELL_FROM ? 'hold' : 'sell');
   const chip = (label: string, tone: 'good' | 'warn' | 'bad' | 'neutral') => {
     const cls = {
       good: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
@@ -281,222 +269,168 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
     }[tone];
     return `<span class="mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${cls}">${label}</span>`;
   };
-  /** Hijau makin tua untuk level makin dalam. */
-  const LEVEL_BG = ['bg-emerald-300 dark:bg-emerald-700', 'bg-emerald-400 dark:bg-emerald-600', 'bg-emerald-500', 'bg-emerald-700 dark:bg-emerald-400'];
   const tone = (n: number) => (n >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400');
+  const th = (cols: string[]) => `<tr class="border-b border-line text-left text-xs text-subtle">${cols.map((c, i) => `<th class="py-2 font-medium${i ? ' text-right' : ''}">${c}</th>`).join('')}</tr>`;
+  const BUY_BG = ['bg-emerald-300 dark:bg-emerald-700', 'bg-emerald-400 dark:bg-emerald-600', 'bg-emerald-500', 'bg-emerald-700 dark:bg-emerald-400'];
+  const SELL_BG = ['bg-orange-300 dark:bg-orange-700', 'bg-orange-400 dark:bg-orange-600', 'bg-red-500', 'bg-red-700 dark:bg-red-400'];
+  const dot = (cls: string) => `<span class="mr-1.5 inline-block size-2.5 rounded-sm align-middle ${cls}"></span>`;
 
-  type Data = {
-    sym: string;
-    since: number;
-    price: number;
-    ma200d: number;
-    ma200w: number | null;
-    mayer: number;
-    mayerHist: number[];
-    rsiW: number;
-    ma111: number | null;
-    ma350x2: number | null;
-    belowWYears: string[];
-    sellLast: (number | null)[];
+  // Porsi modal per level beli; porsi kepemilikan yang dijual per level jual (sengaja kecil, sinyal jual sering terlalu cepat).
+  const PROFILES: Record<string, { buy: number[]; sell: number[]; note: string }> = {
+    konservatif: { buy: [15, 25, 30, 30], sell: [15, 15, 20, 20], note: 'Beli: porsi kecil sekarang, lebih banyak di harga dalam. Jual: total 70% dalam empat tahap.' },
+    moderat: { buy: [30, 30, 25, 15], sell: [10, 10, 15, 15], note: 'Beli: seimbang antara sekarang dan menunggu. Jual: total 50% dalam empat tahap.' },
+    agresif: { buy: [50, 25, 15, 10], sell: [5, 5, 10, 10], note: 'Beli: porsi besar sekarang. Jual: hanya 30%, sisanya ditahan untuk kenaikan lanjutan.' },
   };
-  let data: Data | null = null;
-  const cache = new Map<string, Data>();
 
-  function analyse(sym: string, d: Candle[], w: Candle[]): Data {
-    const dc = d.map((x) => x.c);
-    const ma200 = smaSeries(dc, 200);
-    const ma111 = smaSeries(dc, 111);
-    const ma350 = smaSeries(dc, 350);
-    const wc = w.map((x) => x.c);
-    const ma200w = smaSeries(wc, 200);
-    const rsiW = rsiSeries(wc);
-    const mayerSeries = dc.map((c, i) => (ma200[i] ? c / ma200[i]! : null));
-    const mayerHist = mayerSeries.filter((x): x is number => x !== null).sort((a, b) => a - b);
-    const last = dc.length - 1;
-
-    // Tahun saat penutupan mingguan di bawah rata-rata 200 minggu.
-    const belowWYears = [...new Set(w.filter((x, j) => ma200w[j] && x.c < ma200w[j]!).map((x) => String(new Date(x.t).getUTCFullYear())))];
-    const sellLast = SELL_Q.map((q) => {
-      const m = quantile(mayerHist, q);
-      let t: number | null = null;
-      mayerSeries.forEach((v, i) => {
-        if (v && v >= m) t = d[i].t;
-      });
-      return t;
-    });
-
-    return {
-      sym,
-      since: d[0].t,
-      price: dc[last],
-      ma200d: ma200[last]!,
-      ma200w: ma200w[ma200w.length - 1],
-      mayer: mayerSeries[last]!,
-      mayerHist,
-      rsiW: rsiW[rsiW.length - 1] ?? 50,
-      ma111: ma111[last],
-      ma350x2: ma350[last] && 2 * ma350[last]!,
-      belowWYears,
-      sellLast,
-    };
-  }
-
-  const quantile = (sorted: number[], q: number) => sorted[Math.floor(q * (sorted.length - 1))];
-  const rankOf = (sorted: number[], v: number) => sorted.filter((x) => x <= v).length / sorted.length;
-
-  function renderMarket(x: Data) {
-    const rank = rankOf(x.mayerHist, x.mayer);
-    const z = zoneOf(rank);
-    out('zone').textContent = z.name;
-    out('zone').className = `mt-1 font-serif text-4xl font-semibold ${ZONE_TEXT[z.key]}`;
-    out('zoneNote').textContent = z.note;
-    out('gauge').hidden = false;
-    out('marker').style.left = `${gaugePos(rank)}%`;
-    out('price').textContent = money(x.price);
-    out('ma200d').textContent = money(x.ma200d);
-    out('ma200w').textContent = x.ma200w ? money(x.ma200w) : '–';
-
-    const isBtc = x.sym === 'BTC';
-    const rows: [string, string, string, string][] = [];
-    if (x.ma200w) {
-      const vsW = (x.price / x.ma200w - 1) * 100;
-      rows.push([
-        'Harga vs rata-rata 200 minggu',
-        `${vsW >= 0 ? '+' : '−'}${pct(Math.abs(vsW), 1)}`,
-        vsW < 0
-          ? `Di bawah garis yang biasanya jadi lantai jangka panjang. Penutupan mingguan di bawahnya terjadi pada ${x.belowWYears.join(', ')}.`
-          : 'Di atas lantai jangka panjang. Garis ini sering menjadi area pantulan saat pasar turun dalam.',
-        vsW < 0 ? chip('Murah', 'good') : vsW > 150 ? chip('Mahal', 'bad') : chip('Normal', 'neutral'),
-      ]);
-    }
-    rows.push([
-      'Mayer Multiple',
-      num(x.mayer),
-      `Lebih rendah dari ${pct((1 - rank) * 100, 0)} hari dalam sejarah ${x.sym} sejak ${date(x.since)}. Harga dibagi rata-rata 200 hari.`,
-      rank < 0.35 ? chip(z.name, 'good') : rank < 0.7 ? chip('Wajar', 'warn') : chip(z.name, 'bad'),
-    ]);
-    rows.push([
-      'RSI mingguan (14)',
-      num(x.rsiW, 0),
-      x.rsiW < 30
-        ? `Jenuh jual.${isBtc ? ' Sejak 2018 hanya terjadi di akhir 2018, pertengahan 2022, dan awal 2026.' : ' Tekanan jual sudah sangat besar, meski harga masih bisa turun lagi.'}`
-        : x.rsiW > 80
-          ? 'Jenuh beli. Pasar sedang panas; sering diikuti koreksi, tetapi bisa bertahan berminggu-minggu.'
-          : 'Netral, belum jenuh jual (di bawah 30) atau jenuh beli (di atas 80).',
-      x.rsiW < 30 ? chip('Jenuh jual', 'good') : x.rsiW > 80 ? chip('Panas', 'bad') : chip('Netral', 'neutral'),
-    ]);
-    if (isBtc && x.ma111 && x.ma350x2) {
-      const piGap = (x.ma350x2 / x.ma111 - 1) * 100;
-      rows.push([
-        'Pi Cycle Top',
-        piGap > 0 ? `selisih ${pct(piGap, 0)}` : 'bersilangan',
-        piGap > 0
-          ? 'Rata-rata 111 hari masih di bawah 2× rata-rata 350 hari, jadi sinyal puncak belum muncul. Sinyal ini tepat di 2017 dan April 2021, tetapi tidak muncul di siklus 2024 sampai 2025.'
-          : 'Sinyal puncak muncul. Secara historis berdekatan dengan puncak siklus, tetapi tidak selalu.',
-        piGap > 0 ? chip('Belum puncak', 'good') : chip('Sinyal puncak', 'bad'),
-      ]);
-    }
-    out('indicators').innerHTML = rows.map(([a, b, c, d]) => `<tr><td class="py-3 pr-4 font-medium">${a}</td><td class="py-3 text-right tabular-nums"><span class="font-semibold">${b}</span><br>${d}</td><td class="py-3 pl-4 text-muted">${c}</td></tr>`).join('');
-  }
-
-  function renderPlan() {
+  function render() {
     for (const u of document.querySelectorAll<HTMLElement>('[data-cur]')) u.textContent = fundUsd() ? '(US$)' : '(Rp)';
+    for (const u of document.querySelectorAll<HTMLElement>('[data-unit]')) u.textContent = `(${isUsd() ? 'US$' : 'Rp'} per ${coin()})`;
     for (const u of document.querySelectorAll<HTMLElement>('[data-sym]')) u.textContent = coin();
     for (const f of document.querySelectorAll<HTMLElement>('[data-idr-only]')) f.hidden = isUsd() && fundUsd();
     const profile = PROFILES[el('profile').value] ?? PROFILES.moderat;
     out('profileNote').textContent = profile.note;
     const x = data;
     if (!x || x.sym !== coin()) return;
-    renderMarket(x);
+    const mode = modeOf(x.score);
+    for (const f of document.querySelectorAll<HTMLElement>('[data-for]')) f.hidden = f.dataset.for !== mode;
 
-    // Level beli: harga saat Mayer Multiple di persentil 25/10/5/2 riwayat dan titik terendahnya,
-    // ditambah turun 10/20/30% dari harga sekarang bila harga sudah sangat rendah. Diambil 3 level berjarak ≥7%.
-    const rarity = (p: number) => {
-      const r = rankOf(x.mayerHist, p / x.ma200d);
-      if (r === 0) return 'belum pernah semurah ini';
-      if (r < 0.001) return 'hampir tidak pernah semurah ini';
-      return `hanya ${pct(r * 100, r < 0.01 ? 1 : 0)} hari lebih murah`;
-    };
-    const candidates = [...[0.25, 0.1, 0.05, 0.02].map((q) => quantile(x.mayerHist, q)), x.mayerHist[0]]
-      .map((m) => m * x.ma200d)
-      .concat([0.9, 0.8, 0.7].map((f) => x.price * f))
-      .filter((p) => p < x.price * 0.97)
-      .sort((a, b) => b - a);
-    const levels: { label: string; price: number; rarity: string }[] = [{ label: 'Sekarang', price: x.price, rarity: rarity(x.price) }];
-    for (const p of candidates) {
-      if (levels.length < 4 && p <= levels[levels.length - 1].price * 0.93) levels.push({ label: `Level ${levels.length}`, price: p, rarity: rarity(p) });
+    // Kartu saran.
+    const extreme = x.score < 25;
+    const action = mode === 'buy' ? (extreme ? 'DCA agresif' : 'DCA bertahap') : mode === 'sell' ? 'Jual bertahap' : 'Tahan';
+    const color = mode === 'buy' ? 'text-emerald-700 dark:text-emerald-400' : mode === 'sell' ? 'text-red-700 dark:text-red-400' : 'text-amber-600 dark:text-amber-400';
+    out('action').textContent = action;
+    out('action').className = `mt-1 font-serif text-4xl font-semibold ${color}`;
+    const alt = x.sym !== 'BTC' ? ' Untuk altcoin, murah dibanding sejarahnya belum tentu kesempatan.' : '';
+    out('actionNote').textContent =
+      mode === 'buy'
+        ? `Skor ${Math.round(x.score)} dari 100: harga ${x.sym} ${extreme ? 'sangat murah' : 'murah'} dibanding sejarahnya. Saatnya mencicil, bukan menjual.${alt}`
+        : mode === 'sell'
+          ? `Skor ${Math.round(x.score)} dari 100: harga ${x.sym} sangat mahal dibanding sejarahnya. Saatnya menjual sebagian secara bertahap, bukan menambah.`
+          : `Skor ${Math.round(x.score)} dari 100: harga di wilayah wajar. Tidak perlu menambah besar-besaran atau menjual; tunggu sampai masuk zona beli atau zona jual.`;
+    out('gauge').hidden = false;
+    out('marker').style.left = `${Math.min(100, Math.max(0, x.score))}%`;
+    out('stats').innerHTML = [
+      ['Harga', money(x.price)],
+      ['Batas zona DCA (perkiraan)', `di bawah ${money(priceAtScore(x, BUY_BELOW))}`],
+      ['Batas zona jual (perkiraan)', `di atas ${money(priceAtScore(x, SELL_FROM))}`],
+    ]
+      .map(([a, b]) => `<div><dt class="text-subtle">${a}</dt><dd class="mt-0.5 text-base font-semibold tabular-nums">${b}</dd></div>`)
+      .join('');
+
+    // Dasar keputusan.
+    const vsW = x.ma200w ? (x.price / x.ma200w - 1) * 100 : null;
+    const rows: [string, string, string, string][] = [
+      ['Skor pasar', `${Math.round(x.score)} / 100`, `60% posisi Mayer Multiple + 40% RSI mingguan. Di bawah ${BUY_BELOW} = DCA, ${SELL_FROM} ke atas = jual bertahap.`, mode === 'buy' ? chip(action, 'good') : mode === 'sell' ? chip(action, 'bad') : chip('Tahan', 'warn')],
+      ['Mayer Multiple', num(x.mayer), `Harga dibagi rata-rata 200 hari. Lebih ${x.rank < 0.5 ? 'rendah' : 'tinggi'} dari ${pct((x.rank < 0.5 ? 1 - x.rank : x.rank) * 100, 0)} hari dalam sejarah ${x.sym}.`, x.rank < 0.35 ? chip('Murah', 'good') : x.rank > 0.85 ? chip('Mahal', 'bad') : chip('Normal', 'neutral')],
+      ['RSI mingguan (14)', num(x.rsi, 0), x.rsi < 30 ? 'Jenuh jual: tekanan jual sudah sangat besar.' : x.rsi > 75 ? 'Jenuh beli: pasar sedang panas.' : 'Di antara jenuh jual (30) dan jenuh beli (75).', x.rsi < 30 ? chip('Jenuh jual', 'good') : x.rsi > 75 ? chip('Panas', 'bad') : chip('Netral', 'neutral')],
+    ];
+    if (vsW !== null) rows.push(['Harga vs rata-rata 200 minggu', signedPct(vsW), 'Pembanding tambahan, tidak ikut skor. Di bawah garis ini biasanya area dasar jangka panjang.', vsW < 0 ? chip('Di bawah', 'good') : chip('Di atas', 'neutral')]);
+    out('indicators').innerHTML = rows.map(([a, b, c, d]) => `<tr><td class="py-3 pr-4 font-medium">${a}</td><td class="py-3 text-right tabular-nums"><span class="font-semibold">${b}</span><br>${d}</td><td class="py-3 pl-4 text-muted">${c}</td></tr>`).join('');
+
+    const toUsdFund = (n: number) => (fundUsd() ? n : n / fx());
+    const priceToUsd = (n: number) => (isUsd() ? n : n / fx());
+    out('alloc').innerHTML = '';
+    out('summarySection').hidden = mode === 'hold';
+    out('planWrap').hidden = mode === 'hold';
+    out('inputs').hidden = mode === 'hold';
+
+    if (mode === 'hold') {
+      out('planTitle').textContent = 'Belum ada aksi';
+      out('planIntro').textContent = `Rencana DCA akan muncul bila harga turun di bawah sekitar ${money(priceAtScore(x, BUY_BELOW))}, dan rencana jual bertahap muncul bila harga naik di atas sekitar ${money(priceAtScore(x, SELL_FROM))}. Angka ini perkiraan karena RSI ikut berubah bersama harga.`;
+      out('plan').innerHTML = '';
+      out('planNote').textContent = 'Bila tetap ingin mencicil, lakukan dalam jumlah kecil dan rutin.';
+      return;
     }
-    const zone = zoneOf(rankOf(x.mayerHist, x.mayer));
-    const raw = levels.map((_, i) => profile.w[i] * (i === 0 ? NOW_FACTOR[zone.key] : 1));
-    const total = raw.reduce((a, b) => a + b, 0) || 1;
-    const capital = val('capital');
-    const toUsd = (n: number) => (fundUsd() ? n : n / fx());
 
-    // Per level, lalu kumulatif untuk ringkasan "kalau level tercapai".
-    let held = 0, spent = 0;
+    if (mode === 'buy') {
+      // Level beli: Mayer di persentil 25/10/5/2 dan titik terendahnya, ditambah turun 10/20/30% bila harga sudah sangat rendah.
+      const rarity = (p: number) => {
+        const r = rankOf(x.hist, p / x.ma200d);
+        if (r === 0) return 'belum pernah semurah ini';
+        if (r < 0.001) return 'hampir tidak pernah semurah ini';
+        return `hanya ${pct(r * 100, r < 0.01 ? 1 : 0)} hari lebih murah`;
+      };
+      const cands = [...[0.25, 0.1, 0.05, 0.02].map((q) => quantile(x.hist, q)), x.hist[0]].map((m) => m * x.ma200d).concat([0.9, 0.8, 0.7].map((f) => x.price * f)).sort((a, b) => b - a);
+      const levels = [{ price: x.price, why: rarity(x.price) }];
+      for (const p of cands) if (levels.length < 4 && p <= levels[levels.length - 1].price * 0.93) levels.push({ price: p, why: rarity(p) });
+      const weights = levels.map((_, i) => profile.buy[i] * (i === 0 && extreme ? 1.2 : 1));
+      const total = weights.reduce((a, b) => a + b, 0);
+      const capital = toUsdFund(val('capital'));
+      let held = 0, spent = 0;
+      const steps = levels.map((l, i) => {
+        const amt = (capital * weights[i]) / total;
+        const got = amt / l.price;
+        held += got;
+        spent += amt;
+        return { ...l, i, label: i ? `Level ${i}` : 'Sekarang', amt, got, held, spent, share: weights[i] / total };
+      });
+      out('planTitle').textContent = 'Rencana DCA per level';
+      out('planIntro').textContent = 'Beli sebagian sekarang, lalu pasang order beli di level yang lebih rendah. Level diambil dari harga yang dalam sejarah jarang terjadi.';
+      out('alloc').innerHTML = capital > 0 ? `<p class="mb-2 text-xs text-subtle">Pembagian modal</p><div class="flex h-7 gap-0.5 overflow-hidden rounded-md text-[11px] font-semibold text-white">${steps.map((s) => `<span class="flex items-center justify-center ${BUY_BG[s.i]}" style="flex:${s.share}">${pct(s.share * 100, 0)}</span>`).join('')}</div>` : '';
+      out('planHead').innerHTML = th(['Level', 'Harga beli', 'Sejarah', 'Dana', `${x.sym} didapat`]);
+      out('plan').innerHTML = capital > 0 ? steps.map((s) => `<tr><td class="py-2">${dot(BUY_BG[s.i])}${s.label}</td><td class="py-2 text-right font-medium text-emerald-700 dark:text-emerald-400">${money(s.price)}</td><td class="py-2 text-right text-subtle">${s.why}</td><td class="py-2 text-right font-medium">${money(s.amt, true)} <span class="text-subtle">(${pct(s.share * 100, 0)})</span></td><td class="py-2 text-right">${coins(s.got)}</td></tr>`).join('') : '<tr><td class="py-3 text-subtle" colspan="5">Isi modal untuk melihat rencana.</td></tr>';
+      out('planNote').textContent = capital > 0 ? `Beli ${money(steps[0].amt, true)} sekarang. Level dihitung ulang dari rata-rata 200 hari yang terus bergerak, jadi cek halaman ini setiap minggu. Bila harga naik sebelum level bawah tersentuh, sisa dana bisa dicicil rutin per bulan.` : '';
+      out('summaryIntro').textContent = 'Hasil bila pembelian berhenti di level tertentu. Dana untuk level yang tidak tersentuh tetap menjadi sisa dana.';
+      out('summaryHead').innerHTML = th(['Tercapai sampai', 'Dana terpakai', 'Sisa dana', `Total ${x.sym}`, 'Rata-rata (BEP)', 'Bila kembali ke harga sekarang']);
+      out('summary').innerHTML =
+        capital > 0
+          ? steps
+              .map((s) => {
+                const avg = s.spent / s.held;
+                const back = (x.price / avg - 1) * 100;
+                const name = s.i === 0 ? 'Hanya beli sekarang' : s.i === steps.length - 1 ? `Semua level (${s.label})` : `Sampai ${s.label}`;
+                return `<tr><td class="py-2">${dot(BUY_BG[s.i])}${name}</td><td class="py-2 text-right">${money(s.spent, true)}</td><td class="py-2 text-right text-subtle">${capital - s.spent > capital * 0.001 ? money(capital - s.spent, true) : '–'}</td><td class="py-2 text-right">${coins(s.held)}</td><td class="py-2 text-right font-semibold">${money(avg)}</td><td class="py-2 text-right font-medium ${tone(back)}">${signedPct(back)}</td></tr>`;
+              })
+              .join('')
+          : '';
+      return;
+    }
+
+    // Mode jual: jual sebagian sekarang, sisanya di level lebih tinggi (Mayer di persentil 95/98/99,5 atau naik 10/20/35%).
+    const cands = [0.95, 0.98, 0.995].map((q) => quantile(x.hist, q) * x.ma200d).concat([1.1, 1.2, 1.35].map((f) => x.price * f)).sort((a, b) => a - b);
+    const levels = [{ price: x.price, why: 'Harga saat ini' }];
+    for (const p of cands) {
+      if (levels.length >= 4 || p < levels[levels.length - 1].price * 1.07) continue;
+      const r = rankOf(x.hist, p / x.ma200d);
+      levels.push({ price: p, why: r >= 0.999 ? 'belum pernah semahal ini' : `lebih mahal dari ${pct(r * 100, r > 0.99 ? 1 : 0)} hari` });
+    }
+    const holding = Math.max(0, parseFloat((el('holding') as HTMLInputElement).value.replace(',', '.')) || 0);
+    const cost = val('cost') > 0 ? priceToUsd(val('cost')) : 0;
+    let sold = 0, cash = 0, gain = 0;
     const steps = levels.map((l, i) => {
-      const amt = (capital * raw[i]) / total;
-      const got = amt > 0 ? toUsd(amt) / l.price : 0;
-      held += got;
-      spent += amt;
-      return { ...l, i, amt, got, held, spent };
+      const qty = (holding * profile.sell[i]) / 100;
+      sold += qty;
+      cash += qty * l.price;
+      if (cost) gain += qty * (l.price - cost);
+      return { ...l, i, label: i ? `Level ${i}` : 'Sekarang', qty, sold, cash, gain, share: profile.sell[i] };
     });
-
-    out('plan').innerHTML =
-      capital > 0
-        ? steps
-            .map((s) =>
-              s.amt > 0
-                ? `<tr><td class="py-2"><span class="mr-1.5 inline-block size-2.5 rounded-sm align-middle ${LEVEL_BG[s.i]}"></span>${s.label}</td><td class="py-2 text-right font-medium text-emerald-700 dark:text-emerald-400">${money(s.price)}</td><td class="py-2 text-right text-subtle">${s.rarity}</td><td class="py-2 text-right font-medium">${money(s.amt, true)} <span class="text-subtle">(${pct((raw[s.i] / total) * 100, 0)})</span></td><td class="py-2 text-right">${coins(s.got)}</td></tr>`
-                : `<tr><td class="py-2">${s.label}</td><td class="py-2 text-right">${money(s.price)}</td><td class="py-2 text-right text-subtle">${s.rarity}</td><td class="py-2 text-right">–</td><td class="py-2 text-right">–</td></tr>`,
-            )
-            .join('')
-        : '<tr><td class="py-3 text-subtle" colspan="5">Isi modal untuk melihat rencana.</td></tr>';
-
-    out('alloc').innerHTML =
-      capital > 0
-        ? `<p class="mb-2 text-xs text-subtle">Pembagian modal</p><div class="flex h-7 gap-0.5 overflow-hidden rounded-md text-[11px] font-semibold text-white">${levels
-            .map((l, i) => (raw[i] > 0 ? `<span class="flex items-center justify-center ${LEVEL_BG[i]}" style="flex:${raw[i]}" title="${l.label}">${pct((raw[i] / total) * 100, 0)}</span>` : ''))
-            .join('')}</div>`
-        : '';
-
+    const kept = 100 - steps.reduce((a, s) => a + s.share, 0);
+    out('planTitle').textContent = 'Rencana jual bertahap';
+    out('planIntro').textContent = 'Jual sebagian sekarang dan pasang order jual di level yang lebih tinggi. Sinyal jual secara historis sering muncul terlalu cepat, jadi porsinya kecil dan sebagian koin tetap ditahan.';
+    out('alloc').innerHTML = holding > 0 ? `<p class="mb-2 text-xs text-subtle">Porsi dari kepemilikan yang dijual</p><div class="flex h-7 gap-0.5 overflow-hidden rounded-md text-[11px] font-semibold text-white">${steps.map((s) => `<span class="flex items-center justify-center ${SELL_BG[s.i]}" style="flex:${s.share}">${s.share}%</span>`).join('')}<span class="flex items-center justify-center bg-line text-muted" style="flex:${kept}">${kept}% ditahan</span></div>` : '';
+    out('planHead').innerHTML = th(['Level', 'Harga jual', 'Sejarah', 'Dijual', cost ? 'Untung per level' : 'Hasil penjualan']);
+    out('plan').innerHTML = holding > 0 ? steps.map((s) => `<tr><td class="py-2">${dot(SELL_BG[s.i])}${s.label}</td><td class="py-2 text-right font-medium text-red-700 dark:text-red-400">${money(s.price)}</td><td class="py-2 text-right text-subtle">${s.why}</td><td class="py-2 text-right font-medium">${coins(s.qty)} <span class="text-subtle">(${s.share}%)</span></td><td class="py-2 text-right">${cost ? `<span class="${tone(s.price - cost)}">${signedPct((s.price / cost - 1) * 100)}</span>` : money(s.qty * s.price, true)}</td></tr>`).join('') : '<tr><td class="py-3 text-subtle" colspan="5">Isi jumlah koin yang dimiliki.</td></tr>';
+    out('planNote').textContent = holding > 0 ? `Jual ${coins(steps[0].qty)} sekarang. Level dihitung ulang setiap kali halaman dibuka; bila harga turun kembali ke zona tahan, hentikan penjualan.` : '';
+    out('summaryIntro').textContent = 'Hasil bila penjualan berhenti di level tertentu.';
+    out('summaryHead').innerHTML = th(['Tercapai sampai', 'Total terjual', 'Sisa koin', 'Uang didapat', 'Harga jual rata-rata', ...(cost ? ['Untung terealisasi'] : [])]);
     out('summary').innerHTML =
-      capital > 0
+      holding > 0
         ? steps
-            .filter((s) => s.held > 0)
             .map((s) => {
-              const avg = toUsd(s.spent) / s.held;
-              const back = (x.price / avg - 1) * 100;
-              const name = s.i === 0 ? 'Hanya beli sekarang' : s.i === steps.length - 1 ? `Semua level (${s.label})` : `Sampai ${s.label}`;
-              return `<tr><td class="py-2"><span class="mr-1.5 inline-block size-2.5 rounded-sm align-middle ${LEVEL_BG[s.i]}"></span>${name}</td><td class="py-2 text-right">${money(s.spent, true)}</td><td class="py-2 text-right text-subtle">${capital - s.spent > 0.5 ? money(capital - s.spent, true) : '–'}</td><td class="py-2 text-right">${coins(s.held)}</td><td class="py-2 text-right font-semibold">${money(avg)}</td><td class="py-2 text-right font-medium ${tone(back)}">${Math.abs(back) < 0.05 ? '0%' : `${back > 0 ? '+' : '−'}${pct(Math.abs(back), 1)}`}</td></tr>`;
+              const name = s.i === 0 ? 'Hanya jual sekarang' : s.i === steps.length - 1 ? `Semua level (${s.label})` : `Sampai ${s.label}`;
+              return `<tr><td class="py-2">${dot(SELL_BG[s.i])}${name}</td><td class="py-2 text-right">${coins(s.sold)}</td><td class="py-2 text-right text-subtle">${coins(holding - s.sold)}</td><td class="py-2 text-right font-semibold">${money(s.cash, true)}</td><td class="py-2 text-right">${money(s.cash / s.sold)}</td>${cost ? `<td class="py-2 text-right font-medium ${tone(s.gain)}">${s.gain >= 0 ? '+' : '−'}${money(Math.abs(s.gain), true)}</td>` : ''}</tr>`;
             })
             .join('')
         : '';
-
-    const firstShare = raw[0] / total;
-    out('planNote').textContent =
-      capital > 0
-        ? `${firstShare > 0 ? `Beli ${money(capital * firstShare, true)} sekarang, lalu pasang order di level berikutnya.` : 'Zona saat ini mahal, jadi tidak ada pembelian di harga sekarang.'} ` +
-          'Level dihitung ulang dari rata-rata 200 hari yang terus bergerak, jadi cek halaman ini setiap minggu. ' +
-          'Bila harga naik meninggalkan zona murah sebelum level bawah tersentuh, sisa dana bisa dicicil rutin per bulan.'
-        : '';
-
-    out('sell').innerHTML = SELL_Q.map((q, i) => {
-      const t = x.sellLast[i];
-      const share = profile.sell[i];
-      const m = quantile(x.mayerHist, q);
-      const p = m * x.ma200d;
-      return `<tr><td class="py-2">${num(m)}× <span class="text-subtle">(lebih mahal dari ${pct(q * 100, 0)} hari)</span></td><td class="py-2 text-right font-medium ${i ? 'text-red-700 dark:text-red-400' : 'text-orange-600 dark:text-orange-400'}">${money(p)}</td><td class="py-2 text-right">${share ? `${share}% dari ${x.sym}` : 'tahan'}</td><td class="py-2 text-right text-subtle">${t ? date(t) : 'belum pernah'}</td></tr>`;
-    }).join('');
   }
 
-  async function loadCoin() {
+  async function load() {
     const sym = coin();
     data = cache.get(sym) ?? null;
     if (!data) {
-      out('zone').textContent = 'Memuat data…';
-      out('zone').className = 'mt-1 font-serif text-4xl font-semibold';
-      out('zoneNote').textContent = '';
+      out('action').textContent = 'Memuat data…';
+      out('action').className = 'mt-1 font-serif text-4xl font-semibold';
+      out('actionNote').textContent = '';
       out('gauge').hidden = true;
       try {
         const [d, w] = await Promise.all([klines(sym, '1d'), klines(sym, '1w')]);
@@ -504,15 +438,15 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
         cache.set(sym, analyse(sym, d, w));
       } catch {
         if (coin() !== sym) return;
-        out('zone').textContent = 'Data belum bisa dimuat';
-        out('zoneNote').textContent = 'Gagal mengambil data harga dari Binance. Coba muat ulang halaman beberapa saat lagi.';
+        out('action').textContent = 'Data belum bisa dimuat';
+        out('actionNote').textContent = 'Gagal mengambil data harga dari Binance. Coba muat ulang halaman beberapa saat lagi.';
         out('indicators').innerHTML = '';
         return;
       }
       if (coin() !== sym) return;
       data = cache.get(sym)!;
     }
-    renderPlan();
+    render();
   }
 
   // Kurs rupiah dari ticker situs (USDT di Indodax).
@@ -525,7 +459,7 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
       const fxEl = el('fx') as HTMLInputElement;
       if (!fxEl.dataset.typed) fxEl.value = Math.round(parseNum(q.value)).toLocaleString('id-ID');
       out('fxNote').textContent = 'Terisi otomatis dari kurs USDT di Indodax. Bisa diubah.';
-      renderPlan();
+      render();
     } catch {}
   }
 
@@ -533,19 +467,19 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
   bindMoneyInputs(form);
   el('fx').addEventListener('input', () => ((el('fx') as HTMLInputElement).dataset.typed = '1'));
   // Ganti mata uang modal: modal ikut dikonversi agar angkanya tetap bermakna.
-  let lastCurrency = el('fund').value;
+  let lastFund = el('fund').value;
   el('fund').addEventListener('change', () => {
     const to = el('fund').value;
-    if (to === lastCurrency) return;
-    lastCurrency = to;
+    if (to === lastFund) return;
+    lastFund = to;
     const cap = val('capital');
     if (cap > 0) (el('capital') as HTMLInputElement).value = Math.round(to === 'usd' ? cap / fx() : cap * fx()).toLocaleString('id-ID');
     form.dispatchEvent(new Event('input'));
   });
-  el('coin').addEventListener('change', loadCoin);
-  form.addEventListener('input', renderPlan);
-  form.addEventListener('change', renderPlan);
-  renderPlan();
+  el('coin').addEventListener('change', load);
+  form.addEventListener('input', render);
+  form.addEventListener('change', render);
+  render();
   loadFx();
-  loadCoin();
+  load();
 </script>
