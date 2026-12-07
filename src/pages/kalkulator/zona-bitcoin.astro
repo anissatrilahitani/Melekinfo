@@ -257,8 +257,25 @@ const usd0 = (n: number) => `US$${n.toLocaleString('id-ID')}`;
   const RED = 'text-red-700 dark:text-red-400';
   const AMBER = 'text-amber-600 dark:text-amber-400';
 
+  // Operator seluler tertentu memblokir Binance/Bybit: semua data lewat proxy /api/ext milik situs.
+  const HOSTS: Record<string, string> = {
+    'data-api.binance.vision': 'binance',
+    'fapi.binance.com': 'fapi',
+    'api.bybit.com': 'bybit',
+    'api.alternative.me': 'fng',
+    'community-api.coinmetrics.io': 'cm',
+  };
+  function via(url: string): string {
+    const u = new URL(url);
+    const h = HOSTS[u.hostname];
+    if (!h) return url;
+    u.searchParams.set('h', h);
+    u.searchParams.set('p', u.pathname);
+    return `/api/ext?${u.searchParams.toString()}`;
+  }
+
   async function getJson<T>(url: string): Promise<T> {
-    const r = await fetch(url);
+    const r = await fetch(via(url));
     if (!r.ok) throw new Error(String(r.status));
     return (await r.json()) as T;
   }
@@ -757,7 +774,7 @@ const usd0 = (n: number) => `US$${n.toLocaleString('id-ID')}`;
     const x = data;
     if (!x || document.hidden) return;
     try {
-      const r = await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT');
+      const r = await fetch(via('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT'));
       const p = Number(((await r.json()) as { price: string }).price);
       if (!p || data !== x) return;
       x.price = p;
