@@ -284,6 +284,7 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
     lastWeekClose: number;
     lastWeekMa: number;
     flips: Flip[];
+    updated: number; // waktu harga terakhir diperbarui
   };
   let data: Data | null = null;
   const cache = new Map<string, Data>();
@@ -328,7 +329,7 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
       if (q.get('tren')) { tUp = q.get('tren') === 'naik'; wsf = Number(q.get('minggu') ?? 10); }
       if (q.get('val')) { rank = [0.05, 0.2, 0.5, 0.8, 0.95][Number(q.get('val'))]; metricNow = quantile(hist, rank); }
     }
-    return { sym, price, ma200: ma200[last]!, ma50: ma50[last]!, rsi: rsiLast(c), metric, metricNow, hist, base, rank, trendUp: tUp, weeksSinceFlip: wsf, lastWeekClose: lw.c, lastWeekMa: lw.ma, flips };
+    return { sym, price, ma200: ma200[last]!, ma50: ma50[last]!, rsi: rsiLast(c), metric, metricNow, hist, base, rank, trendUp: tUp, weeksSinceFlip: wsf, lastWeekClose: lw.c, lastWeekMa: lw.ma, flips, updated: Date.now() };
   }
 
   type Mode = 'accumulate' | 'momentum' | 'wait' | 'hold' | 'trim' | 'exit';
@@ -407,8 +408,9 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
     ].join('');
     out('gauge').hidden = false;
     out('marker').style.left = `${gaugePos(x.rank)}%`;
+    const clock = new Date(x.updated).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     out('stats').innerHTML = [
-      ['Harga', money(x.price)],
+      [`Harga <span class="text-xs">(live, ${clock})</span>`, money(x.price)],
       [x.trendUp ? 'Tren patah bila tutup mingguan di bawah' : 'Tren naik bila tutup mingguan di atas', money(x.ma200)],
       x.metric === 'MVRV' ? ['Harga rata-rata pemegang (MVRV 1)', money(x.base)] : ['Batas zona sangat murah', money(quantile(x.hist, 0.1) * x.base)],
     ]
@@ -615,6 +617,26 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
     form.dispatchEvent(new Event('input'));
   });
   el('coin').addEventListener('change', load);
+
+  // Harga live tiap 10 detik; valuasi dan saran ikut dihitung ulang. Tren mingguan tidak berubah di tengah minggu.
+  // Berhenti saat tab tidak terlihat agar tidak membebani perangkat dan API.
+  async function tick() {
+    const x = data;
+    if (!x || document.hidden || x.sym !== coin()) return;
+    if (import.meta.env.DEV && /[?&](val|tren)=/.test(location.search)) return;
+    try {
+      const r = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${x.sym}USDT`);
+      const p = Number(((await r.json()) as { price: string }).price);
+      if (!p || data !== x) return;
+      x.price = p;
+      x.metricNow = p / x.base;
+      x.rank = rankOf(x.hist, x.metricNow);
+      x.updated = Date.now();
+      render();
+    } catch {}
+  }
+  setInterval(tick, 10_000);
+  document.addEventListener('visibilitychange', () => !document.hidden && tick());
   form.addEventListener('input', render);
   form.addEventListener('change', render);
   render();
