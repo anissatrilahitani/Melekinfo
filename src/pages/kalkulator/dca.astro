@@ -41,12 +41,25 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
           <small>Untuk Bitcoin, Ethereum, dan emas, harga terkini bisa diisi otomatis.</small>
         </label>
         <label class="calc-field">
-          <span>Mata uang</span>
+          <span>Dana dalam</span>
+          <select name="fund">
+            <option value="idr">Rupiah</option>
+            <option value="usd">Dolar AS</option>
+          </select>
+          <small>Untuk modal, dana tiap tahap, nilai posisi, dan untung/rugi.</small>
+        </label>
+        <label class="calc-field">
+          <span>Harga dalam</span>
           <select name="currency">
             <option value="idr">Rupiah</option>
             <option value="usd">Dolar AS</option>
           </select>
-          <small>Semua modal, dana, harga, dan hasil memakai mata uang ini.</small>
+          <small>Untuk harga beli, harga saat ini, dan BEP.</small>
+        </label>
+        <label class="calc-field" data-mixed-only hidden>
+          <span>Kurs dolar (Rp per US$1)</span>
+          <input name="fx" data-money inputmode="numeric" value="18300" />
+          <small>Dipakai karena mata uang dana dan harga berbeda. <button type="button" class="underline hover:text-accent" data-fill="fx">Isi kurs terkini</button> <span data-fx-note></span></small>
         </label>
         <label class="calc-field">
           <span>Biaya beli (%)</span>
@@ -141,53 +154,67 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
   const el = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
   const val = (n: string) => inputNum(el(n) as HTMLInputElement);
 
-  const isUsd = () => el('currency').value === 'usd';
+  // Dua mata uang: dana (modal, nilai, untung/rugi) dan harga (harga beli, BEP, simulasi).
+  type Cur = 'idr' | 'usd';
+  const fundCur = () => el('fund').value as Cur;
+  const priceCur = () => el('currency').value as Cur;
+  const mixed = () => fundCur() !== priceCur();
+  const fmt = (c: Cur, n: number) => (c === 'usd' ? `US$${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}` : rupiah(n));
+  const fund = (n: number) => fmt(fundCur(), n);
+  const price = (n: number) => fmt(priceCur(), n);
+  /** Pengali dari mata uang dana ke mata uang harga. */
+  const toPrice = () => {
+    if (!mixed()) return 1;
+    const fx = Math.max(1, val('fx'));
+    return fundCur() === 'idr' ? 1 / fx : fx;
+  };
   const unitLabel = () => {
     const a = el('asset').value;
     return a === 'btc' ? 'BTC' : a === 'eth' ? 'ETH' : a === 'gold' ? 'gram' : 'unit';
   };
-  const money = (n: number) => (isUsd() ? `US$${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}` : rupiah(n));
   const units = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: n < 1 ? 8 : 4 })} ${unitLabel()}`;
-  const signed = (n: number) => `${n >= 0 ? '+' : '−'}${money(Math.abs(n))}`;
+  const signed = (n: number) => `${n >= 0 ? '+' : '−'}${fund(Math.abs(n))}`;
   const signedPct = (n: number) => `${n >= 0 ? '+' : '−'}${pct(Math.abs(n), 1)}`;
   const tone = (n: number) => (n >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400');
+  const sym = (c: Cur) => (c === 'usd' ? 'US$' : 'Rp');
 
   function calc() {
-    const usd = isUsd();
+    const k = toPrice();
     const fee = Math.min(5, Math.max(0, val('fee'))) / 100;
-    for (const u of document.querySelectorAll<HTMLElement>('[data-unit]')) u.textContent = `(${usd ? 'US$' : 'Rp'} per ${unitLabel()})`;
-    for (const u of document.querySelectorAll<HTMLElement>('[data-cur]')) u.textContent = usd ? '(US$)' : '(Rp)';
+    for (const u of document.querySelectorAll<HTMLElement>('[data-unit]')) u.textContent = `(${sym(priceCur())} per ${unitLabel()})`;
+    for (const u of document.querySelectorAll<HTMLElement>('[data-cur]')) u.textContent = `(${sym(fundCur())})`;
+    for (const f of document.querySelectorAll<HTMLElement>('[data-mixed-only]')) f.hidden = !mixed();
 
-    // Semua angka dalam satu mata uang pilihan. Jumlah aset = dana / harga.
+    // Modal dan dana dalam mata uang dana; harga dalam mata uang harga. Jumlah aset = dana × k / harga.
     const capital0 = val('capital');
     const avg0 = val('avg');
     let capital = capital0 > 0 && avg0 > 0 ? capital0 : 0;
-    let held = capital ? capital0 / avg0 : 0;
+    let held = capital ? (capital0 * k) / avg0 : 0;
     const rows: string[] = [];
-    if (held) rows.push(`<tr><td class="py-2">Posisi awal</td><td class="py-2 text-right">${money(avg0)}</td><td class="py-2 text-right">${units(held)}</td><td class="py-2 text-right">${money(capital)}</td><td class="py-2 text-right font-medium">${money(avg0)}</td></tr>`);
+    if (held) rows.push(`<tr><td class="py-2">Posisi awal</td><td class="py-2 text-right">${price(avg0)}</td><td class="py-2 text-right">${units(held)}</td><td class="py-2 text-right">${fund(capital)}</td><td class="py-2 text-right font-medium">${price(avg0)}</td></tr>`);
     let added = 0;
     for (let i = 0; i < STEPS; i++) {
       const amt = val(`amt${i}`);
       const px = val(`px${i}`);
       if (amt <= 0 || px <= 0) continue;
-      const got = (amt * (1 - fee)) / px;
+      const got = (amt * (1 - fee) * k) / px;
       held += got;
       capital += amt;
       added += amt;
-      rows.push(`<tr><td class="py-2">${i + 1}</td><td class="py-2 text-right">${money(px)}</td><td class="py-2 text-right">${units(got)}</td><td class="py-2 text-right">${money(capital)}</td><td class="py-2 text-right font-medium">${money(capital / held)}</td></tr>`);
+      rows.push(`<tr><td class="py-2">${i + 1}</td><td class="py-2 text-right">${price(px)}</td><td class="py-2 text-right">${units(got)}</td><td class="py-2 text-right">${fund(capital)}</td><td class="py-2 text-right font-medium">${price((capital * k) / held)}</td></tr>`);
     }
 
-    const avg = held ? capital / held : 0;
+    const avg = held ? (capital * k) / held : 0;
     const now = val('now');
-    const value = held * now;
-    out('avg').textContent = held ? money(avg) : '–';
-    out('avgNote').textContent = held && avg0 > 0 && capital0 > 0 && added ? `Turun ${pct((1 - avg / avg0) * 100, 1)} dari rata-rata awal ${money(avg0)}.` : '';
-    out('capital').textContent = money(capital);
+    const value = (held * now) / k;
+    out('avg').textContent = held ? price(avg) : '–';
+    out('avgNote').textContent = held && avg0 > 0 && capital0 > 0 && added ? `Turun ${pct((1 - avg / avg0) * 100, 1)} dari rata-rata awal ${price(avg0)}.` : '';
+    out('capital').textContent = fund(capital);
     out('units').textContent = held ? units(held) : '–';
-    out('added').textContent = money(added);
+    out('added').textContent = fund(added);
     const pnl = out('pnl');
     if (held && now > 0) {
-      out('value').textContent = money(value);
+      out('value').textContent = fund(value);
       pnl.textContent = `${signed(value - capital)} (${signedPct(((value - capital) / capital) * 100)})`;
       pnl.className = `mt-0.5 text-base font-semibold tabular-nums ${tone(value - capital)}`;
       out('need').textContent = now >= avg ? 'Sudah di atas BEP' : `+${pct((avg / now - 1) * 100, 1)}`;
@@ -207,13 +234,13 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
     points.sort((a, b) => a[1] - b[1]);
     out('scenarios').innerHTML = held
       ? points.map(([label, p]) => {
-          const v = held * p;
-          return `<tr><td class="py-2">${money(p)} <span class="text-subtle">(${label})</span></td><td class="py-2 text-right">${money(v)}</td><td class="py-2 text-right ${tone(v - capital)}">${signed(v - capital)}</td></tr>`;
+          const v = (held * p) / k;
+          return `<tr><td class="py-2">${price(p)} <span class="text-subtle">(${label})</span></td><td class="py-2 text-right">${fund(v)}</td><td class="py-2 text-right ${tone(v - capital)}">${signed(v - capital)}</td></tr>`;
         }).join('')
       : '';
   }
 
-  // Harga terkini dari ticker situs (Indodax, dalam rupiah). Untuk mode dolar, dibagi kurs USDT.
+  // Harga terkini dari ticker situs (Indodax, dalam rupiah). Untuk harga dolar, dibagi kurs USDT.
   let market: Record<string, number> | null = null;
   async function loadMarket() {
     if (market) return market;
@@ -224,64 +251,76 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
     return market;
   }
   const note = document.querySelector<HTMLElement>('[data-fill-note]')!;
+  const fxNote = document.querySelector<HTMLElement>('[data-fx-note]')!;
+  const setNum = (n: string, v: number) => ((el(n) as HTMLInputElement).value = Math.round(v).toLocaleString('id-ID'));
   async function fill(what: string) {
+    const target = what === 'fx' ? fxNote : note;
     try {
       const m = await loadMarket();
-      if (isUsd() && !m.usd) throw new Error('kurs');
-      if (what === 'now') {
+      if (what === 'fx') {
+        if (!m.usd) throw new Error('kurs');
+        setNum('fx', m.usd);
+        fxNote.textContent = '(sumber: Indodax)';
+      } else {
         const idr = m[el('asset').value];
         if (!idr) {
           note.textContent = 'Harga otomatis hanya untuk Bitcoin, Ethereum, dan emas.';
           return;
         }
-        const p = isUsd() ? idr / m.usd : idr;
-        (el('now') as HTMLInputElement).value = Math.round(p).toLocaleString('id-ID');
+        if (priceCur() === 'usd' && !m.usd) throw new Error('kurs');
+        setNum('now', priceCur() === 'usd' ? idr / m.usd : idr);
         note.textContent = '(sumber: Indodax)';
       }
       form.dispatchEvent(new Event('input'));
     } catch {
-      note.textContent = 'Harga terkini sedang tidak tersedia.';
+      target.textContent = 'Data terkini sedang tidak tersedia.';
     }
   }
   document.querySelectorAll<HTMLButtonElement>('[data-fill]').forEach((b) => b.addEventListener('click', () => fill(b.dataset.fill!)));
 
-  // Ganti mata uang: angka yang sudah diisi ikut dikonversi dengan kurs terkini agar tidak tercampur.
-  const MONEY_FIELDS = ['capital', 'avg', 'now', ...Array.from({ length: STEPS }, (_, i) => [`amt${i}`, `px${i}`]).flat()];
-  let lastCurrency = '';
-  // Angka sebelum konversi terakhir; dipulihkan bila pengguna langsung kembali ke mata uang semula (tanpa selisih pembulatan).
-  let undo: { currency: string; before: string[]; after: string[] } | null = null;
-  const moneyValues = () => MONEY_FIELDS.map((n) => el(n).value);
-  el('currency').addEventListener('change', async () => {
-    const to = el('currency').value;
-    if (to === lastCurrency) return;
-    const from = lastCurrency;
-    lastCurrency = to;
-    if (undo && undo.currency === to && undo.after.join() === moneyValues().join()) {
-      MONEY_FIELDS.forEach((n, i) => ((el(n) as HTMLInputElement).value = undo!.before[i]));
-      undo = null;
-      note.textContent = '';
-      form.dispatchEvent(new Event('input'));
-      return;
-    }
-    const before = moneyValues();
-    try {
-      const m = await loadMarket();
-      if (!m.usd) throw new Error('kurs');
-      const k = to === 'usd' ? 1 / m.usd : m.usd;
-      for (const n of MONEY_FIELDS) {
-        const v = val(n);
-        if (v > 0) (el(n) as HTMLInputElement).value = Math.round(v * k).toLocaleString('id-ID');
+  // Ganti mata uang: angka di kelompoknya ikut dikonversi dengan kurs terkini agar tidak tercampur.
+  // Bila langsung dikembalikan ke mata uang semula tanpa diubah, angka awal dipulihkan persis.
+  const GROUPS = {
+    fund: ['capital', ...Array.from({ length: STEPS }, (_, i) => `amt${i}`)],
+    currency: ['avg', 'now', ...Array.from({ length: STEPS }, (_, i) => `px${i}`)],
+  };
+  type Group = keyof typeof GROUPS;
+  let fxTyped = false;
+  el('fx').addEventListener('input', () => (fxTyped = true));
+  const last: Record<Group, string> = { fund: '', currency: '' };
+  const undo: Partial<Record<Group, { cur: string; before: string[]; after: string[] }>> = {};
+  const values = (g: Group) => GROUPS[g].map((n) => el(n).value);
+  for (const g of Object.keys(GROUPS) as Group[]) {
+    el(g).addEventListener('change', async () => {
+      const to = el(g).value;
+      const from = last[g];
+      if (to === from) return;
+      last[g] = to;
+      const u = undo[g];
+      if (u && u.cur === to && u.after.join() === values(g).join()) {
+        GROUPS[g].forEach((n, i) => ((el(n) as HTMLInputElement).value = u.before[i]));
+        delete undo[g];
+      } else {
+        const before = values(g);
+        try {
+          const m = await loadMarket();
+          if (!m.usd) throw new Error('kurs');
+          const k = to === 'usd' ? 1 / m.usd : m.usd;
+          for (const n of GROUPS[g]) if (val(n) > 0) setNum(n, val(n) * k);
+          undo[g] = { cur: from, before, after: values(g) };
+        } catch {
+          note.textContent = 'Kurs tidak tersedia, sesuaikan angka secara manual.';
+        }
       }
-      undo = { currency: from, before, after: moneyValues() };
-      note.textContent = `Angka dikonversi dengan kurs Rp${Math.round(m.usd).toLocaleString('id-ID')} per US$1.`;
-    } catch {
-      note.textContent = 'Kurs tidak tersedia, sesuaikan angka secara manual.';
-    }
-    form.dispatchEvent(new Event('input'));
-  });
+      // Kolom kurs muncul: isi otomatis dengan kurs terkini, kecuali pengguna sudah mengetik kursnya sendiri.
+      if (mixed() && !fxTyped && market?.usd) setNum('fx', market.usd);
+      form.dispatchEvent(new Event('input'));
+    });
+  }
 
   persistForm(form, 'dca');
-  lastCurrency = el('currency').value;
+  last.fund = el('fund').value;
+  last.currency = el('currency').value;
   bindMoneyInputs(form);
   form.addEventListener('input', calc);
   form.addEventListener('change', calc);
