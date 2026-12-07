@@ -3,78 +3,96 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Breadcrumb from '@/components/Breadcrumb.astro';
 import CalcLinks from '@/components/CalcLinks.astro';
 
-// Koin dengan riwayat harga di Binance lebih dari 200 minggu. `cm`: kode aset CoinMetrics bila MVRV gratis tersedia.
-const COINS = [
-  { sym: 'BTC', name: 'Bitcoin', cm: 'btc' },
-  { sym: 'ETH', name: 'Ethereum', cm: 'eth' },
-  { sym: 'BNB', name: 'BNB', cm: '' },
-  { sym: 'SOL', name: 'Solana', cm: '' },
-  { sym: 'XRP', name: 'XRP', cm: 'xrp' },
-  { sym: 'ADA', name: 'Cardano', cm: 'ada' },
-  { sym: 'DOGE', name: 'Dogecoin', cm: 'doge' },
-  { sym: 'LINK', name: 'Chainlink', cm: 'link' },
-  { sym: 'AVAX', name: 'Avalanche', cm: '' },
+// Strategi yang bisa dipilih; sama dengan bot MelekInfo Crypto Signal (tiap strategi punya simulasi sendiri).
+const STRATS = [
+  { key: 'fg', name: 'Fear/greed', tag: 'Rekomendasi', desc: 'Beli bertahap saat extreme fear, jual bertahap saat extreme greed. Skor dari Fear & Greed Index, funding rate, open interest, dan rasio long/short.' },
+  { key: 'fgt', name: 'Fear/greed + teknikal', tag: '', desc: 'Sama dengan Fear/greed, skornya ikut RSI harian, jarak harga dari MA50, dan besar koreksi dari puncak. Lebih cepat memberi sinyal beli.' },
+  { key: 'mvrv', name: 'Valuasi & tren', tag: '', desc: 'Valuasi MVRV dibanding sejarah, dikali tren penutupan mingguan terhadap rata-rata 200 hari. Rencana disusun ulang hanya saat saran berganti.' },
+  { key: 'dca', name: 'DCA mingguan', tag: '', desc: 'Beli jumlah yang sama setiap Senin selama setahun, tanpa melihat sinyal dan tanpa menjual.' },
 ];
+// Hasil uji modal US$1.000, mulai tunai di awal periode. Kolom pertama: aturan dipilih dari data 2021-2023, diuji pada 2024 sampai sekarang.
+const PERIODS = ['Jan 2024–Des 2026 (data uji*)', '2022–2025', '2021–Des 2026', '2025', '2026'];
+const BACKTEST: Record<string, number[]> = {
+  fg: [1273, 4088, 3409, 1098, 952],
+  fgt: [1101, 3786, 2714, 1114, 791],
+  mvrv: [951, 2001, 1194, 977, 642],
+  dca: [746, 3495, 1022, 873, 669],
+  hold: [1098, 1896, 1605, 937, 530],
+};
+const best = PERIODS.map((_, i) => Math.max(...Object.values(BACKTEST).map((r) => r[i])));
 
 const faqs = [
-  { q: 'Bagaimana halaman ini memutuskan beli atau jual?', a: 'Dari dua hal. Pertama valuasi: apakah harga sedang murah atau mahal dibanding sejarah koin itu, memakai MVRV (harga pasar dibanding harga rata-rata perolehan seluruh pemegang) bila datanya tersedia, atau Mayer Multiple bila tidak. Kedua tren: apakah penutupan mingguan berada di atas atau di bawah rata-rata harga 200 hari. Saat murah, halaman menyarankan akumulasi besar. Saat mahal, atau saat tren mingguan patah ke bawah setelah harga naik, halaman menyarankan ambil untung bertahap.' },
-  { q: 'Seberapa akurat sinyalnya?', a: 'Pada data Bitcoin 2014 sampai 2026, MVRV di bawah 1 muncul di sekitar dasar Maret 2020, 2022, dan Desember 2026. Tren penutupan mingguan terhadap rata-rata 200 hari memberi sinyal keluar di US$104.686 pada November 2025, sebelum harga turun ke kisaran US$43 ribu, dan sejak 2014 mengurangi penurunan terdalam dari sekitar 84 persen menjadi sekitar 67 persen. Kelemahannya, sinyal tren bisa bolak-balik saat pasar menyamping, dan tidak ada indikator yang bisa menebak puncak dengan tepat.' },
-  { q: 'Apakah ini untuk trading harian?', a: 'Bukan. Sinyal tren dihitung dari penutupan mingguan dan biasanya berganti hanya beberapa kali dalam setahun. Halaman ini untuk strategi menengah sampai panjang: beli banyak saat murah, tahan, lalu ambil untung bertahap saat pasar mahal atau mulai berbalik turun.' },
-  { q: 'Apa itu MVRV?', a: 'Market Value to Realized Value: kapitalisasi pasar dibagi nilai realisasi, yaitu nilai semua koin dengan harga saat terakhir dipindahkan di blockchain. MVRV di bawah 1 berarti harga di bawah rata-rata harga perolehan pemegang, kondisi yang secara historis jarang dan dekat dengan dasar pasar.' },
-  { q: 'Apakah level selalu sama?', a: 'Tidak. Semua level dihitung ulang setiap kali halaman dibuka dari harga, rata-rata 200 hari, dan harga realisasi terbaru. Sinyal tren baru berganti setelah penutupan mingguan (Senin pukul 07.00 WIB).' },
-  { q: 'Apakah berlaku untuk altcoin?', a: 'Bisa dihitung dengan cara yang sama, tetapi risikonya jauh lebih besar. Banyak altcoin turun 80 sampai 90 persen dan tidak pernah kembali ke puncaknya; murah dibanding sejarahnya belum tentu kesempatan.' },
-  { q: 'Dari mana datanya?', a: 'Harga harian terhadap USDT dari data publik Binance, MVRV dan harga realisasi dari CoinMetrics Community, kurs rupiah dari harga USDT di Indodax. Semua diambil dan dihitung langsung oleh browser Anda.' },
+  { q: 'Strategi mana yang sebaiknya dipilih?', a: 'Pada data uji yang tidak dipakai untuk memilih aturan (Januari 2024 sampai Desember 2026), Fear/greed memberi hasil terbaik: modal US$1.000 menjadi US$1.273, sementara beli lalu tahan menjadi US$1.098. Fear/greed + teknikal lebih cepat membeli tetapi lebih sering terlalu awal. Valuasi & tren dan DCA mingguan kalah dari beli lalu tahan pada periode yang sama. Pilih sesuai cara Anda: sabar menunggu sinyal, atau beli rutin tanpa memantau.' },
+  { q: 'Bagaimana skor fear/greed dihitung?', a: 'Rata-rata empat komponen bernilai 0 sampai 100: Fear & Greed Index, funding rate kontrak berjangka, perubahan open interest 14 hari, dan rasio akun long di Bybit yang dibaca terbalik. Funding, open interest, dan long/short dibandingkan dengan nilainya selama setahun terakhir. Skor 20 ke bawah adalah sinyal beli bertahap, 80 ke atas sinyal jual bertahap dengan 40 persen BTC tetap ditahan.' },
+  { q: 'Kenapa memakai data leverage?', a: 'Dasar dan puncak jangka menengah sering terjadi saat posisi leverage menumpuk lalu tersapu. Funding rate tinggi dan open interest yang naik cepat menandakan banyak trader berutang untuk long, kondisi yang rawan koreksi. Saat harga jatuh dan banyak akun ritel masih long, pasar biasanya dekat dengan titik jenuh jual.' },
+  { q: 'Seberapa sering sinyal muncul?', a: 'Untuk Fear/greed rata-rata dua sampai empat kali setahun; sinyal yang sama paling cepat muncul lagi 14 hari kemudian. Valuasi & tren berganti saran beberapa kali setahun. Semua strategi di halaman ini untuk jangka menengah, bukan trading harian.' },
+  { q: 'Kapan data diperbarui?', a: 'Skor dan tren dihitung dari data harian, sekali sehari setelah hari UTC berganti (sekitar pukul 07.00 WIB). Harga BTC di halaman diperbarui setiap 10 detik.' },
+  { q: 'Kenapa hanya Bitcoin?', a: 'Pada uji yang sama, cara ini tidak konsisten untuk Ethereum dan altcoin: kadang lebih baik, kadang jauh lebih buruk dari beli lalu tahan. Data leverage altcoin juga lebih mudah digerakkan oleh sedikit pemain.' },
+  { q: 'Dari mana datanya?', a: 'Fear & Greed Index dari alternative.me, funding rate dari Binance, open interest dan rasio long/short dari Bybit, MVRV dari CoinMetrics Community, harga harian dari data publik Binance, kurs rupiah dari harga USDT di Indodax. Semua diambil dan dihitung langsung oleh browser Anda.' },
 ];
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+const usd0 = (n: number) => `US$${n.toLocaleString('id-ID')}`;
 ---
 
 <BaseLayout
-  title="Kapan Beli dan Jual Bitcoin? Sinyal Valuasi dan Tren"
-  description="Sinyal beli dan ambil untung Bitcoin, Ethereum, dan altcoin dari valuasi MVRV dan tren penutupan mingguan terhadap rata-rata 200 hari, lengkap dengan rencana per level dan riwayat sinyal."
+  title="Kapan Beli dan Jual Bitcoin? Sinyal Fear & Greed, Valuasi, dan DCA"
+  description="Sinyal beli dan jual Bitcoin dari empat strategi yang bisa dipilih: skor fear/greed dengan data leverage, versi plus teknikal, valuasi MVRV dan tren, atau DCA mingguan, lengkap dengan rencana per level dan hasil uji."
   jsonLd={faqLd}
   analytics={{ page_type: 'kalkulator', calculator: 'zona-bitcoin' }}
 >
   <div class="container-page mt-8 max-w-4xl">
-    <Breadcrumb items={[{ name: 'Kalkulator', href: '/kalkulator/' }, { name: 'Zona Beli dan Jual Kripto', href: '/kalkulator/zona-bitcoin/' }]} />
+    <Breadcrumb items={[{ name: 'Kalkulator', href: '/kalkulator/' }, { name: 'Kapan Beli dan Jual Bitcoin', href: '/kalkulator/zona-bitcoin/' }]} />
     <header class="mt-4 border-t-[3px] border-b border-t-ink border-b-line pt-3 pb-5">
       <p class="kicker">Kalkulator</p>
-      <h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Kapan Beli dan Kapan Jual Kripto</h1>
-      <p class="mt-2 max-w-2xl text-muted">Beli banyak saat murah, tahan, lalu ambil untung bertahap saat pasar mahal atau mulai berbalik turun. Halaman ini membaca valuasi dan tren mingguan hari ini, lalu menampilkan rencana yang sesuai.</p>
+      <h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Kapan Beli dan Kapan Jual Bitcoin</h1>
+      <p class="mt-2 max-w-2xl text-muted">Pilih strategi, lalu lihat saran hari ini dan rencana beli atau jual per level. Beli bertahap saat pasar panik, ambil untung bertahap saat pasar euforia, atau cicil rutin tanpa memantau.</p>
     </header>
 
     <form id="calc" class="mt-6" onsubmit="return false">
-      <label class="calc-field max-w-xs">
-        <span>Koin</span>
-        <select name="coin">
-          {COINS.map((c) => <option value={c.sym} data-cm={c.cm}>{c.name} ({c.sym})</option>)}
-        </select>
-      </label>
+      <fieldset>
+        <legend class="mb-2 text-sm font-medium">Strategi</legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {STRATS.map((s, i) => (
+            <label class="flex cursor-pointer gap-3 rounded-md border border-line p-3 has-[:checked]:border-accent has-[:checked]:bg-accent/5">
+              <input type="radio" name="strategy" value={s.key} checked={i === 0} class="mt-1 accent-[var(--color-accent)]" />
+              <span>
+                <span class="font-semibold">{s.name}</span>
+                {s.tag && <span class="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">{s.tag}</span>}
+                <span class="mt-0.5 block text-xs text-muted">{s.desc}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <section class="calc-result mt-6" aria-live="polite">
-        <p class="text-sm text-muted">Saran hari ini</p>
-        <p class="mt-1 font-serif text-4xl font-semibold" data-out="action">Memuat data…</p>
+        <p class="text-sm text-muted" data-out="cardTitle">Skor fear/greed hari ini</p>
+        <p class="mt-1 flex flex-wrap items-baseline gap-x-3 font-serif font-semibold">
+          <span class="text-5xl tabular-nums" data-out="score">…</span>
+          <span class="text-2xl" data-out="label">Memuat data…</span>
+        </p>
+        <p class="mt-2 text-lg font-semibold" data-out="action"></p>
         <p class="mt-1 text-sm text-muted" data-out="actionNote"></p>
-        <div class="mt-4 flex flex-wrap gap-2 text-xs font-semibold" data-out="badges"></div>
         <div class="mt-5" data-out="gauge" hidden>
-          <p class="mb-2 text-xs text-subtle">Valuasi dibanding sejarah</p>
           <div class="relative">
             <div class="flex h-3 gap-0.5 overflow-hidden rounded-full">
-              <span class="flex-1 bg-emerald-600"></span><span class="flex-1 bg-emerald-400"></span><span class="flex-1 bg-amber-400"></span><span class="flex-1 bg-orange-500"></span><span class="flex-1 bg-red-600"></span>
+              <span class="flex-1 bg-emerald-600"></span><span class="flex-1 bg-emerald-300 dark:bg-emerald-800"></span><span class="flex-1 bg-line"></span><span class="flex-1 bg-orange-300 dark:bg-orange-800"></span><span class="flex-1 bg-red-600"></span>
             </div>
             <span class="absolute -top-1.5 size-6 -translate-x-1/2 rounded-full border-4 border-bg bg-ink shadow" data-out="marker" aria-hidden="true"></span>
           </div>
           <div class="mt-2 grid grid-cols-5 text-center text-[11px] text-subtle sm:text-xs">
-            <span>Sangat murah</span><span>Murah</span><span>Wajar</span><span>Mahal</span><span>Sangat mahal</span>
+            <span>0–20<br />Beli bertahap</span><span>20–40<br />Takut</span><span>40–60<br />Netral</span><span>60–80<br />Serakah</span><span>80–100<br />Jual bertahap</span>
           </div>
         </div>
-        <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3" data-out="stats"></dl>
+        <dl class="mt-5 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3" data-out="stats"></dl>
       </section>
 
-      <section class="mt-10" aria-labelledby="indikator">
-        <div class="section-head"><h2 id="indikator">Dasar keputusan</h2></div>
+      <section class="mt-10" aria-labelledby="indikator" data-out="indicatorSection">
+        <div class="section-head"><h2 id="indikator" data-out="indicatorTitle">Isi skor</h2></div>
+        <p class="mb-3 text-sm text-muted" data-out="indicatorIntro"></p>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[560px] text-sm">
-            <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Indikator</th><th class="py-2 text-right font-medium">Nilai</th><th class="py-2 pl-4 font-medium">Artinya</th></tr></thead>
+            <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Komponen</th><th class="py-2 text-right font-medium">Nilai</th><th class="py-2 pl-4 font-medium">Artinya</th></tr></thead>
             <tbody class="divide-y divide-line align-top" data-out="indicators"><tr><td class="py-3 text-subtle" colspan="3">Memuat data…</td></tr></tbody>
           </table>
         </div>
@@ -98,29 +116,20 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
               <option value="usd" selected>Dolar AS</option>
               <option value="idr">Rupiah</option>
             </select>
-            <small>Untuk harga koin dan level.</small>
+            <small>Untuk harga BTC dan level.</small>
           </label>
           <label class="calc-field" data-for="buy">
-            <span>Modal yang mau dicicilkan <em class="not-italic" data-cur></em></span>
+            <span>Dana yang disiapkan <em class="not-italic" data-cur></em></span>
             <input name="capital" data-money inputmode="numeric" value="1000" />
           </label>
           <label class="calc-field" data-for="sell">
-            <span>Jumlah <span data-sym>BTC</span> yang dimiliki</span>
+            <span>Jumlah BTC yang dimiliki</span>
             <input name="holding" type="number" step="any" min="0" value="0.1" />
           </label>
           <label class="calc-field" data-for="sell">
             <span>Harga rata-rata beli Anda <em class="not-italic" data-unit></em></span>
             <input name="cost" data-money inputmode="numeric" value="" placeholder="Opsional" />
             <small>Untuk menghitung untung di setiap level.</small>
-          </label>
-          <label class="calc-field">
-            <span>Profil risiko</span>
-            <select name="profile">
-              <option value="konservatif">Konservatif</option>
-              <option value="moderat" selected>Moderat</option>
-              <option value="agresif">Agresif</option>
-            </select>
-            <small data-out="profileNote"></small>
           </label>
           <label class="calc-field" data-idr-only hidden>
             <span>Kurs dolar (Rp per US$1)</span>
@@ -131,7 +140,7 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
 
         <div class="mt-6" data-out="alloc"></div>
         <div class="mt-4 overflow-x-auto" data-out="planWrap">
-          <table class="w-full min-w-[720px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
+          <table class="w-full min-w-[640px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
             <thead data-out="planHead"></thead>
             <tbody class="divide-y divide-line" data-out="plan"></tbody>
           </table>
@@ -143,24 +152,43 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
         <div class="section-head"><h2 id="skenario">Kalau level tercapai</h2></div>
         <p class="mb-3 text-sm text-muted" data-out="summaryIntro"></p>
         <div class="overflow-x-auto">
-          <table class="w-full min-w-[720px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
+          <table class="w-full min-w-[640px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
             <thead data-out="summaryHead"></thead>
             <tbody class="divide-y divide-line" data-out="summary"></tbody>
           </table>
         </div>
       </section>
 
-      <section class="mt-10" aria-labelledby="riwayat">
-        <div class="section-head"><h2 id="riwayat">Riwayat sinyal tren mingguan</h2></div>
-        <p class="mb-3 text-sm text-muted">Pergantian tren terakhir: penutupan mingguan menembus rata-rata 200 hari. Hasil dihitung sampai pergantian berikutnya atau sampai hari ini.</p>
+      <section class="mt-10" aria-labelledby="riwayat" data-out="historySection">
+        <div class="section-head"><h2 id="riwayat">Riwayat sinyal</h2></div>
+        <p class="mb-3 text-sm text-muted">Sinyal dua tahun terakhir. Sinyal beli dinilai tepat bila harga sinyal jual berikutnya (atau harga kini) lebih tinggi; sinyal jual dinilai tepat bila harga sinyal beli berikutnya lebih rendah.</p>
         <div class="overflow-x-auto">
-          <table class="w-full min-w-[560px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
-            <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Tanggal</th><th class="py-2 text-right font-medium">Sinyal</th><th class="py-2 text-right font-medium">Harga</th><th class="py-2 text-right font-medium">Harga kemudian</th><th class="py-2 text-right font-medium">Hasil sinyal</th></tr></thead>
-            <tbody class="divide-y divide-line" data-out="history"></tbody>
+          <table class="w-full min-w-[600px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
+            <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Tanggal</th><th class="py-2 text-right font-medium">Sinyal</th><th class="py-2 text-right font-medium">Skor</th><th class="py-2 text-right font-medium">Harga</th><th class="py-2 text-right font-medium">Harga kemudian</th><th class="py-2 text-right font-medium">Hasil</th></tr></thead>
+            <tbody class="divide-y divide-line" data-out="history"><tr><td class="py-3 text-subtle" colspan="6">Memuat data…</td></tr></tbody>
           </table>
         </div>
       </section>
     </form>
+
+    <section class="mt-10" aria-labelledby="uji">
+      <div class="section-head"><h2 id="uji">Hasil uji tiap strategi</h2></div>
+      <p class="mb-3 text-sm text-muted">Modal US$1.000, mulai dari uang tunai di awal periode, biaya 0,2% per transaksi. DCA mingguan membagi modal ke 52 Senin pertama. Angka terbaik tiap periode ditebalkan.</p>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[640px] whitespace-nowrap text-sm tabular-nums [&_td+td]:pl-4 [&_th+th]:pl-4">
+          <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Strategi</th>{PERIODS.map((p) => <th class="py-2 text-right font-medium">{p}</th>)}</tr></thead>
+          <tbody class="divide-y divide-line">
+            {[...STRATS.map((s) => ({ key: s.key, name: s.name })), { key: 'hold', name: 'Beli lalu tahan (pembanding)' }].map((s) => (
+              <tr data-bt={s.key}>
+                <td class="py-2">{s.name}</td>
+                {BACKTEST[s.key].map((v, i) => <td class={`py-2 text-right ${v === best[i] ? 'font-semibold text-emerald-700 dark:text-emerald-400' : ''}`}>{usd0(v)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3 text-sm text-muted">*Aturan dan batas skor dipilih hanya dari data 2021–2023, lalu diuji pada 2024 sampai sekarang yang tidak dipakai untuk memilih. Kolom ini paling jujur. Kolom lain ikut memuat data yang dipakai memilih aturan, termasuk pembelian di dekat dasar 2022, sehingga lebih optimistis.</p>
+    </section>
 
     <section class="mt-10" aria-labelledby="tanya-jawab">
       <div class="section-head"><h2 id="tanya-jawab">Tanya jawab</h2></div>
@@ -171,7 +199,7 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
       </div>
     </section>
 
-    <p class="mt-8 border-l-[3px] border-line py-1 pl-4 text-sm text-muted"><span class="font-semibold text-ink">Catatan:</span> Sinyal dihitung dari data masa lalu, yang tidak menjamin pergerakan berikutnya. Tidak ada indikator yang bisa menebak puncak atau dasar dengan tepat; sinyal tren bisa bolak-balik saat pasar menyamping. Altcoin jauh lebih berisiko daripada Bitcoin. Bukan saran investasi.</p>
+    <p class="mt-8 border-l-[3px] border-line py-1 pl-4 text-sm text-muted"><span class="font-semibold text-ink">Catatan:</span> Sinyal dihitung dari data masa lalu, yang tidak menjamin pergerakan berikutnya. Harga masih bisa turun jauh setelah sinyal beli dan naik jauh setelah sinyal jual. Bukan saran investasi.</p>
 
     <CalcLinks current="zona-bitcoin" />
   </div>
@@ -180,411 +208,518 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
 <script>
   import { bindMoneyInputs, inputNum, parseNum, persistForm, pct, rupiah } from '@/scripts/calc';
 
-  type Candle = { t: number; c: number };
-  const API = 'https://data-api.binance.vision/api/v3/klines';
-  const CM = 'https://community-api.coinmetrics.io/v4/timeseries/asset-metrics';
+  // Sama dengan skrip bot di server: ~/.hermes/scripts/fgscore.py, mvrvstrat.py, zona-sim.py.
   const DAY = 86_400_000;
+  const HISTORY_DAYS = 1100;
+  const BUY_AT = 20;
+  const SELL_AT = 80;
+  const COOLDOWN = 14;
+  const BUY_PLAN: [number, number][] = [[0, 0.4], [0.05, 0.3], [0.1, 0.3]]; // [jarak di bawah harga sinyal, porsi dana]
+  const SELL_PLAN: [number, number][] = [[0, 0.24], [0.05, 0.18], [0.1, 0.18]]; // [jarak di atas harga sinyal, porsi BTC]
+  const ACTIVE_DAYS = 90; // rencana dari sinyal yang lebih lama dianggap selesai
+  const DCA_WEEKS = 52;
+
+  type Key = 'fg' | 'fgt' | 'mvrv' | 'dca';
+  type Signal = { i: number; t: number; side: 'buy' | 'sell'; price: number; score: number };
+  type Comp = 'fng' | 'fund' | 'oi' | 'ls' | 'rsi' | 'mom' | 'dd';
+  type Data = {
+    days: number[];
+    close: number[];
+    low: number[];
+    high: number[];
+    score: Record<'fg' | 'fgt', (number | null)[]>;
+    signals: Record<'fg' | 'fgt', Signal[]>;
+    comp: Record<Comp, number | null>;
+    raw: { fng: number | null; fund: number | null; oi: number | null; ls: number | null; rsi: number | null; mom: number | null; dd: number | null };
+    price: number;
+    updated: number;
+  };
+  type Mode = 'accumulate' | 'momentum' | 'wait' | 'hold' | 'trim' | 'exit';
+  type Mv = { hist: number[]; realized: number };
+  type Level = { price: number; share: number; why: string; status: string };
 
   const form = document.getElementById('calc') as HTMLFormElement;
   const out = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
   const el = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
   const val = (n: string) => inputNum(el(n) as HTMLInputElement);
-  const coin = () => el('coin').value;
-  const cmAsset = () => (el('coin') as HTMLSelectElement).selectedOptions[0]?.dataset.cm ?? '';
-  /** Mata uang harga (harga koin, level) dan mata uang modal bisa berbeda. */
+  const strategy = () => ((form.elements.namedItem('strategy') as RadioNodeList).value || 'fg') as Key;
   const isUsd = () => el('currency').value === 'usd';
   const fundUsd = () => el('fund').value === 'usd';
   const fx = () => Math.max(1, val('fx'));
-  /** Desimal menyesuaikan besar harga, agar koin murah seperti DOGE tetap terbaca. */
-  const usd = (n: number) => `US$${n.toLocaleString('id-ID', { maximumFractionDigits: n < 1 ? 4 : n < 100 ? 2 : 0 })}`;
-  const idr = (n: number) => (n < 100 ? `Rp${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}` : rupiah(n));
-  /** Harga: nilai dolar, tampil dalam mata uang harga. Dana (`local`): nilai dolar, tampil dalam mata uang modal. */
-  const money = (n: number, local = false) => (local ? (fundUsd() ? usd(n) : rupiah(n * fx())) : isUsd() ? usd(n) : idr(n * fx()));
-  const coins = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: n < 1 ? 6 : n < 100 ? 4 : 2 })} ${coin()}`;
-  const num = (n: number, d = 2) => n.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const usd = (n: number) => `US$${n.toLocaleString('id-ID', { maximumFractionDigits: n < 100 ? 2 : 0 })}`;
+  /** Harga: nilai dolar dalam mata uang harga. Dana (`local`): nilai dolar dalam mata uang modal. */
+  const money = (n: number, local = false) => (local ? (fundUsd() ? usd(n) : rupiah(n * fx())) : isUsd() ? usd(n) : rupiah(n * fx()));
+  const btc = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 6 })} BTC`;
+  const num = (n: number, d = 0) => n.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
   const signedPct = (n: number) => (Math.abs(n) < 0.05 ? '0%' : `${n > 0 ? '+' : '−'}${pct(Math.abs(n), 1)}`);
-  const date = (t: number) => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  const date = (t: number) => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const GREEN = 'text-emerald-700 dark:text-emerald-400';
+  const RED = 'text-red-700 dark:text-red-400';
+  const AMBER = 'text-amber-600 dark:text-amber-400';
 
-  async function klines(sym: string): Promise<Candle[]> {
-    const rows: Candle[] = [];
-    let start = Date.UTC(2017, 7, 17);
-    for (;;) {
-      const res = await fetch(`${API}?symbol=${sym}USDT&interval=1d&limit=1000&startTime=${start}`);
-      if (!res.ok) throw new Error(String(res.status));
-      const r = (await res.json()) as [number, string, string, string, string][];
-      rows.push(...r.map((k) => ({ t: k[0], c: +k[4] })));
-      if (r.length < 1000) return rows;
-      start = r[r.length - 1][0] + 1;
-    }
+  async function getJson<T>(url: string): Promise<T> {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(String(r.status));
+    return (await r.json()) as T;
   }
-  /** MVRV harian dan harga realisasi (harga / MVRV) dari CoinMetrics Community; null bila tidak tersedia. */
-  async function mvrvSeries(asset: string): Promise<{ t: number; mvrv: number; realized: number }[] | null> {
-    if (!asset) return null;
-    try {
-      const res = await fetch(`${CM}?assets=${asset}&metrics=CapMVRVCur,PriceUSD&frequency=1d&page_size=10000&start_time=2015-01-01`);
-      if (!res.ok) return null;
-      const j = (await res.json()) as { data: { time: string; CapMVRVCur?: string; PriceUSD?: string }[] };
-      const rows = j.data.filter((r) => r.CapMVRVCur && r.PriceUSD).map((r) => ({ t: Date.parse(r.time), mvrv: +r.CapMVRVCur!, realized: +r.PriceUSD! / +r.CapMVRVCur! }));
-      return rows.length > 400 ? rows : null;
-    } catch {
-      return null;
+  const dayOf = (t: number) => Math.floor(t / DAY) * DAY;
+
+  async function fetchAll() {
+    const now = Date.now();
+    const start = (Math.floor(now / DAY) - HISTORY_DAYS) * DAY;
+    const klines: [number, string, string, string, string][] = [];
+    for (let s = start; ; ) {
+      const r = await getJson<typeof klines>(`https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000&startTime=${s}`);
+      klines.push(...r);
+      if (r.length < 1000) break;
+      s = r[r.length - 1][0] + 1;
     }
+    klines.pop(); // candle hari ini belum tutup
+    const fngP = getJson<{ data: { value: string; timestamp: string }[] }>(`https://api.alternative.me/fng/?limit=${HISTORY_DAYS + 30}`).then((j) => new Map(j.data.map((x) => [dayOf(+x.timestamp * 1000), +x.value])));
+    const fundP = (async () => {
+      const acc = new Map<number, number[]>();
+      for (let s = start - 10 * DAY; ; ) {
+        const r = await getJson<{ fundingTime: number; fundingRate: string }[]>(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1000&startTime=${s}`);
+        for (const x of r) acc.set(dayOf(x.fundingTime), [...(acc.get(dayOf(x.fundingTime)) ?? []), +x.fundingRate]);
+        if (r.length < 1000) break;
+        s = r[r.length - 1].fundingTime + 1;
+      }
+      return new Map([...acc].map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]));
+    })();
+    const windows: [number, number][] = [];
+    for (let t = start - 20 * DAY; t < now; t += 190 * DAY) windows.push([t, Math.min(t + 190 * DAY, now)]);
+    type Bybit = { result: { list: Record<string, string>[] } };
+    const oiP = Promise.all(windows.map(([a, b]) => getJson<Bybit>(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=BTCUSDT&intervalTime=1d&limit=200&startTime=${a}&endTime=${b}`))).then((rs) => new Map(rs.flatMap((r) => r.result.list.map((x) => [dayOf(+x.timestamp), +x.openInterest] as [number, number]))));
+    const lsP = Promise.all(windows.map(([a, b]) => getJson<Bybit>(`https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=BTCUSDT&period=1d&limit=500&startTime=${a}&endTime=${b}`))).then((rs) => new Map(rs.flatMap((r) => r.result.list.map((x) => [dayOf(+x.timestamp), +x.buyRatio] as [number, number]))));
+    const [fng, fund, oi, ls] = await Promise.all([fngP, fundP, oiP, lsP]);
+    return { klines, fng, fund, oi, ls };
   }
-  function smaSeries(c: number[], n: number) {
-    const res: (number | null)[] = [];
-    let sum = 0;
-    c.forEach((v, i) => {
-      sum += v;
-      if (i >= n) sum -= c[i - n];
-      res.push(i >= n - 1 ? sum / n : null);
+
+  /** MVRV harian dari CoinMetrics Community: riwayat terurut dan harga realisasi terbaru. */
+  async function fetchMvrv(): Promise<Mv> {
+    const j = await getJson<{ data: { CapMVRVCur?: string; PriceUSD?: string }[] }>('https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=CapMVRVCur,PriceUSD&frequency=1d&page_size=10000&start_time=2015-01-01');
+    const rows = j.data.filter((r) => r.CapMVRVCur && r.PriceUSD).map((r) => [+r.CapMVRVCur!, +r.PriceUSD!] as [number, number]);
+    return { hist: rows.map((r) => r[0]).sort((a, b) => a - b), realized: rows[rows.length - 1][1] / rows[rows.length - 1][0] };
+  }
+
+  const ffill = (a: (number | null | undefined)[]) => {
+    let last: number | null = null;
+    return a.map((v) => (last = v ?? last));
+  };
+  const sma = (a: (number | null)[], i: number, n: number) => {
+    if (i < n - 1) return null;
+    let s = 0;
+    for (let k = i - n + 1; k <= i; k++) {
+      if (a[k] === null) return null;
+      s += a[k]!;
+    }
+    return s / n;
+  };
+  /** Persentil terhadap 365 hari ke belakang (0..100), tanpa melihat masa depan. */
+  const percentile = (a: (number | null)[]) =>
+    a.map((v, i) => {
+      if (v === null || i < 120) return null;
+      const w = a.slice(Math.max(0, i - 364), i + 1).filter((x): x is number => x !== null);
+      return w.length >= 90 ? (w.filter((x) => x <= v).length / w.length) * 100 : null;
     });
-    return res;
-  }
-  function rsiLast(c: number[], n = 14) {
+  function rsiSeries(c: number[], n = 14) {
+    const res: (number | null)[] = c.map(() => null);
     let g = 0, l = 0;
     for (let i = 1; i < c.length; i++) {
-      const ch = c[i] - c[i - 1];
-      const up = Math.max(ch, 0), dn = Math.max(-ch, 0);
+      const ch = c[i] - c[i - 1], up = Math.max(ch, 0), dn = Math.max(-ch, 0);
       if (i <= n) {
-        g += up / n;
-        l += dn / n;
+        g += up;
+        l += dn;
+        if (i === n) {
+          g /= n;
+          l /= n;
+          res[i] = 100 - 100 / (1 + g / (l || 1e-9));
+        }
       } else {
         g = (g * (n - 1) + up) / n;
         l = (l * (n - 1) + dn) / n;
+        res[i] = 100 - 100 / (1 + g / (l || 1e-9));
       }
     }
-    return 100 - 100 / (1 + g / (l || 1e-9));
+    return res;
   }
-  const quantile = (sorted: number[], q: number) => sorted[Math.floor(Math.min(1, Math.max(0, q)) * (sorted.length - 1))];
-  const rankOf = (sorted: number[], v: number) => sorted.filter((x) => x <= v).length / sorted.length;
+  function signalsOf(score: (number | null)[], days: number[], close: number[]) {
+    const signals: Signal[] = [];
+    const last = { buy: -99, sell: -99 };
+    let prev: string | null = null;
+    score.forEach((s, i) => {
+      const sig = s === null ? null : s <= BUY_AT ? 'buy' : s >= SELL_AT ? 'sell' : null;
+      if (sig && sig !== prev && i - last[sig] >= COOLDOWN) {
+        last[sig] = i;
+        signals.push({ i, t: days[i], side: sig, price: close[i], score: s! });
+      }
+      prev = sig;
+    });
+    return signals;
+  }
 
-  // Valuasi: 0 sangat murah … 4 sangat mahal, dari peringkat metrik hari ini di antara riwayatnya.
+  function analyse(r: Awaited<ReturnType<typeof fetchAll>>): Data {
+    const days = r.klines.map((k) => k[0]);
+    const close = r.klines.map((k) => +k[4]);
+    const high = r.klines.map((k) => +k[2]);
+    const at = (m: Map<number, number>) => ffill(days.map((t) => m.get(t)));
+    const fundD = at(r.fund);
+    const fund7 = fundD.map((_, i) => sma(fundD, i, 7));
+    const o = at(r.oi);
+    const oiChg = o.map((v, i) => (i >= 14 && v !== null && o[i - 14] ? v / o[i - 14]! - 1 : null));
+    const lsRaw = at(r.ls);
+    const mom = close.map((v, i) => (i >= 49 ? v / sma(close, i, 50)! - 1 : null));
+    const dd = close.map((v, i) => v / Math.max(...high.slice(Math.max(0, i - 89), i + 1)) - 1);
+    const rsi = rsiSeries(close);
+    const comp: Record<Comp, (number | null)[]> = {
+      fng: at(r.fng), fund: percentile(fund7), oi: percentile(oiChg), ls: percentile(lsRaw.map((v) => (v === null ? null : -v))),
+      rsi, mom: percentile(mom), dd: percentile(dd),
+    };
+    const mean = (keys: Comp[]) => days.map((_, i) => (keys.some((k) => comp[k][i] === null) ? null : keys.reduce((a, k) => a + comp[k][i]!, 0) / keys.length));
+    const score = { fg: mean(['fng', 'fund', 'oi', 'ls']), fgt: mean(['fng', 'fund', 'oi', 'ls', 'rsi', 'mom', 'dd']) };
+    const L = days.length - 1;
+    return {
+      days, close, high, score,
+      low: r.klines.map((k) => +k[3]),
+      signals: { fg: signalsOf(score.fg, days, close), fgt: signalsOf(score.fgt, days, close) },
+      comp: Object.fromEntries(Object.entries(comp).map(([k, v]) => [k, v[L]])) as Record<Comp, number | null>,
+      raw: { fng: comp.fng[L], fund: fund7[L], oi: oiChg[L], ls: lsRaw[L], rsi: rsi[L], mom: mom[L], dd: dd[L] },
+      price: close[L],
+      updated: Date.now(),
+    };
+  }
+
+  // ---------- Valuasi & tren ----------
   const VAL_EDGES = [0, 0.1, 0.35, 0.7, 0.9, 1];
   const VAL_NAME = ['Sangat murah', 'Murah', 'Wajar', 'Mahal', 'Sangat mahal'];
   const valIndex = (rank: number) => Math.max(0, Math.min(4, VAL_EDGES.findIndex((_, k) => rank < VAL_EDGES[k + 1])));
-  const gaugePos = (rank: number) => {
-    const i = valIndex(rank);
-    return ((i + (rank - VAL_EDGES[i]) / (VAL_EDGES[i + 1] - VAL_EDGES[i])) / 5) * 100;
+  const quantile = (sorted: number[], q: number) => sorted[Math.floor(Math.min(1, Math.max(0, q)) * (sorted.length - 1))];
+  const MODE: Record<Mode, { title: string; action: string; color: string; side: 'buy' | 'sell' | null }> = {
+    accumulate: { title: 'Murah', action: 'cicil beli', color: GREEN, side: 'buy' },
+    momentum: { title: 'Tren naik', action: 'beli', color: GREEN, side: 'buy' },
+    wait: { title: 'Tunggu', action: 'jangan beli dulu', color: AMBER, side: null },
+    hold: { title: 'Tahan', action: 'tidak perlu beli atau jual', color: AMBER, side: null },
+    trim: { title: 'Mahal', action: 'jual sedikit', color: 'text-orange-600 dark:text-orange-400', side: 'sell' },
+    exit: { title: 'Tren turun', action: 'jual bertahap', color: RED, side: 'sell' },
   };
-
-  type Flip = { t: number; up: boolean; price: number };
-  type Data = {
-    sym: string;
-    price: number;
-    ma200: number;
-    ma50: number;
-    rsi: number;
-    metric: 'MVRV' | 'Mayer';
-    metricNow: number;
-    hist: number[]; // riwayat metrik, terurut
-    base: number; // harga per 1,0 metrik: harga realisasi (MVRV) atau MA200 (Mayer)
-    rank: number;
-    trendUp: boolean; // penutupan mingguan terakhir di atas MA200
-    weeksSinceFlip: number;
-    lastWeekClose: number;
-    lastWeekMa: number;
-    flips: Flip[];
-    updated: number; // waktu harga terakhir diperbarui
-  };
-  let data: Data | null = null;
-  const cache = new Map<string, Data>();
-
-  function analyse(sym: string, d: Candle[], mv: Awaited<ReturnType<typeof mvrvSeries>>): Data {
-    const c = d.map((x) => x.c);
-    const ma200 = smaSeries(c, 200);
-    const ma50 = smaSeries(c, 50);
+  function mvrvAnalyse(x: Data, mv: Mv) {
+    const c = [...x.close, x.price];
     const last = c.length - 1;
-    const price = c[last];
-
-    // Penutupan mingguan: candle harian hari Minggu (UTC) yang sudah selesai; candle terakhir masih berjalan.
+    const ma = (i: number, n: number) => sma(c, i, n)!;
     const weeks: { t: number; c: number; ma: number }[] = [];
-    for (let i = 199; i < last; i++) if (new Date(d[i].t).getUTCDay() === 0 && ma200[i]) weeks.push({ t: d[i].t + DAY, c: c[i], ma: ma200[i]! });
-    const flips: Flip[] = [];
-    weeks.forEach((w, j) => {
-      const up = w.c > w.ma;
-      if (j && up !== weeks[j - 1].c > weeks[j - 1].ma) flips.push({ t: w.t, up, price: w.c });
-    });
+    for (let i = 199; i < last; i++) if (new Date(x.days[i]).getUTCDay() === 0) weeks.push({ t: x.days[i] + DAY, c: c[i], ma: ma(i, 200) });
     const lw = weeks[weeks.length - 1];
     const trendUp = lw.c > lw.ma;
-    const lastFlip = flips[flips.length - 1];
-    const weeksSinceFlip = lastFlip ? Math.round((lw.t - lastFlip.t) / (7 * DAY)) : 99;
-
-    let metric: Data['metric'] = 'Mayer';
-    let hist: number[];
-    let base: number;
-    if (mv) {
-      metric = 'MVRV';
-      hist = mv.map((x) => x.mvrv).sort((a, b) => a - b);
-      base = mv[mv.length - 1].realized;
-    } else {
-      hist = c.map((v, i) => (ma200[i] ? v / ma200[i]! : null)).filter((x): x is number => x !== null).sort((a, b) => a - b);
-      base = ma200[last]!;
+    let flip = -1;
+    for (let j = weeks.length - 1; j > 0; j--) if (weeks[j].c > weeks[j].ma !== weeks[j - 1].c > weeks[j - 1].ma) { flip = j; break; }
+    const ws = flip >= 0 ? weeks.length - 1 - flip : 99;
+    const metric = x.price / mv.realized;
+    const rank = mv.hist.filter((v) => v <= metric).length / mv.hist.length;
+    const v = valIndex(rank);
+    const mode: Mode = trendUp ? (v === 4 ? 'trim' : v === 3 ? 'hold' : 'momentum') : v <= 1 ? 'accumulate' : ws <= 4 && v >= 2 ? 'exit' : v >= 3 ? 'exit' : 'wait';
+    return { mode, v, rank, metric, trendUp, ws, ma200: ma(last, 200), ma50: ma(last, 50), lw, mv };
+  }
+  function mvrvLadder(a: ReturnType<typeof mvrvAnalyse>, price: number): { price: number; share: number; why: string }[] {
+    const lv = [{ price, share: 0, why: 'harga saat ini' }];
+    if (MODE[a.mode].side === 'buy') {
+      const cands = a.mode === 'momentum'
+        ? [{ price: a.ma50, why: 'pantulan ke rata-rata 50 hari' }, { price: a.ma200, why: 'uji ulang rata-rata 200 hari' }, { price: price * 0.85, why: 'turun 15%' }]
+        : [...[0.25, 0.1, 0.05, 0.02].map((q) => quantile(a.mv.hist, q)), a.mv.hist[0]].map((m) => ({ price: m * a.mv.realized, why: `MVRV ${num(m, 2)}` })).concat([0.9, 0.8, 0.7].map((f) => ({ price: price * f, why: `turun ${pct((1 - f) * 100, 0)}` })));
+      cands.sort((p, q) => q.price - p.price);
+      for (const cnd of cands) if (lv.length < 4 && cnd.price <= lv[lv.length - 1].price * 0.95) lv.push({ ...cnd, share: 0 });
+      const w = lv.map((_, i) => [35, 30, 20, 15][i] * (i === 0 && a.mode === 'momentum' ? 1.4 : 1));
+      const tot = w.reduce((p, q) => p + q, 0);
+      return lv.map((l, i) => ({ ...l, share: w[i] / tot }));
     }
-    let metricNow = price / base;
-    // Hanya saat pengembangan: ?tren=naik|turun&val=0..4 untuk mencoba tampilan tiap kondisi.
-    let rank = rankOf(hist, metricNow);
-    let tUp = trendUp, wsf = weeksSinceFlip;
-    if (import.meta.env.DEV) {
-      const q = new URLSearchParams(location.search);
-      if (q.get('tren')) { tUp = q.get('tren') === 'naik'; wsf = Number(q.get('minggu') ?? 10); }
-      if (q.get('val')) { rank = [0.05, 0.2, 0.5, 0.8, 0.95][Number(q.get('val'))]; metricNow = quantile(hist, rank); }
-    }
-    return { sym, price, ma200: ma200[last]!, ma50: ma50[last]!, rsi: rsiLast(c), metric, metricNow, hist, base, rank, trendUp: tUp, weeksSinceFlip: wsf, lastWeekClose: lw.c, lastWeekMa: lw.ma, flips, updated: Date.now() };
+    const cands = a.mode === 'trim'
+      ? [0.95, 0.98, 0.995].map((q) => ({ price: quantile(a.mv.hist, q) * a.mv.realized, why: `MVRV ${num(quantile(a.mv.hist, q), 2)}` })).concat([1.1, 1.2, 1.35].map((f) => ({ price: price * f, why: `naik ${pct((f - 1) * 100, 0)}` })))
+      : [{ price: a.ma50, why: 'pantulan ke rata-rata 50 hari' }, { price: a.ma200, why: 'pantulan ke rata-rata 200 hari' }, { price: price * 1.1, why: 'naik 10%' }, { price: price * 1.2, why: 'naik 20%' }];
+    cands.sort((p, q) => p.price - q.price);
+    for (const cnd of cands) if (lv.length < 4 && cnd.price >= lv[lv.length - 1].price * 1.05) lv.push({ ...cnd, share: 0 });
+    const sh = a.mode === 'trim' ? [5, 10, 10, 15] : [20, 15, 15, 10];
+    return lv.map((l, i) => ({ ...l, share: sh[i] / 100 }));
   }
 
-  type Mode = 'accumulate' | 'momentum' | 'wait' | 'hold' | 'trim' | 'exit';
-  /** Matriks keputusan: valuasi (0..4) × tren mingguan. */
-  function modeOf(x: Data): Mode {
-    const v = valIndex(x.rank);
-    if (x.trendUp) return v >= 3 ? (v === 4 ? 'trim' : 'hold') : 'momentum';
-    if (v <= 1) return 'accumulate';
-    if (x.weeksSinceFlip <= 4 && v >= 2) return 'exit';
-    return v >= 3 ? 'exit' : 'wait';
-  }
-  const MODE_TEXT: Record<Mode, { title: string; color: string; kind: 'buy' | 'sell' | 'none' }> = {
-    accumulate: { title: 'Akumulasi besar', color: 'text-emerald-700 dark:text-emerald-400', kind: 'buy' },
-    momentum: { title: 'Momentum naik: beli', color: 'text-emerald-700 dark:text-emerald-400', kind: 'buy' },
-    wait: { title: 'Tunggu', color: 'text-amber-600 dark:text-amber-400', kind: 'none' },
-    hold: { title: 'Tahan', color: 'text-amber-600 dark:text-amber-400', kind: 'none' },
-    trim: { title: 'Mulai ambil untung', color: 'text-orange-600 dark:text-orange-400', kind: 'sell' },
-    exit: { title: 'Ambil untung bertahap', color: 'text-red-700 dark:text-red-400', kind: 'sell' },
-  };
-
-  const chip = (label: string, tone: 'good' | 'warn' | 'bad' | 'neutral') => {
-    const cls = {
-      good: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
-      warn: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-      bad: 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300',
-      neutral: 'bg-line text-muted',
-    }[tone];
-    return `<span class="inline-block rounded px-2 py-1 ${cls}">${label}</span>`;
-  };
-  const smallChip = (label: string, tone: 'good' | 'warn' | 'bad' | 'neutral') => chip(label, tone).replace('px-2 py-1', 'mt-1 px-1.5 py-0.5 text-[11px] font-semibold');
-  const tone = (n: number) => (n >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400');
+  // ---------- tampilan ----------
+  const labelOf = (s: number) => (s <= BUY_AT ? 'Extreme fear' : s < 40 ? 'Takut' : s < 60 ? 'Netral' : s < SELL_AT ? 'Serakah' : 'Extreme greed');
+  const colorOf = (s: number) => (s <= BUY_AT ? GREEN : s < 40 ? 'text-emerald-600 dark:text-emerald-500' : s < 60 ? '' : s < SELL_AT ? 'text-orange-600 dark:text-orange-400' : RED);
+  const chip = (label: string, t: 'good' | 'warn' | 'bad' | 'neutral') =>
+    `<span class="mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${{ good: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300', warn: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300', bad: 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300', neutral: 'bg-line text-muted' }[t]}">${label}</span>`;
+  const chipFor = (s: number | null) => (s === null ? chip('–', 'neutral') : s <= 20 ? chip('Sangat takut', 'good') : s < 40 ? chip('Takut', 'good') : s < 60 ? chip('Netral', 'neutral') : s < 80 ? chip('Serakah', 'warn') : chip('Sangat serakah', 'bad'));
+  const tone = (n: number) => (n >= 0 ? GREEN : RED);
   const th = (cols: string[]) => `<tr class="border-b border-line text-left text-xs text-subtle">${cols.map((c, i) => `<th class="py-2 font-medium${i ? ' text-right' : ''}">${c}</th>`).join('')}</tr>`;
   const BUY_BG = ['bg-emerald-300 dark:bg-emerald-700', 'bg-emerald-400 dark:bg-emerald-600', 'bg-emerald-500', 'bg-emerald-700 dark:bg-emerald-400'];
   const SELL_BG = ['bg-orange-300 dark:bg-orange-700', 'bg-orange-400 dark:bg-orange-600', 'bg-red-500', 'bg-red-700 dark:bg-red-400'];
   const dot = (cls: string) => `<span class="mr-1.5 inline-block size-2.5 rounded-sm align-middle ${cls}"></span>`;
+  const stats = (rows: [string, string][]) => rows.map(([a, b]) => `<div><dt class="text-subtle">${a}</dt><dd class="mt-0.5 text-base font-semibold tabular-nums">${b}</dd></div>`).join('');
+  const indicatorRows = (rows: [string, string, string, string][]) => rows.map(([a, b, d, c]) => `<tr><td class="py-3 pr-4 font-medium">${a}</td><td class="py-3 text-right tabular-nums"><span class="font-semibold">${b}</span><br>${c}</td><td class="py-3 pl-4 text-muted">${d}</td></tr>`).join('');
 
-  // Porsi modal per level beli; porsi kepemilikan yang dijual per level (trim = sinyal valuasi saja, exit = tren patah).
-  const PROFILES: Record<string, { buy: number[]; trim: number[]; exit: number[]; note: string }> = {
-    konservatif: { buy: [25, 25, 25, 25], trim: [10, 10, 15, 15], exit: [25, 20, 15, 10], note: 'Beli merata di semua level; jual lebih banyak saat sinyal ambil untung.' },
-    moderat: { buy: [35, 30, 20, 15], trim: [5, 10, 10, 15], exit: [20, 15, 15, 10], note: 'Seimbang antara membeli sekarang dan menunggu; jual sebagian, sisanya ditahan.' },
-    agresif: { buy: [50, 25, 15, 10], trim: [5, 5, 5, 10], exit: [15, 10, 10, 5], note: 'Beli besar sekarang; jual sedikit, sebagian besar ditahan untuk kenaikan berikutnya.' },
-  };
+  let data: Data | null = null;
+  let mvrv: Mv | null = null;
+  let mvrvLoading = false;
 
-  function render() {
-    for (const u of document.querySelectorAll<HTMLElement>('[data-cur]')) u.textContent = fundUsd() ? '(US$)' : '(Rp)';
-    for (const u of document.querySelectorAll<HTMLElement>('[data-unit]')) u.textContent = `(${isUsd() ? 'US$' : 'Rp'} per ${coin()})`;
-    for (const u of document.querySelectorAll<HTMLElement>('[data-sym]')) u.textContent = coin();
-    for (const f of document.querySelectorAll<HTMLElement>('[data-idr-only]')) f.hidden = isUsd() && fundUsd();
-    const profile = PROFILES[el('profile').value] ?? PROFILES.moderat;
-    out('profileNote').textContent = profile.note;
-    const x = data;
-    if (!x || x.sym !== coin()) return;
-    const mode = modeOf(x);
-    const m = MODE_TEXT[mode];
-    const v = valIndex(x.rank);
-    for (const f of document.querySelectorAll<HTMLElement>('[data-for]')) f.hidden = f.dataset.for !== m.kind;
-
-    // Kartu saran.
-    out('action').textContent = m.title;
-    out('action').className = `mt-1 font-serif text-4xl font-semibold ${m.color}`;
-    const alt = x.sym !== 'BTC' ? ' Untuk altcoin, murah dibanding sejarahnya belum tentu kesempatan.' : '';
-    const trigUp = `penutupan mingguan di atas sekitar ${money(x.ma200)}`;
-    const trigDown = `penutupan mingguan di bawah sekitar ${money(x.ma200)}`;
-    const notes: Record<Mode, string> = {
-      accumulate: `Harga ${x.sym} ${VAL_NAME[v].toLowerCase()} dibanding sejarahnya, sementara tren mingguan masih turun. Saatnya mencicil dalam jumlah besar secara bertahap; harga masih bisa turun lagi sebelum tren berbalik naik (${trigUp}).${alt}`,
-      momentum: `Tren mingguan naik dan valuasi belum mahal. Kombinasi ini secara historis fase terbaik untuk membeli atau menambah posisi. Tren dianggap patah bila ${trigDown}.${alt}`,
-      wait: `Valuasi wajar dan tren mingguan turun. Tidak ada keunggulan untuk membeli besar maupun menjual; tunggu harga masuk zona murah atau tren berbalik naik (${trigUp}).`,
-      hold: `Tren mingguan masih naik walau valuasi mulai mahal. Tahan posisi; siapkan ambil untung bila valuasi menjadi sangat mahal atau bila ${trigDown}.`,
-      trim: `Valuasi ${x.sym} sangat mahal dibanding sejarahnya, tetapi tren mingguan belum patah. Ambil untung kecil secara bertahap; porsi besar baru dijual bila ${trigDown}.`,
-      exit: `Tren mingguan patah ke bawah rata-rata 200 hari ${x.weeksSinceFlip <= 4 ? `sejak ${x.weeksSinceFlip <= 1 ? 'minggu lalu' : `${x.weeksSinceFlip} minggu lalu`}` : ''} saat valuasi ${VAL_NAME[v].toLowerCase()}. Pola ini sering menjadi awal koreksi besar; amankan sebagian keuntungan secara bertahap.`,
-    };
-    out('actionNote').textContent = notes[mode];
-    out('badges').innerHTML = [
-      chip(`Tren mingguan: ${x.trendUp ? 'naik' : 'turun'}`, x.trendUp ? 'good' : 'bad'),
-      chip(`Valuasi: ${VAL_NAME[v].toLowerCase()} (${x.metric} ${num(x.metricNow)})`, v <= 1 ? 'good' : v === 2 ? 'warn' : 'bad'),
-    ].join('');
-    out('gauge').hidden = false;
-    out('marker').style.left = `${gaugePos(x.rank)}%`;
-    const clock = new Date(x.updated).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    out('stats').innerHTML = [
-      [`Harga <span class="text-xs">(live, ${clock})</span>`, money(x.price)],
-      [x.trendUp ? 'Tren patah bila tutup mingguan di bawah' : 'Tren naik bila tutup mingguan di atas', money(x.ma200)],
-      x.metric === 'MVRV' ? ['Harga rata-rata pemegang (MVRV 1)', money(x.base)] : ['Batas zona sangat murah', money(quantile(x.hist, 0.1) * x.base)],
-    ]
-      .map(([a, b]) => `<div><dt class="text-subtle">${a}</dt><dd class="mt-0.5 text-base font-semibold tabular-nums">${b}</dd></div>`)
-      .join('');
-
-    // Dasar keputusan.
-    const vsMa = (x.price / x.ma200 - 1) * 100;
-    const rows: [string, string, string, string][] = [
-      [
-        'Tren: penutupan mingguan vs rata-rata 200 hari',
-        `${money(x.lastWeekClose)} / ${money(x.lastWeekMa)}`,
-        `Penutupan mingguan terakhir ${x.trendUp ? 'di atas' : 'di bawah'} garis tren${x.weeksSinceFlip < 99 ? `, berganti ${x.weeksSinceFlip <= 1 ? 'minggu lalu' : `${x.weeksSinceFlip} minggu lalu`}` : ''}. Sinyal ini yang menandai awal fase naik atau turun besar.`,
-        x.trendUp ? smallChip('Naik', 'good') : smallChip('Turun', 'bad'),
-      ],
-      [
-        x.metric === 'MVRV' ? 'Valuasi: MVRV' : 'Valuasi: Mayer Multiple',
-        num(x.metricNow),
-        x.metric === 'MVRV'
-          ? `Harga dibagi harga rata-rata perolehan seluruh pemegang (${money(x.base)}). Lebih ${x.rank < 0.5 ? 'rendah' : 'tinggi'} dari ${pct((x.rank < 0.5 ? 1 - x.rank : x.rank) * 100, 0)} hari dalam sejarah ${x.sym}.${x.metricNow < 1 ? ' Di bawah 1 berarti rata-rata pemegang sedang rugi, kondisi yang jarang.' : ''}`
-          : `Harga dibagi rata-rata 200 hari. Lebih ${x.rank < 0.5 ? 'rendah' : 'tinggi'} dari ${pct((x.rank < 0.5 ? 1 - x.rank : x.rank) * 100, 0)} hari dalam sejarah ${x.sym}. Data MVRV gratis tidak tersedia untuk koin ini.`,
-        v <= 1 ? smallChip(VAL_NAME[v], 'good') : v === 2 ? smallChip('Wajar', 'warn') : smallChip(VAL_NAME[v], 'bad'),
-      ],
-      ['Harga vs rata-rata 200 hari (harian)', signedPct(vsMa), 'Posisi harga hari ini terhadap garis tren, sebelum penutupan mingguan. Berguna sebagai peringatan dini.', vsMa >= 0 ? smallChip('Di atas', 'good') : smallChip('Di bawah', 'bad')],
-      ['RSI harian (14)', num(x.rsi, 0), x.rsi < 30 ? 'Jenuh jual: tekanan jual sudah sangat besar, sering diikuti pantulan.' : x.rsi > 70 ? 'Jenuh beli: pasar sedang panas, rawan koreksi.' : 'Di antara jenuh jual (30) dan jenuh beli (70).', x.rsi < 30 ? smallChip('Jenuh jual', 'good') : x.rsi > 70 ? smallChip('Jenuh beli', 'bad') : smallChip('Netral', 'neutral')],
-    ];
-    out('indicators').innerHTML = rows.map(([a, b, c, d]) => `<tr><td class="py-3 pr-4 font-medium">${a}</td><td class="py-3 text-right tabular-nums"><span class="font-semibold">${b}</span><br>${d}</td><td class="py-3 pl-4 text-muted">${c}</td></tr>`).join('');
-
-    // Riwayat sinyal tren.
-    const flips = x.flips.slice(-6);
-    out('history').innerHTML = flips
-      .map((f, i) => {
-        const next = flips[i + 1]?.price ?? x.price;
-        const chg = (next / f.price - 1) * 100;
-        const good = f.up ? chg > 0 : chg < 0;
-        return `<tr><td class="py-2">${date(f.t)}</td><td class="py-2 text-right font-medium ${f.up ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}">${f.up ? 'Naik (beli)' : 'Turun (jual)'}</td><td class="py-2 text-right">${money(f.price)}</td><td class="py-2 text-right">${money(next)}${i === flips.length - 1 ? ' <span class="text-subtle">(kini)</span>' : ''}</td><td class="py-2 text-right ${good ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}">${good ? 'Tepat' : 'Meleset'} (${signedPct(chg)})</td></tr>`;
-      })
-      .reverse()
-      .join('');
-
+  /** Tabel rencana beli atau jual dan tabel "kalau level tercapai". */
+  function renderPlan(side: 'buy' | 'sell', levels: Level[], base: number, note: string) {
+    for (const f of document.querySelectorAll<HTMLElement>('[data-for]')) f.hidden = f.dataset.for !== side;
+    out('planWrap').hidden = false;
+    out('summarySection').hidden = false;
     const toUsdFund = (n: number) => (fundUsd() ? n : n / fx());
     const priceToUsd = (n: number) => (isUsd() ? n : n / fx());
-    out('alloc').innerHTML = '';
-    out('summarySection').hidden = m.kind === 'none';
-    out('planWrap').hidden = m.kind === 'none';
-    out('inputs').hidden = m.kind === 'none';
-
-    if (m.kind === 'none') {
-      out('planTitle').textContent = 'Belum ada aksi besar';
-      out('planIntro').textContent =
-        mode === 'hold'
-          ? `Tahan posisi. Rencana ambil untung muncul bila valuasi menjadi sangat mahal (${x.metric} di atas sekitar ${num(quantile(x.hist, 0.9))}, harga sekitar ${money(quantile(x.hist, 0.9) * x.base)}) atau bila ${trigDown}.`
-          : `Rencana beli muncul bila harga turun ke zona murah (di bawah sekitar ${money(quantile(x.hist, 0.35) * x.base)}) atau bila ${trigUp}.`;
-      out('plan').innerHTML = '';
-      out('planNote').textContent = 'Bila tetap ingin mencicil, lakukan dalam jumlah kecil dan rutin.';
-      return;
-    }
-
-    if (m.kind === 'buy') {
-      // Akumulasi: level dari valuasi yang jarang terjadi. Momentum: level pantulan ke rata-rata 50 dan 200 hari.
-      const rarity = (p: number) => {
-        const r = rankOf(x.hist, p / x.base);
-        if (r === 0) return 'belum pernah semurah ini';
-        if (r < 0.001) return 'hampir tidak pernah semurah ini';
-        return `hanya ${pct(r * 100, r < 0.01 ? 1 : 0)} hari lebih murah`;
-      };
-      const levels: { price: number; why: string }[] = [{ price: x.price, why: mode === 'momentum' ? 'harga saat ini' : rarity(x.price) }];
-      const cands =
-        mode === 'momentum'
-          ? [{ price: x.ma50, why: 'pantulan ke rata-rata 50 hari' }, { price: x.ma200, why: 'uji ulang garis tren 200 hari' }, { price: x.price * 0.85, why: 'turun 15%' }]
-          : [...[0.25, 0.1, 0.05, 0.02].map((q) => quantile(x.hist, q)), x.hist[0]].map((mm) => ({ price: mm * x.base, why: '' })).concat([0.9, 0.8, 0.7].map((f) => ({ price: x.price * f, why: '' })));
-      cands.sort((a, b) => b.price - a.price);
-      for (const cnd of cands) if (levels.length < 4 && cnd.price <= levels[levels.length - 1].price * 0.95) levels.push({ price: cnd.price, why: cnd.why || rarity(cnd.price) });
-      const weights = levels.map((_, i) => profile.buy[i] * (i === 0 && mode === 'momentum' ? 1.4 : 1));
-      const total = weights.reduce((a, b) => a + b, 0);
+    const label = (i: number) => (i ? `Level ${i}` : 'Sekarang');
+    if (side === 'buy') {
       const capital = toUsdFund(val('capital'));
       let held = 0, spent = 0;
       const steps = levels.map((l, i) => {
-        const amt = (capital * weights[i]) / total;
-        const got = amt / l.price;
+        const amt = capital * l.share;
+        const got = (amt * 0.998) / l.price;
         held += got;
         spent += amt;
-        return { ...l, i, label: i ? `Level ${i}` : 'Sekarang', amt, got, held, spent, share: weights[i] / total };
+        return { ...l, i, amt, got, held, spent };
       });
-      out('planTitle').textContent = mode === 'momentum' ? 'Rencana beli saat tren naik' : 'Rencana akumulasi per level';
-      out('planIntro').textContent =
-        mode === 'momentum'
-          ? 'Beli sebagian sekarang dan sisanya saat harga terkoreksi ke rata-rata 50 atau 200 hari, area yang sering menjadi pantulan selama tren naik.'
-          : 'Beli sebagian sekarang, lalu pasang order beli di level yang lebih rendah. Level diambil dari valuasi yang dalam sejarah jarang terjadi.';
-      out('alloc').innerHTML = capital > 0 ? `<p class="mb-2 text-xs text-subtle">Pembagian modal</p><div class="flex h-7 gap-0.5 overflow-hidden rounded-md text-[11px] font-semibold text-white">${steps.map((s) => `<span class="flex items-center justify-center ${BUY_BG[s.i]}" style="flex:${s.share}">${pct(s.share * 100, 0)}</span>`).join('')}</div>` : '';
-      out('planHead').innerHTML = th(['Level', 'Harga beli', 'Dasar level', 'Dana', `${x.sym} didapat`]);
-      out('plan').innerHTML = capital > 0 ? steps.map((s) => `<tr><td class="py-2">${dot(BUY_BG[s.i])}${s.label}</td><td class="py-2 text-right font-medium text-emerald-700 dark:text-emerald-400">${money(s.price)}</td><td class="py-2 text-right text-subtle">${s.why}</td><td class="py-2 text-right font-medium">${money(s.amt, true)} <span class="text-subtle">(${pct(s.share * 100, 0)})</span></td><td class="py-2 text-right">${coins(s.got)}</td></tr>`).join('') : '<tr><td class="py-3 text-subtle" colspan="5">Isi modal untuk melihat rencana.</td></tr>';
-      out('planNote').textContent = capital > 0 ? `Beli ${money(steps[0].amt, true)} sekarang. Level dihitung ulang setiap kali halaman dibuka, jadi cek setiap minggu setelah penutupan mingguan (Senin pagi).` : '';
-      out('summaryIntro').textContent = 'Hasil bila pembelian berhenti di level tertentu. Dana untuk level yang tidak tersentuh tetap menjadi sisa dana.';
-      out('summaryHead').innerHTML = th(['Tercapai sampai', 'Dana terpakai', 'Sisa dana', `Total ${x.sym}`, 'Rata-rata (BEP)', 'Bila kembali ke harga sekarang']);
-      out('summary').innerHTML =
-        capital > 0
-          ? steps
-              .map((s) => {
-                const avg = s.spent / s.held;
-                const back = (x.price / avg - 1) * 100;
-                const name = s.i === 0 ? 'Hanya beli sekarang' : s.i === steps.length - 1 ? `Semua level (${s.label})` : `Sampai ${s.label}`;
-                return `<tr><td class="py-2">${dot(BUY_BG[s.i])}${name}</td><td class="py-2 text-right">${money(s.spent, true)}</td><td class="py-2 text-right text-subtle">${capital - s.spent > capital * 0.001 ? money(capital - s.spent, true) : '–'}</td><td class="py-2 text-right">${coins(s.held)}</td><td class="py-2 text-right font-semibold">${money(avg)}</td><td class="py-2 text-right font-medium ${tone(back)}">${signedPct(back)}</td></tr>`;
-              })
-              .join('')
-          : '';
+      out('alloc').innerHTML = capital > 0 ? `<p class="mb-2 text-xs text-subtle">Pembagian dana</p><div class="flex h-7 gap-0.5 overflow-hidden rounded-md text-[11px] font-semibold text-white">${steps.map((s) => `<span class="flex items-center justify-center ${BUY_BG[s.i]}" style="flex:${s.share}">${pct(s.share * 100, 0)}</span>`).join('')}</div>` : '';
+      out('planHead').innerHTML = th(['Level', 'Harga beli', 'Dasar level', 'Dana', 'BTC didapat', 'Status']);
+      out('plan').innerHTML = capital > 0 ? steps.map((s) => `<tr><td class="py-2">${dot(BUY_BG[s.i])}${label(s.i)}</td><td class="py-2 text-right font-medium ${GREEN}">${money(s.price)}</td><td class="py-2 text-right text-subtle">${s.why}</td><td class="py-2 text-right font-medium">${money(s.amt, true)} <span class="text-subtle">(${pct(s.share * 100, 0)})</span></td><td class="py-2 text-right">${btc(s.got)}</td><td class="py-2 text-right">${s.status}</td></tr>`).join('') : '<tr><td class="py-3 text-subtle" colspan="6">Isi dana yang disiapkan.</td></tr>';
+      out('planNote').textContent = note;
+      out('summaryIntro').textContent = 'Hasil bila pembelian berhenti di level tertentu. Dana untuk level yang tidak tersentuh tetap menjadi sisa dana. Biaya 0,2% sudah dihitung.';
+      out('summaryHead').innerHTML = th(['Tercapai sampai', 'Dana terpakai', 'Sisa dana', 'Total BTC', 'Rata-rata beli', `Bila kembali ke ${money(base)}`]);
+      out('summary').innerHTML = capital > 0
+        ? steps.map((s) => {
+            const avg = s.spent / s.held;
+            const back = (base / avg - 1) * 100;
+            const name = s.i === 0 ? 'Hanya level pertama' : s.i === steps.length - 1 ? 'Semua level' : `Sampai ${label(s.i)}`;
+            return `<tr><td class="py-2">${dot(BUY_BG[s.i])}${name}</td><td class="py-2 text-right">${money(s.spent, true)}</td><td class="py-2 text-right text-subtle">${capital - s.spent > capital * 0.001 ? money(capital - s.spent, true) : '–'}</td><td class="py-2 text-right">${btc(s.held)}</td><td class="py-2 text-right font-semibold">${money(avg)}</td><td class="py-2 text-right font-medium ${tone(back)}">${signedPct(back)}</td></tr>`;
+          }).join('')
+        : '';
       return;
     }
-
-    // Ambil untung. Trim (valuasi sangat mahal, tren masih naik): level valuasi lebih tinggi.
-    // Exit (tren patah): jual sekarang dan saat harga memantul ke rata-rata 50/200 hari.
-    const levels: { price: number; why: string }[] = [{ price: x.price, why: 'harga saat ini' }];
-    const cands =
-      mode === 'trim'
-        ? [0.95, 0.98, 0.995].map((q) => ({ price: quantile(x.hist, q) * x.base, why: `${x.metric} ${num(quantile(x.hist, q))}` })).concat([1.1, 1.2, 1.35].map((f) => ({ price: x.price * f, why: `naik ${pct((f - 1) * 100, 0)}` })))
-        : [{ price: x.ma50, why: 'pantulan ke rata-rata 50 hari' }, { price: x.ma200, why: 'pantulan ke garis tren 200 hari' }, { price: x.price * 1.1, why: 'naik 10%' }, { price: x.price * 1.2, why: 'naik 20%' }];
-    cands.sort((a, b) => a.price - b.price);
-    for (const cnd of cands) if (levels.length < 4 && cnd.price >= levels[levels.length - 1].price * 1.05) levels.push(cnd);
-    const shares = mode === 'trim' ? profile.trim : profile.exit;
     const holding = Math.max(0, parseFloat((el('holding') as HTMLInputElement).value.replace(',', '.')) || 0);
     const cost = val('cost') > 0 ? priceToUsd(val('cost')) : 0;
     let sold = 0, cash = 0, gain = 0;
     const steps = levels.map((l, i) => {
-      const qty = (holding * shares[i]) / 100;
+      const qty = holding * l.share;
       sold += qty;
-      cash += qty * l.price;
-      if (cost) gain += qty * (l.price - cost);
-      return { ...l, i, label: i ? `Level ${i}` : 'Sekarang', qty, sold, cash, gain, share: shares[i] };
+      cash += qty * l.price * 0.998;
+      if (cost) gain += qty * (l.price * 0.998 - cost);
+      return { ...l, i, qty, sold, cash, gain };
     });
-    const kept = 100 - steps.reduce((a, s) => a + s.share, 0);
-    out('planTitle').textContent = mode === 'trim' ? 'Rencana ambil untung kecil' : 'Rencana ambil untung bertahap';
-    out('planIntro').textContent =
-      mode === 'trim'
-        ? 'Valuasi sangat mahal sering muncul sebelum puncak, jadi porsi jual dibuat kecil. Jual besar baru dilakukan bila tren mingguan patah.'
-        : 'Tren mingguan sudah patah. Jual sebagian sekarang dan sisanya bila harga memantul ke rata-rata 50 atau 200 hari, area yang sering menjadi tahanan setelah tren berbalik turun.';
-    out('alloc').innerHTML = holding > 0 ? `<p class="mb-2 text-xs text-subtle">Porsi dari kepemilikan yang dijual</p><div class="flex h-7 gap-0.5 overflow-hidden rounded-md text-[11px] font-semibold text-white">${steps.map((s) => `<span class="flex items-center justify-center ${SELL_BG[s.i]}" style="flex:${s.share}">${s.share}%</span>`).join('')}<span class="flex items-center justify-center bg-line text-muted" style="flex:${kept}">${kept}% ditahan</span></div>` : '';
-    out('planHead').innerHTML = th(['Level', 'Harga jual', 'Dasar level', 'Dijual', cost ? 'Untung per level' : 'Hasil penjualan']);
-    out('plan').innerHTML = holding > 0 ? steps.map((s) => `<tr><td class="py-2">${dot(SELL_BG[s.i])}${s.label}</td><td class="py-2 text-right font-medium text-red-700 dark:text-red-400">${money(s.price)}</td><td class="py-2 text-right text-subtle">${s.why}</td><td class="py-2 text-right font-medium">${coins(s.qty)} <span class="text-subtle">(${s.share}%)</span></td><td class="py-2 text-right">${cost ? `<span class="${tone(s.price - cost)}">${signedPct((s.price / cost - 1) * 100)}</span>` : money(s.qty * s.price, true)}</td></tr>`).join('') : '<tr><td class="py-3 text-subtle" colspan="5">Isi jumlah koin yang dimiliki.</td></tr>';
-    out('planNote').textContent = holding > 0 ? `Jual ${coins(steps[0].qty)} sekarang. Bila tren mingguan kembali naik (${trigUp}), hentikan penjualan.` : '';
-    out('summaryIntro').textContent = 'Hasil bila penjualan berhenti di level tertentu.';
-    out('summaryHead').innerHTML = th(['Tercapai sampai', 'Total terjual', 'Sisa koin', 'Uang didapat', 'Harga jual rata-rata', ...(cost ? ['Untung terealisasi'] : [])]);
-    out('summary').innerHTML =
-      holding > 0
-        ? steps
-            .map((s) => {
-              const name = s.i === 0 ? 'Hanya jual sekarang' : s.i === steps.length - 1 ? `Semua level (${s.label})` : `Sampai ${s.label}`;
-              return `<tr><td class="py-2">${dot(SELL_BG[s.i])}${name}</td><td class="py-2 text-right">${coins(s.sold)}</td><td class="py-2 text-right text-subtle">${coins(holding - s.sold)}</td><td class="py-2 text-right font-semibold">${money(s.cash, true)}</td><td class="py-2 text-right">${money(s.cash / s.sold)}</td>${cost ? `<td class="py-2 text-right font-medium ${tone(s.gain)}">${s.gain >= 0 ? '+' : '−'}${money(Math.abs(s.gain), true)}</td>` : ''}</tr>`;
-            })
-            .join('')
-        : '';
+    const kept = Math.max(0, 1 - levels.reduce((a, l) => a + l.share, 0));
+    out('alloc').innerHTML = holding > 0 ? `<p class="mb-2 text-xs text-subtle">Porsi BTC yang dijual</p><div class="flex h-7 gap-0.5 overflow-hidden rounded-md text-[11px] font-semibold text-white">${steps.map((s) => `<span class="flex items-center justify-center ${SELL_BG[s.i]}" style="flex:${s.share}">${pct(s.share * 100, 0)}</span>`).join('')}<span class="flex items-center justify-center bg-line text-muted" style="flex:${kept}">${pct(kept * 100, 0)} ditahan</span></div>` : '';
+    out('planHead').innerHTML = th(['Level', 'Harga jual', 'Dasar level', 'Dijual', cost ? 'Untung per level' : 'Hasil penjualan', 'Status']);
+    out('plan').innerHTML = holding > 0 ? steps.map((s) => `<tr><td class="py-2">${dot(SELL_BG[s.i])}${label(s.i)}</td><td class="py-2 text-right font-medium ${RED}">${money(s.price)}</td><td class="py-2 text-right text-subtle">${s.why}</td><td class="py-2 text-right font-medium">${btc(s.qty)} <span class="text-subtle">(${pct(s.share * 100, 0)})</span></td><td class="py-2 text-right">${cost ? `<span class="${tone(s.price - cost)}">${signedPct((s.price / cost - 1) * 100)}</span>` : money(s.qty * s.price * 0.998, true)}</td><td class="py-2 text-right">${s.status}</td></tr>`).join('') : '<tr><td class="py-3 text-subtle" colspan="6">Isi jumlah BTC yang dimiliki.</td></tr>';
+    out('planNote').textContent = note;
+    out('summaryIntro').textContent = 'Hasil bila penjualan berhenti di level tertentu. Biaya 0,2% sudah dihitung.';
+    out('summaryHead').innerHTML = th(['Tercapai sampai', 'Total terjual', 'Sisa BTC', 'Uang didapat', 'Harga jual rata-rata', ...(cost ? ['Untung terealisasi'] : [])]);
+    out('summary').innerHTML = holding > 0
+      ? steps.map((s) => {
+          const name = s.i === 0 ? 'Hanya level pertama' : s.i === steps.length - 1 ? 'Semua level' : `Sampai ${label(s.i)}`;
+          return `<tr><td class="py-2">${dot(SELL_BG[s.i])}${name}</td><td class="py-2 text-right">${btc(s.sold)}</td><td class="py-2 text-right text-subtle">${btc(holding - s.sold)}</td><td class="py-2 text-right font-semibold">${money(s.cash, true)}</td><td class="py-2 text-right">${money(s.cash / s.sold / 0.998)}</td>${cost ? `<td class="py-2 text-right font-medium ${tone(s.gain)}">${s.gain >= 0 ? '+' : '−'}${money(Math.abs(s.gain), true)}</td>` : ''}</tr>`;
+        }).join('')
+      : '';
+  }
+  function noPlan(title: string, intro: string) {
+    out('planTitle').textContent = title;
+    out('planIntro').textContent = intro;
+    for (const f of document.querySelectorAll<HTMLElement>('[data-for]')) f.hidden = true;
+    out('alloc').innerHTML = '';
+    out('planWrap').hidden = true;
+    out('planNote').textContent = '';
+    out('summarySection').hidden = true;
+  }
+  function setCard(title: string, big: string, bigColor: string, label: string, action: string, note: string) {
+    out('cardTitle').textContent = title;
+    out('score').textContent = big;
+    out('score').className = `text-5xl tabular-nums ${bigColor}`;
+    out('label').textContent = label;
+    out('label').className = `text-2xl ${bigColor}`;
+    out('action').textContent = action;
+    out('actionNote').textContent = note;
+  }
+
+  function renderFearGreed(x: Data, key: 'fg' | 'fgt') {
+    const L = x.days.length - 1;
+    const s = x.score[key][L];
+    if (s === null) return setCard('Skor fear/greed hari ini', '–', '', 'Data belum lengkap', '', '');
+    const sigs = x.signals[key];
+    const lastSig = sigs[sigs.length - 1];
+    const active = lastSig && Date.now() - lastSig.t <= ACTIVE_DAYS * DAY ? lastSig : null;
+    setCard(
+      key === 'fg' ? 'Skor fear/greed hari ini' : 'Skor fear/greed + teknikal hari ini',
+      num(s), colorOf(s), labelOf(s),
+      s <= BUY_AT ? 'Saran: beli bertahap' : s < 35 ? 'Saran: siapkan dana' : s < 65 ? 'Saran: tunggu' : s < SELL_AT ? 'Saran: siapkan rencana jual' : 'Saran: jual bertahap',
+      s <= BUY_AT
+        ? 'Pasar sangat takut. Secara historis ini area beli yang baik untuk jangka menengah, walau harga masih bisa turun lagi; karena itu pembelian dibagi tiga level.'
+        : s < 35
+          ? `Pasar takut, tetapi belum ekstrem. Sinyal beli aktif bila skor turun ke ${BUY_AT} atau lebih rendah.`
+          : s < 65
+            ? 'Tidak ada keunggulan untuk membeli besar maupun menjual. Tahan posisi yang ada.'
+            : s < SELL_AT
+              ? `Pasar mulai serakah. Sinyal jual aktif bila skor naik ke ${SELL_AT} atau lebih tinggi.`
+              : 'Pasar sangat serakah dan leverage menumpuk. Ambil untung bertahap; 40% BTC tetap ditahan bila harga masih naik.',
+    );
+    out('gauge').hidden = false;
+    out('marker').style.left = `${Math.min(98, Math.max(2, s))}%`;
+    const clock = new Date(x.updated).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    out('stats').innerHTML = stats([
+      [`Harga BTC <span class="text-xs">(live, ${clock})</span>`, money(x.price)],
+      ['Sinyal terakhir', lastSig ? `<span class="${lastSig.side === 'buy' ? GREEN : RED}">${lastSig.side === 'buy' ? 'Beli' : 'Jual'}</span> ${date(lastSig.t)}` : '–'],
+      ['Skor diperbarui', `${date(x.days[L] + DAY)}, 07.00 WIB`],
+    ]);
+
+    out('indicatorSection').hidden = false;
+    out('indicatorTitle').textContent = 'Isi skor';
+    out('indicatorIntro').textContent = `Skor adalah rata-rata ${key === 'fg' ? 'empat' : 'tujuh'} komponen. Tiap komponen bernilai 0 (paling takut) sampai 100 (paling serakah); selain Fear & Greed Index dan RSI, nilainya dibandingkan dengan setahun terakhir.`;
+    const r = x.raw, c = x.comp;
+    const v = (n: number | null) => (n === null ? '–' : num(n));
+    const rows: [string, string, string, string][] = [
+      ['Fear & Greed Index', v(c.fng), `Indeks sentimen pasar kripto dari alternative.me: ${num(r.fng ?? 0)} dari 100.`, chipFor(c.fng)],
+      ['Funding rate (rata-rata 7 hari)', v(c.fund), r.fund === null ? '–' : `${num(r.fund * 100, 4)}% per 8 jam. ${r.fund > 0 ? 'Trader long membayar short: banyak yang berutang untuk naik.' : 'Trader short membayar long: pasar cenderung pesimis.'}`, chipFor(c.fund)],
+      ['Open interest (perubahan 14 hari)', v(c.oi), r.oi === null ? '–' : `${signedPct(r.oi * 100)}. ${r.oi > 0 ? 'Posisi leverage bertambah.' : 'Posisi leverage berkurang atau tersapu likuidasi.'}`, chipFor(c.oi)],
+      ['Rasio akun long (Bybit)', v(c.ls), r.ls === null ? '–' : `${pct(r.ls * 100, 0)} akun long. Dibaca terbalik: banyak akun ritel bertahan long saat harga jatuh biasanya terjadi dekat dasar.`, chipFor(c.ls)],
+    ];
+    if (key === 'fgt') {
+      rows.push(
+        ['RSI harian (14)', v(c.rsi), 'Di bawah 30 jenuh jual, di atas 70 jenuh beli.', chipFor(c.rsi)],
+        ['Jarak dari rata-rata 50 hari', v(c.mom), r.mom === null ? '–' : `Harga ${signedPct(r.mom * 100)} dari MA50.`, chipFor(c.mom)],
+        ['Koreksi dari puncak 90 hari', v(c.dd), r.dd === null ? '–' : `Harga ${signedPct(r.dd * 100)} dari harga tertinggi 90 hari.`, chipFor(c.dd)],
+      );
+    }
+    out('indicators').innerHTML = indicatorRows(rows);
+
+    out('historySection').hidden = false;
+    const recent = sigs.filter((g) => g.t >= x.days[L] - 730 * DAY);
+    out('history').innerHTML = recent.length
+      ? recent
+          .map((g) => {
+            const next = sigs.find((h) => h.i > g.i && h.side !== g.side);
+            const later = next ? next.price : x.price;
+            const chg = (later / g.price - 1) * 100;
+            const good = g.side === 'buy' ? chg > 0 : chg < 0;
+            return `<tr><td class="py-2">${date(g.t)}</td><td class="py-2 text-right font-medium ${g.side === 'buy' ? GREEN : RED}">${g.side === 'buy' ? 'Beli' : 'Jual'}</td><td class="py-2 text-right">${num(g.score)}</td><td class="py-2 text-right">${money(g.price)}</td><td class="py-2 text-right">${money(later)} <span class="text-subtle">(${next ? `${next.side === 'buy' ? 'beli' : 'jual'} ${date(next.t)}` : 'kini'})</span></td><td class="py-2 text-right ${good ? GREEN : RED}">${good ? 'Tepat' : 'Meleset'} (${signedPct(chg)})</td></tr>`;
+          })
+          .reverse()
+          .join('')
+      : '<tr><td class="py-3 text-subtle" colspan="6">Belum ada sinyal dalam dua tahun terakhir.</td></tr>';
+
+    // Rencana: dari sinyal aktif, atau contoh bila sinyal muncul di harga sekarang.
+    const side: 'buy' | 'sell' = active ? active.side : s < 50 ? 'buy' : 'sell';
+    const base = active ? active.price : x.price;
+    const since = active ? active.i : L + 1;
+    const minLow = Math.min(...x.low.slice(since + 1), x.price);
+    const maxHigh = Math.max(...x.high.slice(since + 1), x.price);
+    const plan = side === 'buy' ? BUY_PLAN : SELL_PLAN;
+    const levels: Level[] = plan.map(([off, sh], i) => {
+      const price = side === 'buy' ? base * (1 - off) : base * (1 + off);
+      const status = !active ? '<span class="text-subtle">contoh</span>' : i === 0 ? '<span class="text-subtle">saat sinyal</span>' : (side === 'buy' ? minLow <= price : maxHigh >= price) ? `<span class="${GREEN}">tersentuh</span>` : 'menunggu';
+      return { price, share: sh, why: i ? `${side === 'buy' ? '−' : '+'}${pct(off * 100, 0)} dari harga sinyal` : 'harga sinyal', status };
+    });
+    out('planTitle').textContent = active ? `Rencana ${side === 'buy' ? 'beli' : 'jual'} dari sinyal ${date(active.t)}` : `Rencana ${side === 'buy' ? 'beli saat sinyal extreme fear' : 'jual saat sinyal extreme greed'}`;
+    out('planIntro').textContent = active
+      ? side === 'buy'
+        ? `Sinyal beli muncul saat skor ${num(active.score)} di harga ${money(active.price)}. Beli 40% dana saat sinyal, lalu pasang order beli di dua level lebih rendah. Rencana berlaku sampai sinyal jual berikutnya.`
+        : `Sinyal jual muncul saat skor ${num(active.score)} di harga ${money(active.price)}. Jual 24% BTC saat sinyal, lalu pasang order jual di dua level lebih tinggi. 40% BTC tetap ditahan, karena harga sering masih naik setelah sinyal jual.`
+      : `Belum ada sinyal ${side === 'buy' ? 'beli' : 'jual'} dalam ${ACTIVE_DAYS} hari terakhir. Bila skor ${side === 'buy' ? `turun ke ${BUY_AT} atau lebih rendah` : `naik ke ${SELL_AT} atau lebih tinggi`}, rencananya seperti ini (contoh dengan harga sekarang).`;
+    renderPlan(side, levels, base, side === 'buy' ? 'Sinyal jual berikutnya muncul saat skor naik ke 80 atau lebih tinggi.' : 'Sinyal beli berikutnya muncul saat skor turun ke 20 atau lebih rendah.');
+  }
+
+  function renderMvrv(x: Data) {
+    out('gauge').hidden = true;
+    out('historySection').hidden = true;
+    if (!mvrv) {
+      setCard('Saran hari ini', '…', '', 'Memuat data valuasi…', '', '');
+      out('indicators').innerHTML = '';
+      noPlan('Rencana', '');
+      if (!mvrvLoading) {
+        mvrvLoading = true;
+        fetchMvrv()
+          .then((m) => (mvrv = m))
+          .catch(() => setCard('Saran hari ini', '–', '', 'Data MVRV belum bisa dimuat', '', 'Coba muat ulang halaman beberapa saat lagi.'))
+          .finally(() => ((mvrvLoading = false), render()));
+      }
+      return;
+    }
+    const a = mvrvAnalyse(x, mvrv);
+    const m = MODE[a.mode];
+    const trig = `${a.trendUp ? 'tren patah bila penutupan mingguan di bawah' : 'tren naik bila penutupan mingguan di atas'} sekitar ${money(a.ma200)}`;
+    const notes: Record<Mode, string> = {
+      accumulate: `Harga ${VAL_NAME[a.v].toLowerCase()} dibanding sejarahnya, sementara tren mingguan masih turun. Cicil dalam jumlah besar secara bertahap; harga masih bisa turun lagi sebelum tren berbalik (${trig}).`,
+      momentum: `Tren mingguan naik dan valuasi belum mahal. Secara historis fase yang baik untuk membeli atau menambah posisi; ${trig}.`,
+      wait: `Valuasi wajar dan tren mingguan turun. Tunggu harga masuk zona murah atau tren berbalik naik (${trig}).`,
+      hold: `Tren mingguan masih naik walau valuasi mulai mahal. Tahan posisi; ${trig}.`,
+      trim: `Valuasi sangat mahal dibanding sejarahnya, tetapi tren mingguan belum patah. Ambil untung kecil secara bertahap; ${trig}.`,
+      exit: `Tren mingguan patah ke bawah rata-rata 200 hari saat valuasi ${VAL_NAME[a.v].toLowerCase()}. Amankan sebagian keuntungan secara bertahap.`,
+    };
+    setCard('Saran hari ini', m.title, m.color, `tren ${a.trendUp ? 'naik' : 'turun'}`, `Saran: ${m.action}`, notes[a.mode]);
+    const clock = new Date(x.updated).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    out('stats').innerHTML = stats([
+      [`Harga BTC <span class="text-xs">(live, ${clock})</span>`, money(x.price)],
+      [a.trendUp ? 'Tren patah bila tutup mingguan di bawah' : 'Tren naik bila tutup mingguan di atas', money(a.ma200)],
+      ['Harga rata-rata pemegang (MVRV 1)', money(a.mv.realized)],
+    ]);
+    out('indicatorSection').hidden = false;
+    out('indicatorTitle').textContent = 'Dasar keputusan';
+    out('indicatorIntro').textContent = 'Saran dari dua hal: valuasi dibanding sejarah dan tren penutupan mingguan. Rencana disusun ulang hanya saat saran berganti.';
+    out('indicators').innerHTML = indicatorRows([
+      ['Tren: penutupan mingguan vs rata-rata 200 hari', `${money(a.lw.c)} / ${money(a.lw.ma)}`, `Penutupan mingguan terakhir ${a.trendUp ? 'di atas' : 'di bawah'} garis tren${a.ws < 99 ? `, berganti ${a.ws <= 1 ? 'minggu lalu' : `${a.ws} minggu lalu`}` : ''}.`, a.trendUp ? chip('Naik', 'good') : chip('Turun', 'bad')],
+      ['Valuasi: MVRV', num(a.metric, 2), `Harga dibagi harga rata-rata perolehan seluruh pemegang. Lebih ${a.rank < 0.5 ? 'rendah' : 'tinggi'} dari ${pct((a.rank < 0.5 ? 1 - a.rank : a.rank) * 100, 0)} hari dalam sejarah BTC.`, a.v <= 1 ? chip(VAL_NAME[a.v], 'good') : a.v === 2 ? chip('Wajar', 'warn') : chip(VAL_NAME[a.v], 'bad')],
+    ]);
+    if (!m.side) {
+      return noPlan('Belum ada aksi besar', a.mode === 'hold'
+        ? `Tahan posisi. Rencana ambil untung muncul bila valuasi menjadi sangat mahal (sekitar ${money(quantile(a.mv.hist, 0.9) * a.mv.realized)}) atau tren mingguan patah.`
+        : `Rencana beli muncul bila harga turun ke zona murah (di bawah sekitar ${money(quantile(a.mv.hist, 0.35) * a.mv.realized)}) atau tren mingguan berbalik naik.`);
+    }
+    const levels = mvrvLadder(a, x.price).map((l) => ({ ...l, status: '–' }));
+    out('planTitle').textContent = m.side === 'buy' ? (a.mode === 'momentum' ? 'Rencana beli saat tren naik' : 'Rencana akumulasi per level') : a.mode === 'trim' ? 'Rencana ambil untung kecil' : 'Rencana ambil untung bertahap';
+    out('planIntro').textContent = m.side === 'buy'
+      ? 'Beli sebagian sekarang, lalu pasang order beli di level yang lebih rendah. Level dihitung dari harga hari ini.'
+      : 'Jual sebagian sekarang, lalu pasang order jual di level yang lebih tinggi. Sisanya ditahan.';
+    renderPlan(m.side, levels, x.price, 'Rencana disusun saat saran berganti; selama saran sama, cukup tunggu order di level terisi.');
+  }
+
+  function renderDca(x: Data) {
+    out('gauge').hidden = true;
+    out('historySection').hidden = true;
+    out('indicatorSection').hidden = true;
+    setCard('Saran hari ini', 'DCA', GREEN, 'beli rutin', 'Saran: beli jumlah yang sama tiap Senin', 'Tanpa melihat sinyal dan tanpa menjual. Cocok bila tidak ingin memantau pasar; hasilnya mengikuti harga rata-rata selama periode cicilan.');
+    const clock = new Date(x.updated).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    out('stats').innerHTML = stats([[`Harga BTC <span class="text-xs">(live, ${clock})</span>`, money(x.price)], ['Jadwal', `${DCA_WEEKS} pekan, tiap Senin`], ['Penjualan', 'Tidak ada']]);
+    for (const f of document.querySelectorAll<HTMLElement>('[data-for]')) f.hidden = f.dataset.for !== 'buy';
+    out('planWrap').hidden = false;
+    out('summarySection').hidden = true;
+    out('alloc').innerHTML = '';
+    const capital = fundUsd() ? val('capital') : val('capital') / fx();
+    const each = capital / DCA_WEEKS;
+    const now = new Date();
+    const firstMonday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + ((8 - now.getUTCDay()) % 7)));
+    out('planTitle').textContent = 'Jadwal DCA mingguan';
+    out('planIntro').textContent = `Dana dibagi rata ke ${DCA_WEEKS} Senin. Empat pembelian pertama dengan perkiraan harga sekarang:`;
+    out('planHead').innerHTML = th(['Pembelian', 'Tanggal', 'Dana', 'BTC didapat (perkiraan)']);
+    out('plan').innerHTML = capital > 0
+      ? [0, 1, 2, 3].map((k) => `<tr><td class="py-2">${dot(BUY_BG[k])}Pekan ${k + 1}</td><td class="py-2 text-right">${date(firstMonday.getTime() + k * 7 * DAY)}</td><td class="py-2 text-right font-medium">${money(each, true)}</td><td class="py-2 text-right">${btc((each * 0.998) / x.price)}</td></tr>`).join('')
+      : '<tr><td class="py-3 text-subtle" colspan="4">Isi dana yang disiapkan.</td></tr>';
+    out('planNote').textContent = capital > 0 ? `Total ${money(capital, true)} dalam ${DCA_WEEKS} pekan. Pada uji Januari 2024 sampai sekarang, DCA mingguan kalah dari beli lalu tahan karena banyak pembelian terjadi di harga tinggi 2024.` : '';
+  }
+
+  function render() {
+    for (const u of document.querySelectorAll<HTMLElement>('[data-cur]')) u.textContent = fundUsd() ? '(US$)' : '(Rp)';
+    for (const u of document.querySelectorAll<HTMLElement>('[data-unit]')) u.textContent = `(${isUsd() ? 'US$' : 'Rp'} per BTC)`;
+    for (const f of document.querySelectorAll<HTMLElement>('[data-idr-only]')) f.hidden = isUsd() && fundUsd();
+    const key = strategy();
+    for (const row of document.querySelectorAll<HTMLElement>('[data-bt]')) row.classList.toggle('bg-accent/5', row.dataset.bt === key);
+    const x = data;
+    if (!x) return;
+    if (key === 'fg' || key === 'fgt') renderFearGreed(x, key);
+    else if (key === 'mvrv') renderMvrv(x);
+    else renderDca(x);
   }
 
   async function load() {
-    const sym = coin();
-    data = cache.get(sym) ?? null;
-    if (!data) {
-      out('action').textContent = 'Memuat data…';
-      out('action').className = 'mt-1 font-serif text-4xl font-semibold';
-      out('actionNote').textContent = '';
-      out('badges').innerHTML = '';
-      out('gauge').hidden = true;
-      try {
-        const [d, mv] = await Promise.all([klines(sym), mvrvSeries(cmAsset())]);
-        if (d.length < 400) throw new Error('pendek');
-        cache.set(sym, analyse(sym, d, mv));
-      } catch {
-        if (coin() !== sym) return;
-        out('action').textContent = 'Data belum bisa dimuat';
-        out('actionNote').textContent = 'Gagal mengambil data harga. Coba muat ulang halaman beberapa saat lagi.';
-        out('indicators').innerHTML = '';
-        return;
-      }
-      if (coin() !== sym) return;
-      data = cache.get(sym)!;
+    try {
+      data = analyse(await fetchAll());
+    } catch {
+      setCard('Saran hari ini', '–', '', 'Data belum bisa dimuat', '', 'Gagal mengambil data dari bursa. Coba muat ulang halaman beberapa saat lagi.');
+      out('indicators').innerHTML = '';
+      out('history').innerHTML = '';
+      return;
     }
     render();
   }
@@ -603,10 +738,10 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
     } catch {}
   }
 
-  persistForm(form, 'zona-btc');
+  persistForm(form, 'zona-btc-strategi');
   bindMoneyInputs(form);
   el('fx').addEventListener('input', () => ((el('fx') as HTMLInputElement).dataset.typed = '1'));
-  // Ganti mata uang modal: modal ikut dikonversi agar angkanya tetap bermakna.
+  // Ganti mata uang modal: dana ikut dikonversi agar angkanya tetap bermakna.
   let lastFund = el('fund').value;
   el('fund').addEventListener('change', () => {
     const to = el('fund').value;
@@ -616,21 +751,16 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
     if (cap > 0) (el('capital') as HTMLInputElement).value = Math.round(to === 'usd' ? cap / fx() : cap * fx()).toLocaleString('id-ID');
     form.dispatchEvent(new Event('input'));
   });
-  el('coin').addEventListener('change', load);
 
-  // Harga live tiap 10 detik; valuasi dan saran ikut dihitung ulang. Tren mingguan tidak berubah di tengah minggu.
-  // Berhenti saat tab tidak terlihat agar tidak membebani perangkat dan API.
+  // Harga live tiap 10 detik; skor dan tren tetap harian. Berhenti saat tab tidak terlihat.
   async function tick() {
     const x = data;
-    if (!x || document.hidden || x.sym !== coin()) return;
-    if (import.meta.env.DEV && /[?&](val|tren)=/.test(location.search)) return;
+    if (!x || document.hidden) return;
     try {
-      const r = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${x.sym}USDT`);
+      const r = await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT');
       const p = Number(((await r.json()) as { price: string }).price);
       if (!p || data !== x) return;
       x.price = p;
-      x.metricNow = p / x.base;
-      x.rank = rankOf(x.hist, x.metricNow);
       x.updated = Date.now();
       render();
     } catch {}
@@ -641,5 +771,5 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
   form.addEventListener('change', render);
   render();
   loadFx();
-  load();
+  load().then(tick);
 </script>
