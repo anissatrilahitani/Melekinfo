@@ -1,0 +1,261 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import CalcLinks from '@/components/CalcLinks.astro';
+
+const STEPS = 5;
+const faqs = [
+  { q: 'Apa itu DCA?', a: 'DCA (dollar cost averaging) adalah membeli aset secara bertahap dalam beberapa kali pembelian, bukan sekaligus. Karena harga beli berbeda-beda, hasilnya adalah harga rata-rata. Cara ini sering dipakai untuk saham, reksa dana, emas, dan kripto agar tidak bergantung pada satu titik harga.' },
+  { q: 'Bagaimana cara menghitung harga rata-rata baru?', a: 'Harga rata-rata baru adalah total modal dibagi total jumlah aset yang dimiliki. Jumlah aset dari setiap pembelian dihitung dari dana yang dibelanjakan dibagi harga beli saat itu. Kalkulator ini menjumlahkan posisi lama dan semua rencana pembelian sekaligus.' },
+  { q: 'Apakah DCA saat harga turun selalu menguntungkan?', a: 'Tidak. Membeli di harga lebih rendah memang menurunkan harga rata-rata, tetapi juga menambah uang yang terpapar risiko. Jika harga terus turun, kerugiannya ikut membesar. Gunakan hanya dana yang tidak dibutuhkan dalam waktu dekat, bukan dana darurat atau pinjaman.' },
+  { q: 'Apa itu harga BEP?', a: 'BEP (break even point) adalah harga saat nilai aset sama dengan total modal, sehingga posisi tidak untung maupun rugi. Dalam kalkulator ini, BEP sama dengan harga rata-rata baru, belum termasuk biaya transaksi dan pajak.' },
+  { q: 'Apakah biaya dan pajak sudah dihitung?', a: 'Biaya beli bisa dimasukkan sebagai persentase dan akan mengurangi jumlah aset yang didapat. Pajak saat menjual belum dihitung. Untuk aset kripto di pedagang berizin OJK, penjualan dikenai PPh final 0,21 persen dari nilai transaksi.' },
+];
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+---
+
+<BaseLayout
+  title="Kalkulator DCA dan Harga Rata-rata"
+  description="Hitung harga rata-rata baru dan harga BEP setelah DCA atau average down untuk Bitcoin, kripto, saham, dan emas. Lengkap dengan simulasi untung rugi."
+  jsonLd={faqLd}
+  analytics={{ page_type: 'kalkulator', calculator: 'dca' }}
+>
+  <div class="container-page mt-8 max-w-4xl">
+    <Breadcrumb items={[{ name: 'Kalkulator', href: '/kalkulator/' }, { name: 'DCA', href: '/kalkulator/dca/' }]} />
+    <header class="mt-4 border-t-[3px] border-b border-t-ink border-b-line pt-3 pb-5">
+      <p class="kicker">Kalkulator</p>
+      <h1 class="mt-1 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Kalkulator DCA dan Harga Rata-rata</h1>
+      <p class="mt-2 max-w-2xl text-muted">Hitung harga rata-rata baru, harga BEP, dan simulasi untung rugi jika Anda menambah pembelian bertahap. Cocok untuk Bitcoin, kripto lain, saham, maupun emas.</p>
+    </header>
+
+    <form id="calc" class="mt-6" onsubmit="return false">
+      <div class="grid gap-5 sm:grid-cols-2">
+        <label class="calc-field">
+          <span>Aset</span>
+          <select name="asset">
+            <option value="btc">Bitcoin (BTC)</option>
+            <option value="eth">Ethereum (ETH)</option>
+            <option value="gold">Emas (per gram)</option>
+            <option value="other">Lainnya (saham, reksa dana, dll.)</option>
+          </select>
+          <small>Untuk Bitcoin, Ethereum, dan emas, harga terkini bisa diisi otomatis.</small>
+        </label>
+        <label class="calc-field">
+          <span>Harga dalam</span>
+          <select name="currency">
+            <option value="idr">Rupiah</option>
+            <option value="usd">Dolar AS</option>
+          </select>
+        </label>
+        <label class="calc-field" data-usd-only>
+          <span>Kurs dolar (Rp per US$1)</span>
+          <input name="fx" data-money inputmode="numeric" value="18300" />
+          <small>Dipakai untuk mengubah dana rupiah ke dolar. <button type="button" class="underline hover:text-accent" data-fill="fx">Isi kurs terkini</button></small>
+        </label>
+        <label class="calc-field">
+          <span>Biaya beli (%)</span>
+          <input name="fee" type="number" step="0.01" min="0" max="5" value="0" />
+          <small>Mis. 0,1% sampai 0,3% untuk biaya transaksi di exchange.</small>
+        </label>
+      </div>
+
+      <h2 class="mt-8 font-serif text-xl font-semibold">Posisi saat ini</h2>
+      <div class="mt-3 grid gap-5 sm:grid-cols-2">
+        <label class="calc-field"><span>Modal yang sudah masuk (Rp)</span><input name="capital" data-money inputmode="numeric" value="10000000" /><small>Kosongkan jika belum punya posisi.</small></label>
+        <label class="calc-field"><span>Harga rata-rata beli <em class="not-italic" data-unit></em></span><input name="avg" data-money inputmode="numeric" value="1150000000" /></label>
+      </div>
+
+      <h2 class="mt-8 font-serif text-xl font-semibold">Rencana pembelian</h2>
+      <p class="mt-1 text-sm text-muted">Isi dana dan harga untuk setiap tahap. Baris kosong diabaikan.</p>
+      <div class="mt-3 space-y-3">
+        {Array.from({ length: STEPS }, (_, i) => (
+          <div class="grid grid-cols-[2rem_1fr_1fr] items-end gap-3">
+            <span class="pb-3 text-sm font-semibold text-subtle">{i + 1}</span>
+            <label class="calc-field"><span class={i ? 'sr-only' : ''}>Dana (Rp)</span><input name={`amt${i}`} data-money inputmode="numeric" value={i === 0 ? '2000000' : i === 1 ? '2000000' : ''} aria-label={`Dana tahap ${i + 1}`} /></label>
+            <label class="calc-field"><span class={i ? 'sr-only' : ''}>Harga beli <em class="not-italic" data-unit></em></span><input name={`px${i}`} data-money inputmode="numeric" value={i === 0 ? '800000000' : i === 1 ? '700000000' : ''} aria-label={`Harga beli tahap ${i + 1}`} /></label>
+          </div>
+        ))}
+      </div>
+
+      <div class="mt-8 grid gap-5 sm:grid-cols-2">
+        <label class="calc-field">
+          <span>Harga saat ini <em class="not-italic" data-unit></em></span>
+          <input name="now" data-money inputmode="numeric" value="870000000" />
+          <small><button type="button" class="underline hover:text-accent" data-fill="now">Isi harga terkini</button> <span data-fill-note></span></small>
+        </label>
+      </div>
+    </form>
+
+    <section class="calc-result mt-8" aria-live="polite">
+      <p class="text-sm text-muted">Harga rata-rata baru (BEP)</p>
+      <p class="mt-1 font-serif text-4xl font-semibold tabular-nums" data-out="avg">–</p>
+      <p class="mt-1 text-sm text-muted" data-out="avgNote"></p>
+      <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+        <div><dt class="text-subtle">Total modal</dt><dd class="mt-0.5 text-base font-semibold tabular-nums" data-out="capital">–</dd></div>
+        <div><dt class="text-subtle">Total jumlah aset</dt><dd class="mt-0.5 text-base font-semibold tabular-nums" data-out="units">–</dd></div>
+        <div><dt class="text-subtle">Nilai di harga saat ini</dt><dd class="mt-0.5 text-base font-semibold tabular-nums" data-out="value">–</dd></div>
+        <div><dt class="text-subtle">Untung/rugi</dt><dd class="mt-0.5 text-base font-semibold tabular-nums" data-out="pnl">–</dd></div>
+        <div><dt class="text-subtle">Kenaikan yang dibutuhkan ke BEP</dt><dd class="mt-0.5 text-base font-semibold tabular-nums" data-out="need">–</dd></div>
+        <div><dt class="text-subtle">Dana tambahan</dt><dd class="mt-0.5 text-base font-semibold tabular-nums" data-out="added">–</dd></div>
+      </dl>
+    </section>
+
+    <section class="mt-10" aria-labelledby="per-tahap">
+      <div class="section-head"><h2 id="per-tahap">Perubahan per tahap</h2></div>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[520px] text-sm tabular-nums">
+          <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Tahap</th><th class="py-2 text-right font-medium">Harga beli</th><th class="py-2 text-right font-medium">Aset didapat</th><th class="py-2 text-right font-medium">Total modal</th><th class="py-2 text-right font-medium">Rata-rata</th></tr></thead>
+          <tbody class="divide-y divide-line" data-out="steps"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="mt-10" aria-labelledby="skenario">
+      <div class="section-head"><h2 id="skenario">Simulasi harga</h2></div>
+      <p class="mb-3 text-sm text-muted">Nilai posisi setelah semua pembelian di beberapa tingkat harga.</p>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[480px] text-sm tabular-nums">
+          <thead><tr class="border-b border-line text-left text-xs text-subtle"><th class="py-2 font-medium">Harga</th><th class="py-2 text-right font-medium">Nilai posisi</th><th class="py-2 text-right font-medium">Untung/rugi</th></tr></thead>
+          <tbody class="divide-y divide-line" data-out="scenarios"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="mt-10" aria-labelledby="tanya-jawab">
+      <div class="section-head"><h2 id="tanya-jawab">Tanya jawab</h2></div>
+      <div class="divide-y divide-line">
+        {faqs.map((f) => (
+          <details class="group py-3"><summary class="cursor-pointer list-none font-medium"><span class="flex justify-between gap-4">{f.q}<span class="text-accent transition-transform group-open:rotate-45" aria-hidden="true">+</span></span></summary><p class="mt-2 text-[15px] text-muted">{f.a}</p></details>
+        ))}
+      </div>
+    </section>
+
+    <p class="mt-8 border-l-[3px] border-line py-1 pl-4 text-sm text-muted"><span class="font-semibold text-ink">Catatan:</span> Hasil adalah simulasi dari angka yang Anda masukkan, belum memperhitungkan pajak saat menjual dan selisih harga di exchange. Menambah pembelian saat harga turun juga menambah risiko. Bukan saran investasi.</p>
+
+    <CalcLinks current="dca" />
+  </div>
+</BaseLayout>
+
+<script>
+  import { bindMoneyInputs, inputNum, parseNum, persistForm, pct, rupiah } from '@/scripts/calc';
+
+  const STEPS = 5;
+  const form = document.getElementById('calc') as HTMLFormElement;
+  const out = (k: string) => document.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+  const el = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
+  const val = (n: string) => inputNum(el(n) as HTMLInputElement);
+
+  const isUsd = () => el('currency').value === 'usd';
+  const unitLabel = () => {
+    const a = el('asset').value;
+    return a === 'btc' ? 'BTC' : a === 'eth' ? 'ETH' : a === 'gold' ? 'gram' : 'unit';
+  };
+  const money = (n: number) => (isUsd() ? `US$${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}` : rupiah(n));
+  const units = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: n < 1 ? 8 : 4 })} ${unitLabel()}`;
+  const signed = (n: number) => `${n >= 0 ? '+' : '−'}${rupiah(Math.abs(n))}`;
+  const signedPct = (n: number) => `${n >= 0 ? '+' : '−'}${pct(Math.abs(n), 1)}`;
+  const tone = (n: number) => (n >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400');
+
+  function calc() {
+    const usd = isUsd();
+    const fx = usd ? Math.max(1, val('fx')) : 1;
+    const fee = Math.min(5, Math.max(0, val('fee'))) / 100;
+    for (const u of document.querySelectorAll<HTMLElement>('[data-unit]')) u.textContent = `(${usd ? 'US$' : 'Rp'} per ${unitLabel()})`;
+    for (const f of document.querySelectorAll<HTMLElement>('[data-usd-only]')) f.hidden = !usd;
+
+    // Dana selalu rupiah; harga dalam mata uang pilihan. Jumlah aset = dana / kurs / harga.
+    const capital0 = val('capital');
+    const avg0 = val('avg');
+    let capital = capital0 > 0 && avg0 > 0 ? capital0 : 0;
+    let held = capital ? capital0 / fx / avg0 : 0;
+    const rows: string[] = [];
+    if (held) rows.push(`<tr><td class="py-2">Posisi awal</td><td class="py-2 text-right">${money(avg0)}</td><td class="py-2 text-right">${units(held)}</td><td class="py-2 text-right">${rupiah(capital)}</td><td class="py-2 text-right font-medium">${money(avg0)}</td></tr>`);
+    let added = 0;
+    for (let i = 0; i < STEPS; i++) {
+      const amt = val(`amt${i}`);
+      const px = val(`px${i}`);
+      if (amt <= 0 || px <= 0) continue;
+      const got = (amt * (1 - fee)) / fx / px;
+      held += got;
+      capital += amt;
+      added += amt;
+      rows.push(`<tr><td class="py-2">${i + 1}</td><td class="py-2 text-right">${money(px)}</td><td class="py-2 text-right">${units(got)}</td><td class="py-2 text-right">${rupiah(capital)}</td><td class="py-2 text-right font-medium">${money(capital / fx / held)}</td></tr>`);
+    }
+
+    const avg = held ? capital / fx / held : 0;
+    const now = val('now');
+    const value = held * now * fx;
+    out('avg').textContent = held ? money(avg) : '–';
+    out('avgNote').textContent = held && avg0 > 0 && capital0 > 0 && added ? `Turun ${pct((1 - avg / avg0) * 100, 1)} dari rata-rata awal ${money(avg0)}.` : '';
+    out('capital').textContent = rupiah(capital);
+    out('units').textContent = held ? units(held) : '–';
+    out('added').textContent = rupiah(added);
+    const pnl = out('pnl');
+    if (held && now > 0) {
+      out('value').textContent = rupiah(value);
+      pnl.textContent = `${signed(value - capital)} (${signedPct(((value - capital) / capital) * 100)})`;
+      pnl.className = `mt-0.5 text-base font-semibold tabular-nums ${tone(value - capital)}`;
+      out('need').textContent = now >= avg ? 'Sudah di atas BEP' : `+${pct((avg / now - 1) * 100, 1)}`;
+    } else {
+      out('value').textContent = '–';
+      pnl.textContent = '–';
+      pnl.className = 'mt-0.5 text-base font-semibold tabular-nums';
+      out('need').textContent = '–';
+    }
+    out('steps').innerHTML = rows.join('') || '<tr><td class="py-3 text-subtle" colspan="5">Isi posisi awal atau rencana pembelian.</td></tr>';
+
+    // Simulasi: harga saat ini dikali beberapa faktor, ditambah titik BEP dan rata-rata awal.
+    const points: [string, number][] = [];
+    if (now > 0) for (const f of [0.6, 0.8, 1, 1.25, 1.5, 2]) points.push([f === 1 ? 'Harga saat ini' : `${f > 1 ? '+' : '−'}${pct(Math.abs(f - 1) * 100, 0)}`, now * f]);
+    if (avg) points.push(['BEP baru', avg]);
+    if (avg0 > 0 && capital0 > 0 && added) points.push(['Rata-rata awal', avg0]);
+    points.sort((a, b) => a[1] - b[1]);
+    out('scenarios').innerHTML = held
+      ? points.map(([label, p]) => {
+          const v = held * p * fx;
+          return `<tr><td class="py-2">${money(p)} <span class="text-subtle">(${label})</span></td><td class="py-2 text-right">${rupiah(v)}</td><td class="py-2 text-right ${tone(v - capital)}">${signed(v - capital)}</td></tr>`;
+        }).join('')
+      : '';
+  }
+
+  // Harga terkini dari ticker situs (Indodax, dalam rupiah). Untuk mode dolar, dibagi kurs USDT.
+  let market: Record<string, number> | null = null;
+  async function loadMarket() {
+    if (market) return market;
+    const res = await fetch('/api/market');
+    if (!res.ok) throw new Error(String(res.status));
+    const data = (await res.json()) as { quotes: { key: string; value: string }[] };
+    market = Object.fromEntries(data.quotes.filter((q) => q.value.startsWith('Rp')).map((q) => [q.key, parseNum(q.value)]));
+    return market;
+  }
+  const note = document.querySelector<HTMLElement>('[data-fill-note]')!;
+  async function fill(what: string) {
+    try {
+      const m = await loadMarket();
+      if (what === 'fx' || isUsd()) {
+        if (!m.usd) throw new Error('kurs');
+        (el('fx') as HTMLInputElement).value = Math.round(m.usd).toLocaleString('id-ID');
+      }
+      if (what === 'now') {
+        const idr = m[el('asset').value];
+        if (!idr) {
+          note.textContent = 'Harga otomatis hanya untuk Bitcoin, Ethereum, dan emas.';
+          return;
+        }
+        const p = isUsd() ? idr / m.usd : idr;
+        (el('now') as HTMLInputElement).value = Math.round(p).toLocaleString('id-ID');
+        note.textContent = '(sumber: Indodax)';
+      }
+      form.dispatchEvent(new Event('input'));
+    } catch {
+      note.textContent = 'Harga terkini sedang tidak tersedia.';
+    }
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-fill]').forEach((b) => b.addEventListener('click', () => fill(b.dataset.fill!)));
+
+  persistForm(form, 'dca');
+  bindMoneyInputs(form);
+  form.addEventListener('input', calc);
+  form.addEventListener('change', calc);
+  calc();
+</script>
