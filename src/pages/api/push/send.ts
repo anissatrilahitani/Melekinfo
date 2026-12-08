@@ -22,7 +22,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!article) return new Response('Artikel tidak ditemukan', { status: 404 });
 
   const result = await sendToAll({
-    title: `Breaking: ${article.title}`,
+    title: article.title,
     body: article.description,
     url: articlePath(article),
     image: article.cover?.og,

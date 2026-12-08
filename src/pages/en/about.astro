@@ -6,7 +6,7 @@ import { categoryPath, getAuthors, getMenuCategories } from '@/lib/content';
 const [authors, categories] = await Promise.all([getAuthors().catch(() => []), getMenuCategories('en').catch(() => [])]);
 ---
 
-<PageLayout title="About us" description={`About the ${SITE.name} English edition: what we cover, how our newsroom works, corrections, and the team behind every story.`}>
+<PageLayout title="About us" description={`About the ${SITE.name} English edition: what we cover, how we write, corrections, and the team behind every guide.`}>
   <p>
     <strong>{SITE.name}</strong> is an independent digital publication founded in Indonesia in 2026. The English edition
     explains Indonesia to readers abroad: travelers, expats, remote workers, investors, and anyone curious about the

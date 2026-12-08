@@ -7,18 +7,18 @@ import { CALCULATORS } from '@/lib/calculators';
 const [authors, categories] = await Promise.all([getAuthors().catch(() => []), getMenuCategories().catch(() => [])]);
 ---
 
-<PageLayout title="Tentang kami" description={`Mengenal ${SITE.name}: apa yang kami liput, cara redaksi bekerja, standar koreksi, dan tim di balik setiap tulisan.`}>
+<PageLayout title="Tentang kami" description={`Mengenal ${SITE.name}: topik yang kami bahas, cara kami menulis, standar koreksi, dan tim di balik setiap tulisan.`}>
   <p>
-    <strong>{SITE.name}</strong> adalah media digital independen yang berdiri pada 2026. Kami menulis berita dan panduan
-    untuk pembaca yang ingin cepat paham: apa yang terjadi, kenapa penting, dan apa dampaknya bagi keuangan, pekerjaan,
-    kesehatan, dan keseharian mereka.
+    <strong>{SITE.name}</strong> adalah blog independen yang berdiri pada 2026. Kami menulis panduan dan penjelasan
+    untuk pembaca yang ingin cepat paham: cara mengurus sesuatu, berapa biayanya, aturan apa yang berlaku, dan apa
+    dampaknya bagi keuangan, pekerjaan, kesehatan, dan keseharian mereka.
   </p>
   <p>
     Nama kami berasal dari kata <em>melek</em>: sadar dan paham. Kami ingin setiap orang yang selesai membaca artikel{' '}
     {SITE.name} bisa mengambil keputusan dengan lebih yakin, bukan hanya tahu judulnya.
   </p>
 
-  <h2>Apa yang kami liput</h2>
+  <h2>Apa yang kami bahas</h2>
   <p>
     Fokus kami adalah informasi praktis yang berguna sehari-hari, bukan politik praktis.{' '}
     {categories.length > 0 && <>Rubrik kami: {categories.map((c, i) => <>{i > 0 && ', '}<a href={`/${c.slug}/`}>{c.name}</a></>)}.</>}
@@ -33,40 +33,39 @@ const [authors, categories] = await Promise.all([getAuthors().catch(() => []), g
   <h2>Cara kami bekerja</h2>
   <ul>
     <li><strong>Mengutamakan sumber primer.</strong> Data resmi lembaga (BPS, Bank Indonesia, OJK, Kementerian, BAZNAS), dokumen regulasi, rilis perusahaan, dan pernyataan langsung narasumber. Sumber kami tautkan di dalam artikel agar pembaca bisa memeriksanya sendiri.</li>
-    <li><strong>Verifikasi sebelum terbit.</strong> Fakta penting diperiksa dari minimal dua sumber kredibel. Angka, tanggal, dan kutipan dicek ulang oleh redaksi.</li>
-    <li><strong>Menulis lugas.</strong> Istilah teknis kami jelaskan dengan bahasa sehari-hari, dan inti berita kami letakkan di bagian awal.</li>
+    <li><strong>Verifikasi sebelum terbit.</strong> Fakta penting diperiksa dari minimal dua sumber kredibel. Angka, tanggal, dan kutipan dicek ulang sebelum terbit.</li>
+    <li><strong>Menulis lugas.</strong> Istilah teknis kami jelaskan dengan bahasa sehari-hari, dan jawaban utama kami letakkan di bagian awal.</li>
     <li><strong>Memperbarui artikel.</strong> Ketika ada perkembangan baru, misalnya perubahan jadwal atau angka resmi, artikel kami perbarui dan tanggal pembaruannya dicantumkan.</li>
     <li><strong>Bukan nasihat profesional.</strong> Artikel tentang keuangan, investasi, dan kesehatan bersifat informasi umum. Untuk keputusan penting, konsultasikan dengan ahli yang berwenang. Selengkapnya di <a href="/disclaimer/">disclaimer</a>.</li>
   </ul>
 
-  <h2>Iklan dan independensi redaksi</h2>
+  <h2>Iklan dan independensi</h2>
   <p>
-    {SITE.name} dibiayai oleh iklan. Iklan tidak memengaruhi isi pemberitaan, dan pengiklan tidak dapat meminta artikel
+    {SITE.name} dibiayai oleh iklan. Iklan tidak memengaruhi isi artikel, dan pengiklan tidak dapat meminta artikel
     diubah atau dihapus. Konten bersponsor selalu diberi label <strong>Advertorial</strong> yang jelas. Kami tidak menerima
     iklan judi, pinjaman ilegal, maupun konten dewasa. Informasi kerja sama ada di halaman <a href="/pasang-iklan/">pasang iklan</a>.
   </p>
 
-  <h2>Koreksi dan hak jawab</h2>
+  <h2>Koreksi</h2>
   <p>
     Kami bisa keliru. Bila menemukan kesalahan fakta, kirimkan ke <a href={`mailto:${SITE.email}`}>{SITE.email}</a>{' '}
-    dengan menyertakan link artikel dan bukti pendukung. Koreksi kami cantumkan secara terbuka di artikel terkait. Pihak
-    yang diberitakan berhak menyampaikan hak jawab sesuai <a href="/pedoman-media-siber/">Pedoman Pemberitaan Media Siber</a>.
+    dengan menyertakan link artikel dan bukti pendukung. Koreksi kami cantumkan secara terbuka di artikel terkait.
   </p>
 
   {authors.length > 0 && (
     <>
-      <h2>Tim redaksi</h2>
+      <h2>Tim penulis</h2>
       <p>
         Setiap artikel mencantumkan nama penulisnya. Tim kami saat ini:{' '}
         {authors.map((a, i) => <>{i > 0 && (i === authors.length - 1 ? ', dan ' : ', ')}<a href={`/penulis/${a.slug}/`} translate="no" class="notranslate">{a.name}</a></>)}.
-        Profil lengkap ada di halaman <a href="/redaksi/">redaksi</a>.
+        Profil lengkap ada di halaman <a href="/redaksi/">tim penulis</a>.
       </p>
     </>
   )}
 
   <h2>Hubungi kami</h2>
   <p>
-    Saran, koreksi, atau informasi untuk diliput dapat dikirim ke <a href={`mailto:${SITE.email}`}>{SITE.email}</a>{' '}
+    Saran topik, koreksi, atau pertanyaan dapat dikirim ke <a href={`mailto:${SITE.email}`}>{SITE.email}</a>{' '}
     atau melalui halaman <a href="/kontak/">kontak</a>.
   </p>
 </PageLayout>

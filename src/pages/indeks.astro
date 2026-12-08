@@ -38,16 +38,16 @@ const groups = Object.entries(
 ---
 
 <BaseLayout
-  title={date ? `Indeks berita ${formatDate(new Date(`${date}T12:00:00+07:00`))}` : 'Indeks berita'}
-  description="Daftar lengkap berita terbaru MelekInfo, urut berdasarkan waktu terbit."
+  title={date ? `Artikel ${formatDate(new Date(`${date}T12:00:00+07:00`))}` : 'Semua artikel'}
+  description="Daftar lengkap artikel MelekInfo, urut berdasarkan waktu terbit."
   noindex={isFiltered || page > 1}
   canonical="/indeks/"
 >
   <div class="container-page mt-8">
-    <Breadcrumb items={[{ name: 'Indeks berita', href: '/indeks/' }]} />
+    <Breadcrumb items={[{ name: 'Semua artikel', href: '/indeks/' }]} />
     <header class="mt-4 border-b border-line pb-6">
-      <h1 class="font-serif text-4xl font-semibold tracking-tight">Indeks berita</h1>
-      <p class="mt-2 text-muted">Semua berita terbaru, urut berdasarkan waktu terbit.</p>
+      <h1 class="font-serif text-4xl font-semibold tracking-tight">Semua artikel</h1>
+      <p class="mt-2 text-muted">Semua artikel, urut berdasarkan waktu terbit.</p>
       <form method="get" class="mt-5 flex flex-wrap items-end gap-3">
         <label class="text-sm">
           <span class="mb-1 block text-muted">Tanggal</span>
@@ -68,7 +68,7 @@ const groups = Object.entries(
 
   <div class="container-page mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
     <div>
-      {items.length === 0 && <p class="text-muted">Tidak ada berita untuk filter ini.</p>}
+      {items.length === 0 && <p class="text-muted">Tidak ada artikel untuk filter ini.</p>}
       {groups.map(([day, list]) => (
         <section class="mb-8">
           <h2 class="mb-2 text-sm font-semibold text-accent">{day}</h2>

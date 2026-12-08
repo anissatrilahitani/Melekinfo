@@ -199,7 +199,7 @@ const description = detail ? summary.slice(0, 155).replace(/\s\S*$/, '') + '…'
       </section>
       {related.length > 0 && (
         <section aria-labelledby="berita-terkait">
-          <div class="section-head !mb-4"><h2 id="berita-terkait">Berita {a.category.name}</h2><a href={`/${a.category.slug}/`}>Semua →</a></div>
+          <div class="section-head !mb-4"><h2 id="berita-terkait">Artikel {a.category.name}</h2><a href={`/${a.category.slug}/`}>Semua →</a></div>
           <ol class="divide-y divide-line">
             {related.map((r) => <li class="py-3.5 first:pt-0"><ArticleCard article={r} variant="compact" /></li>)}
           </ol>

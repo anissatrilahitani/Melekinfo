@@ -8,6 +8,11 @@ export default defineConfig({
   site: process.env.SITE_URL ?? 'https://melekinfo.com',
   trailingSlash: 'ignore',
   output: 'server',
+  // Situs kini blog evergreen, bukan portal berita: halaman khusus media berita dialihkan.
+  redirects: {
+    '/pedoman-media-siber': '/tentang/',
+    '/news-sitemap.xml': '/sitemap.xml',
+  },
   adapter: node({ mode: 'standalone', bodySizeLimit: 12 * 1024 * 1024 }),
   security: {
     checkOrigin: true,

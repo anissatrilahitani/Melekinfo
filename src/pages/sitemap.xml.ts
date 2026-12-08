@@ -4,7 +4,7 @@ import { CALCULATORS } from '@/lib/calculators';
 import { ASSETS } from '@/lib/prices';
 import { listCities, POPULAR_SLUGS } from '@/lib/prayer';
 
-const STATIC_PATHS = ['/', '/tentang/', '/redaksi/', '/kontak/', '/pasang-iklan/', '/kebijakan-privasi/', '/disclaimer/', '/syarat-ketentuan/', '/pedoman-media-siber/', '/indeks/'];
+const STATIC_PATHS = ['/', '/tentang/', '/redaksi/', '/kontak/', '/pasang-iklan/', '/kebijakan-privasi/', '/disclaimer/', '/syarat-ketentuan/', '/indeks/'];
 // English edition: hanya didaftarkan setelah ada artikel berbahasa Inggris (beranda kosong = konten tipis).
 const EN_STATIC_PATHS = ['/en/', '/en/about/', '/en/contact/', '/en/privacy-policy/', '/en/disclaimer/', '/en/terms/'];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
