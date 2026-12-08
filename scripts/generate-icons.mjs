@@ -3,30 +3,36 @@
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const BG = [28, 27, 24]; // #1c1b18
-const FG = [255, 255, 255];
-const ACCENT = [234, 106, 50]; // #ea6a32
+const BG = [255, 247, 230]; // #fff7e6
+const INK = [28, 27, 24]; // #1c1b18
+const ACCENT = [194, 65, 12]; // #c2410c
 const SS = 4; // supersampling untuk anti-aliasing
 
-// Huruf "m": dua lengkung dengan kaki tengah bersama, dalam koordinat 0..1.
-const W = 0.075;
-const LEFT = 0.22;
-const R = (0.48 + W) / 4;
-const RI = R - W;
-const CY = 0.34 + R;
-const BOTTOM = 0.68;
-const CX = [LEFT + R, LEFT + 3 * R - W];
-const DOT = { x: 0.79, y: 0.64, r: 0.05 };
+// Logo "Bulat M" (sama dengan public/favicon.svg), dalam koordinat SVG 0..100:
+// lingkaran tinta, huruf M krem di dalamnya, titik oranye di kanan atas.
+const CIRCLE = { x: 48, y: 54, r: 38 };
+const DOT = { x: 78, y: 22, r: 11 };
+const M = [[28, 72], [28, 38], [38, 38], [48, 54], [58, 38], [68, 38], [68, 72], [59, 72], [59, 53], [48, 69], [37, 53], [37, 72]];
+// Kotak pembatas logo (x 10..89, y 11..92) dipusatkan di ikon.
+const MARK = { cx: 49.5, cy: 51.5, size: 82 };
 
-function glyph(x, y) {
-  for (const cx of CX) {
-    const dx = x - cx;
-    const dy = y - CY;
-    const d = Math.hypot(dx, dy);
-    if (y <= CY && d <= R && d >= RI) return true;
-    if (y > CY && y <= BOTTOM && ((dx >= -R && dx <= -RI) || (dx >= RI && dx <= R))) return true;
+function inPolygon(x, y, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i];
+    const [xj, yj] = pts[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
-  return false;
+  return inside;
+}
+
+// Warna logo di titik (x, y) ikon 0..1; `fill` = bagian sisi ikon yang dipakai logo.
+function mark(x, y, fill) {
+  const sx = MARK.cx + ((x - 0.5) / fill) * MARK.size;
+  const sy = MARK.cy + ((y - 0.5) / fill) * MARK.size;
+  if (Math.hypot(sx - DOT.x, sy - DOT.y) <= DOT.r) return ACCENT;
+  if (Math.hypot(sx - CIRCLE.x, sy - CIRCLE.y) <= CIRCLE.r) return inPolygon(sx, sy, M) ? BG : INK;
+  return BG;
 }
 
 function roundedRect(x, y, radius) {
@@ -35,7 +41,7 @@ function roundedRect(x, y, radius) {
   return Math.hypot(qx, qy) <= radius;
 }
 
-function render(size, { maskable }) {
+function render(size, { maskable, fill = maskable ? 0.66 : 0.8 }) {
   const px = new Uint8Array(size * size * 4);
   for (let py = 0; py < size; py++) {
     for (let pxi = 0; pxi < size; pxi++) {
@@ -46,7 +52,7 @@ function render(size, { maskable }) {
           const y = (py + (sy + 0.5) / SS) / size;
           // Ikon "maskable" mengisi penuh (OS yang memotong bentuknya); ikon biasa bersudut membulat.
           if (!maskable && !roundedRect(x, y, 0.22)) continue;
-          const c = Math.hypot(x - DOT.x, y - DOT.y) <= DOT.r ? ACCENT : glyph(x, y) ? FG : BG;
+          const c = mark(x, y, fill);
           acc[0] += c[0];
           acc[1] += c[1];
           acc[2] += c[2];
@@ -120,10 +126,10 @@ for (const [name, size, maskable] of icons) {
 // sendiri jadi lingkaran). /favicon.ico di root juga diambil crawler yang tidak membaca <link rel="icon">.
 const pub = new URL('../public/', import.meta.url);
 for (const size of [48, 96]) {
-  writeFileSync(new URL(`favicon-${size}.png`, out), render(size, { maskable: true }));
+  writeFileSync(new URL(`favicon-${size}.png`, out), render(size, { maskable: true, fill: 0.86 }));
   console.log(`public/icons/favicon-${size}.png (${size}×${size})`);
 }
-writeFileSync(new URL('favicon.ico', pub), encodeIco(render(48, { maskable: true }), 48));
+writeFileSync(new URL('favicon.ico', pub), encodeIco(render(48, { maskable: true, fill: 0.86 }), 48));
 console.log('public/favicon.ico (48×48)');
 
 // ICO berisi satu gambar PNG (didukung semua browser modern dan Google).
