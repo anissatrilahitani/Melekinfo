@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Tabungan vs Deposito</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0E5A5F;--deep:#083E42;--sun:#FFC83D;--cream:#FFF7E6;--ink:#1C1B18;--rust:#C2410C}
+  *{margin:0;box-sizing:border-box}
+  body{width:540px;height:675px;overflow:hidden;position:relative;background:var(--bg);color:var(--cream);font-family:'Plus Jakarta Sans',sans-serif;padding:28px 24px 20px}
+  .row{display:grid;grid-template-columns:1fr 84px 1fr;gap:6px;align-items:stretch}
+  .v{border-radius:12px;padding:10px 12px;font-weight:800;font-size:14.5px;line-height:1.2;color:var(--deep);display:flex;flex-direction:column;justify-content:center}
+  .v small{font-weight:500;font-size:11.5px;margin-top:2px;opacity:.85}
+  .a{background:var(--cream)}
+  .b{background:var(--sun);text-align:right}
+  .k{align-self:center;text-align:center;font-weight:800;font-size:11px;opacity:.9}
+  .chip{display:inline-block;background:var(--cream);color:var(--deep);font-weight:800;font-size:12px;padding:4px 11px;border-radius:999px}
+</style>
+</head>
+<body>
+<div style="position:absolute;left:-110px;bottom:-120px;width:320px;height:320px;border-radius:50%;background:var(--deep);opacity:.6"></div>
+
+<header style="position:relative;text-align:center">
+  <span class="chip">Bisnis</span>
+  <h1 style="font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;line-height:.95;margin-top:10px">
+    <span style="display:block;font-size:34px">Nabung di bank, pilih</span>
+    <span style="display:block;font-size:46px;color:var(--sun);text-shadow:4px 4px 0 var(--deep)">tabungan atau deposito?</span>
+  </h1>
+</header>
+
+<div style="position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:14px 0 12px">
+  <div style="text-align:center"><img src="https://api.iconify.design/fluent-emoji/unlocked.svg" width="64" height="64" alt="Ikon gembok terbuka"><div style="font-weight:800;font-size:16px;margin-top:2px">Tabungan</div></div>
+  <div style="width:56px;height:56px;border-radius:50%;background:var(--sun);color:var(--ink);font-family:'Anton',sans-serif;font-size:26px;display:grid;place-items:center;transform:rotate(-8deg);box-shadow:3px 3px 0 var(--deep)">VS</div>
+  <div style="text-align:center"><img src="https://api.iconify.design/fluent-emoji/locked.svg" width="64" height="64" alt="Ikon gembok terkunci"><div style="font-weight:800;font-size:16px;margin-top:2px">Deposito</div></div>
+</div>
+
+<section style="position:relative;display:flex;flex-direction:column;gap:7px">
+  <div class="row"><div class="v a">Kapan saja<small>Lewat ATM, m-banking, teller</small></div><div class="k">Ambil uang</div><div class="v b">Saat jatuh tempo<small>Cair lebih awal bisa kena penalti</small></div></div>
+  <div class="row"><div class="v a">Tanpa jangka waktu</div><div class="k">Jangka waktu</div><div class="v b">Pilih tenor<small>Umumnya 1, 3, 6, 12 bulan</small></div></div>
+  <div class="row"><div class="v a">Biasanya kecil</div><div class="k">Bunga</div><div class="v b">Biasanya lebih tinggi</div></div>
+  <div class="row"><div class="v a">Uang harian &amp; dana darurat</div><div class="k">Cocok buat</div><div class="v b">Uang yang belum mau dipakai</div></div>
+</section>
+
+<div style="position:relative;margin-top:14px;background:var(--cream);color:var(--deep);border-radius:16px;padding:11px 14px 11px 62px;box-shadow:4px 4px 0 var(--deep)">
+  <img src="https://api.iconify.design/fluent-emoji/shield.svg" width="40" height="40" alt="" style="position:absolute;left:12px;top:50%;transform:translateY(-50%)">
+  <b style="font-weight:800;font-size:13.5px">Tahukah kamu?</b>
+  <p style="font-weight:600;font-size:12.5px;line-height:1.35;margin-top:2px">Dua-duanya dijamin LPS sampai <b style="color:var(--rust)">Rp2 miliar</b> per nasabah per bank, asal tercatat di bank dan bunganya tidak melebihi bunga penjaminan LPS.</p>
+</div>
+
+<footer style="position:absolute;left:24px;right:24px;bottom:18px;display:flex;justify-content:space-between;align-items:center">
+  <span style="font-size:11px;opacity:.85">Sumber: lps.go.id</span>
+  <span style="display:inline-flex;align-items:center;gap:7px;background:var(--cream);border-radius:999px;padding:5px 12px 5px 8px;color:var(--ink);font-weight:800;font-size:13px">
+    <svg width="26" height="26" viewBox="0 0 100 100" aria-hidden="true"><circle cx="48" cy="54" r="38" fill="#1c1b18"/><path d="M28 72 V38 H38 L48 54 L58 38 H68 V72 H59 V53 L48 69 L37 53 V72 Z" fill="#FFF7E6"/><circle cx="78" cy="22" r="11" fill="#c2410c"/></svg>melekinfo.com
+  </span>
+</footer>
+</body>
+</html>

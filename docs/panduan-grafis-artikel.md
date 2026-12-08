@@ -109,6 +109,14 @@ await page.screenshot({ path: 'grafis.png' });
 
 Di template, ganti `GANTI-DENGAN-URL-GAMBAR-ASLI.*` dengan URL foto atau screenshot asli.
 
+Di server Hermes tidak perlu puppeteer: pakai `docs/grafis-contoh/render.sh` (terpasang di
+`~/melekinfo-writer/grafis/render.sh`), yang memanggil Chromium milik Hermes dalam mode headless
+di skala 2x, menolak jalan bila RAM tersedia di bawah 400 MB, dan bisa langsung menghasilkan JPG
+untuk featured image (sekitar 200 KB). Alur kerjanya ada di `WRITER.md` langkah 4b di server.
+
+Contoh yang dibuat hanya dari panduan ini (tanpa Doop): `tabungan-vs-deposito.html` dan
+`featured-tabungan-deposito.html`, hasilnya `F-uji-...png` dan `G-uji-...png`.
+
 ## Cek sebelum terbit
 
 - Tidak ada teks terpotong atau menabrak gambar, dan tidak ada ruang kosong besar.
