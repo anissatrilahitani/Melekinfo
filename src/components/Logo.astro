@@ -5,4 +5,11 @@ interface Props {
 const { class: className } = Astro.props;
 ---
 
-<span translate="no" class:list={['notranslate font-serif font-semibold tracking-tight', className]}>melek<span class="text-accent">info</span></span>
+<span translate="no" class:list={['notranslate inline-flex items-center gap-[0.3em] font-sans font-extrabold tracking-tight', className]}>
+  <svg viewBox="0 0 100 100" class="h-[1.15em] w-[1.15em] shrink-0" aria-hidden="true">
+    <circle cx="48" cy="54" r="38" class="fill-ink" />
+    <path d="M28 72V38h10l10 16 10-16h10v34h-9V53L48 69 37 53v19z" class="fill-bg" />
+    <circle cx="78" cy="22" r="11" class="fill-accent" />
+  </svg>
+  <span>melekinfo</span>
+</span>
