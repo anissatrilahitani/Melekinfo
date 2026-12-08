@@ -7,65 +7,63 @@ import { CALCULATORS } from '@/lib/calculators';
 const [authors, categories] = await Promise.all([getAuthors().catch(() => []), getMenuCategories().catch(() => [])]);
 ---
 
-<PageLayout title="Tentang kami" description={`Mengenal ${SITE.name}: topik yang kami bahas, cara kami menulis, standar koreksi, dan tim di balik setiap tulisan.`}>
+<PageLayout title="Tentang kami" description={`Kenalan dengan ${SITE.name}: blog panduan praktis soal uang, urusan administrasi, teknologi, dan keseharian.`}>
   <p>
-    <strong>{SITE.name}</strong> adalah blog independen yang berdiri pada 2026. Kami menulis panduan dan penjelasan
-    untuk pembaca yang ingin cepat paham: cara mengurus sesuatu, berapa biayanya, aturan apa yang berlaku, dan apa
-    dampaknya bagi keuangan, pekerjaan, kesehatan, dan keseharian mereka.
+    Halo! <strong>{SITE.name}</strong> adalah blog yang mulai jalan pada 2026. Isinya panduan dan penjelasan buat kamu yang
+    ingin cepat paham hal-hal sehari-hari: cara mengurus dokumen, berapa biayanya, aturan apa yang berlaku, sampai
+    hitung-hitungan uang yang sering membingungkan.
   </p>
   <p>
-    Nama kami berasal dari kata <em>melek</em>: sadar dan paham. Kami ingin setiap orang yang selesai membaca artikel{' '}
-    {SITE.name} bisa mengambil keputusan dengan lebih yakin.
+    Namanya diambil dari kata <em>melek</em>, alias sadar dan paham. Harapan kami sederhana: setelah membaca satu artikel,
+    kamu tahu apa yang harus dilakukan.
   </p>
 
-  <h2>Apa yang kami bahas</h2>
+  <h2>Yang bisa kamu temukan di sini</h2>
   <p>
-    Fokus kami adalah informasi praktis yang berguna sehari-hari.{' '}
-    {categories.length > 0 && <>Rubrik kami: {categories.map((c, i) => <>{i > 0 && ', '}<a href={`/${c.slug}/`}>{c.name}</a></>)}.</>}
+    {categories.length > 0 && <>Artikel kami tersebar di beberapa topik: {categories.map((c, i) => <>{i > 0 && ', '}<a href={`/${c.slug}/`}>{c.name}</a></>)}.</>}
+    {' '}Selain artikel, ada juga alat yang datanya diperbarui otomatis:
   </p>
-  <p>Selain artikel, kami menyediakan layanan data yang diperbarui otomatis:</p>
   <ul>
-    <li><a href="/jadwal-sholat/">Jadwal sholat</a> untuk 517 kota dan kabupaten, bersumber dari data Kementerian Agama RI.</li>
+    <li><a href="/jadwal-sholat/">Jadwal sholat</a> untuk 517 kota dan kabupaten, dari data Kementerian Agama RI.</li>
     <li>Harga <a href="/harga-emas-hari-ini/">emas</a>, <a href="/harga-bitcoin-hari-ini/">Bitcoin</a>, <a href="/harga-ethereum-hari-ini/">Ethereum</a>, dan <a href="/kurs-dolar-hari-ini/">kurs dolar</a> hari ini.</li>
-    <li>Kalkulator {CALCULATORS.map((c, i) => <>{i > 0 && (i === CALCULATORS.length - 1 ? ', dan ' : ', ')}<a href={c.href}>{c.title.replace(/^Kalkulator\s+/i, '').toLowerCase()}</a></>)}, dengan parameter resmi yang kami perbarui setiap tahun.</li>
+    <li>Kalkulator {CALCULATORS.map((c, i) => <>{i > 0 && (i === CALCULATORS.length - 1 ? ', dan ' : ', ')}<a href={c.href}>{c.title.replace(/^Kalkulator\s+/i, '').toLowerCase()}</a></>)}.</li>
   </ul>
 
-  <h2>Cara kami bekerja</h2>
+  <h2>Cara kami menulis</h2>
   <ul>
-    <li><strong>Mengutamakan sumber primer.</strong> Data resmi lembaga (BPS, Bank Indonesia, OJK, Kementerian, BAZNAS), dokumen regulasi, rilis perusahaan, dan pernyataan langsung narasumber. Sumber kami tautkan di dalam artikel agar pembaca bisa memeriksanya sendiri.</li>
-    <li><strong>Verifikasi sebelum terbit.</strong> Fakta penting diperiksa dari minimal dua sumber kredibel. Angka, tanggal, dan kutipan dicek ulang sebelum terbit.</li>
-    <li><strong>Menulis lugas.</strong> Istilah teknis kami jelaskan dengan bahasa sehari-hari, dan jawaban utama kami letakkan di bagian awal.</li>
-    <li><strong>Memperbarui artikel.</strong> Ketika ada perkembangan baru, misalnya perubahan jadwal atau angka resmi, artikel kami perbarui dan tanggal pembaruannya dicantumkan.</li>
-    <li><strong>Bukan nasihat profesional.</strong> Artikel tentang keuangan, investasi, dan kesehatan bersifat informasi umum. Untuk keputusan penting, konsultasikan dengan ahli yang berwenang. Selengkapnya di <a href="/disclaimer/">disclaimer</a>.</li>
+    <li><strong>Pakai sumber resmi.</strong> Angka dan aturan kami ambil dari situs lembaga, peraturan, atau rilis resmi, lalu kami tautkan supaya kamu bisa cek sendiri.</li>
+    <li><strong>Jawaban di awal.</strong> Yang kamu cari ada di paragraf pertama. Istilah teknis kami jelaskan dengan bahasa sehari-hari.</li>
+    <li><strong>Rajin diperbarui.</strong> Kalau ada perubahan biaya, jadwal, atau aturan, artikelnya kami perbarui.</li>
+    <li><strong>Untuk keputusan besar, tanya ahlinya.</strong> Artikel soal keuangan, investasi, dan kesehatan sifatnya informasi umum. Selengkapnya di <a href="/disclaimer/">disclaimer</a>.</li>
   </ul>
 
-  <h2>Iklan dan independensi</h2>
+  <h2>Soal iklan</h2>
   <p>
-    {SITE.name} dibiayai oleh iklan. Iklan tidak memengaruhi isi artikel, dan pengiklan tidak dapat meminta artikel
-    diubah atau dihapus. Konten bersponsor selalu diberi label <strong>Advertorial</strong> yang jelas. Kami tidak menerima
-    iklan judi, pinjaman ilegal, maupun konten dewasa. Informasi kerja sama ada di halaman <a href="/pasang-iklan/">pasang iklan</a>.
+    {SITE.name} hidup dari iklan, tapi isi artikel tetap kami yang menentukan. Konten bersponsor selalu diberi label
+    <strong> Advertorial</strong>. Iklan judi, pinjaman ilegal, dan konten dewasa tidak kami terima. Mau kerja sama? Cek
+    halaman <a href="/pasang-iklan/">pasang iklan</a>.
   </p>
 
-  <h2>Koreksi</h2>
+  <h2>Ada yang salah?</h2>
   <p>
-    Kami bisa keliru. Bila menemukan kesalahan fakta, kirimkan ke <a href={`mailto:${SITE.email}`}>{SITE.email}</a>{' '}
-    dengan menyertakan link artikel dan bukti pendukung. Koreksi kami cantumkan secara terbuka di artikel terkait.
+    Kami juga bisa keliru. Kalau kamu menemukan info yang salah atau sudah usang, kirim link artikelnya ke{' '}
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Perbaikannya kami cantumkan di artikel tersebut.
   </p>
 
   {authors.length > 0 && (
     <>
-      <h2>Tim penulis</h2>
+      <h2>Siapa di balik {SITE.name}</h2>
       <p>
-        Setiap artikel mencantumkan nama penulisnya. Tim kami saat ini:{' '}
-        {authors.map((a, i) => <>{i > 0 && (i === authors.length - 1 ? ', dan ' : ', ')}<a href={`/penulis/${a.slug}/`} translate="no" class="notranslate">{a.name}</a></>)}.
-        Profil lengkap ada di halaman <a href="/redaksi/">tim penulis</a>.
+        Setiap artikel mencantumkan nama penulisnya. Saat ini ada{' '}
+        {authors.map((a, i) => <>{i > 0 && (i === authors.length - 1 ? ' dan ' : ', ')}<a href={`/penulis/${a.slug}/`} translate="no" class="notranslate">{a.name}</a></>)}.
+        Kenalan lebih jauh di halaman <a href="/redaksi/">tim penulis</a>.
       </p>
     </>
   )}
 
   <h2>Hubungi kami</h2>
   <p>
-    Saran topik, koreksi, atau pertanyaan dapat dikirim ke <a href={`mailto:${SITE.email}`}>{SITE.email}</a>{' '}
-    atau melalui halaman <a href="/kontak/">kontak</a>.
+    Punya saran topik atau pertanyaan? Kirim ke <a href={`mailto:${SITE.email}`}>{SITE.email}</a> atau lewat halaman{' '}
+    <a href="/kontak/">kontak</a>.
   </p>
 </PageLayout>
