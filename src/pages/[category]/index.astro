@@ -39,11 +39,32 @@ const services =
     ],
     pendidikan: [{ href: '/kalkulator/gaji-bersih/', label: 'Kalkulator gaji bersih' }],
   }[category.slug] ?? [];
+// Judul SEO per kategori (kata kunci di depan, tanpa sufiks situs yang ditambahkan layout).
+const SEO_TITLES: Record<string, string> = {
+  bisnis: 'Berita Bisnis dan Ekonomi: Pajak, UMKM, Keuangan',
+  investasi: 'Investasi: Saham, Reksa Dana, Emas, dan SBN',
+  kripto: 'Berita Kripto dan Bitcoin: Harga dan Analisis',
+  teknologi: 'Teknologi dan AI: Berita, Panduan, dan Tips',
+  pendidikan: 'Pendidikan: CPNS, Beasiswa, Sekolah, dan Kuliah',
+  kesehatan: 'Kesehatan: Gejala, Pencegahan, dan Info Resmi',
+  otomotif: 'Otomotif: Mobil, Motor, Pajak, dan Biaya',
+  religi: 'Religi: Kajian Islam, Zakat, Puasa, dan Haji',
+  olahraga: 'Berita Olahraga: Timnas, Sepak Bola, dan MotoGP',
+  'gaya-hidup': 'Gaya Hidup: Panduan Praktis Sehari-hari',
+  properti: 'Properti: Harga Rumah, KPR, dan Pajak',
+  hiburan: 'Hiburan: Film, Musik, Jadwal Tayang, dan Ulasan',
+  kuliner: 'Kuliner: Makanan, Harga Bahan, dan Aturan Halal',
+  kecantikan: 'Kecantikan: Perawatan Kulit dan Rambut',
+  fashion: 'Fashion: Tren Busana dan Tips Berpakaian',
+  gadget: 'Gadget: Ponsel, Laptop, dan Perangkat Pintar',
+  motivasi: 'Motivasi: Kebiasaan, Manajemen Waktu, dan Fokus',
+};
+const seoTitle = SEO_TITLES[category.slug] ?? category.name;
 ---
 
 <BaseLayout
   analytics={{ article_category: category.name }}
-  title={page > 1 ? T.categoryPage(category.name, page) : category.name}
+  title={page > 1 ? T.categoryPage(seoTitle, page) : seoTitle}
   description={category.description || T.categoryDescription(category.name)}
   canonical={page > 1 ? `${path}?page=${page}` : path}
   noindex={articles.length === 0 || isThinCategory(category)}
