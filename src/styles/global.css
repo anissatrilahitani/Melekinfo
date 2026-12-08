@@ -120,6 +120,8 @@
     @apply prose prose-lg max-w-none font-serif;
     /* Ukuran huruf bisa diatur pembaca (A− / A+), lihat src/scripts/reader.ts */
     font-size: calc(1.125rem * var(--reader-scale, 1));
+    /* Alamat situs dan email panjang di teks biasa tidak boleh melebarkan halaman di ponsel. */
+    overflow-wrap: anywhere;
     --tw-prose-body: var(--text);
     --tw-prose-headings: var(--text);
     --tw-prose-links: var(--accent);
