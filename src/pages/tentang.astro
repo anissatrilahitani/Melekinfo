@@ -15,12 +15,12 @@ const [authors, categories] = await Promise.all([getAuthors().catch(() => []), g
   </p>
   <p>
     Nama kami berasal dari kata <em>melek</em>: sadar dan paham. Kami ingin setiap orang yang selesai membaca artikel{' '}
-    {SITE.name} bisa mengambil keputusan dengan lebih yakin, bukan hanya tahu judulnya.
+    {SITE.name} bisa mengambil keputusan dengan lebih yakin.
   </p>
 
   <h2>Apa yang kami bahas</h2>
   <p>
-    Fokus kami adalah informasi praktis yang berguna sehari-hari, bukan politik praktis.{' '}
+    Fokus kami adalah informasi praktis yang berguna sehari-hari.{' '}
     {categories.length > 0 && <>Rubrik kami: {categories.map((c, i) => <>{i > 0 && ', '}<a href={`/${c.slug}/`}>{c.name}</a></>)}.</>}
   </p>
   <p>Selain artikel, kami menyediakan layanan data yang diperbarui otomatis:</p>

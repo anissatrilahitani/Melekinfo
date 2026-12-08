@@ -14,13 +14,12 @@ const [authors, categories] = await Promise.all([getAuthors().catch(() => []), g
   </p>
   <p>
     Our name comes from the Indonesian word <em>melek</em>, meaning "aware" or "awake". We want every reader to finish
-    an article understanding not just what happened, but what it means for them.
+    an article knowing what it means for them and what to do next.
   </p>
 
   <h2>What we cover</h2>
   <p>
-    Money, travel, work, and everyday life in Indonesia, written by people who live here. We do not cover partisan
-    politics.{' '}
+    Money, travel, work, and everyday life in Indonesia, written by people who live here.{' '}
     {categories.length > 0 && <>Our sections: {categories.map((c, i) => <>{i > 0 && ', '}<a href={categoryPath(c)}>{c.name}</a></>)}.</>}
   </p>
 
