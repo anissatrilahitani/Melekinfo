@@ -13,8 +13,8 @@ const current = Astro.url.pathname.split('/')[1];
 ---
 
 <header class="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
-  <div class="container-page flex h-16 items-center justify-between gap-4">
-    <a href={localize(lang, '/')} class="text-2xl" aria-label={T.homeOf(SITE.name)}>
+  <div class="container-page flex h-16 items-center justify-between gap-2 sm:gap-4">
+    <a href={localize(lang, '/')} class="text-xl sm:text-2xl" aria-label={T.homeOf(SITE.name)}>
       <Logo />
     </a>
 
@@ -37,9 +37,9 @@ const current = Astro.url.pathname.split('/')[1];
       </ul>
     </nav>
 
-    <div class="flex items-center gap-1">
+    <div class="flex items-center sm:gap-1">
       <SearchModal />
-      <a href={localize(lang, '/tersimpan/')} class="relative rounded-md p-2 text-muted hover:bg-surface hover:text-ink" aria-label={T.savedArticles} title={T.savedArticles}>
+      <a href={localize(lang, '/tersimpan/')} class="relative rounded-md p-1.5 sm:p-2 text-muted hover:bg-surface hover:text-ink" aria-label={T.savedArticles} title={T.savedArticles}>
         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
         <span data-saved-count class="absolute top-1 right-1 hidden min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-semibold text-white"></span>
       </a>
@@ -47,7 +47,7 @@ const current = Astro.url.pathname.split('/')[1];
       <button
         id="theme-toggle"
         type="button"
-        class="rounded-md p-2 text-muted hover:bg-surface hover:text-ink"
+        class="rounded-md p-1.5 sm:p-2 text-muted hover:bg-surface hover:text-ink"
         aria-label={T.toggleTheme}
       >
         <svg class="size-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" /></svg>
@@ -55,7 +55,7 @@ const current = Astro.url.pathname.split('/')[1];
       </button>
 
       <details class="relative md:hidden">
-        <summary class="list-none rounded-md p-2 text-muted hover:bg-surface hover:text-ink [&::-webkit-details-marker]:hidden" aria-label={T.menu}>
+        <summary class="list-none rounded-md p-1.5 sm:p-2 text-muted hover:bg-surface hover:text-ink [&::-webkit-details-marker]:hidden" aria-label={T.menu}>
           <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </summary>
         <nav aria-label={T.categoriesMobile} class="absolute right-0 mt-2 w-48 rounded-lg border border-line bg-bg p-2 shadow-lg">
