@@ -46,7 +46,7 @@ ssh root@147.139.211.181
 
 ## 4. Ambil kode dari GitHub (repo private)
 
-Repo `anissatrilahitani/melek-info` bersifat private, jadi server butuh **deploy key** (kunci SSH khusus yang hanya bisa membaca repo ini).
+Repo `anissatrilahitani/Melekinfo` bersifat private, jadi server butuh **deploy key** (kunci SSH khusus yang hanya bisa membaca repo ini).
 
 Di server:
 
@@ -65,7 +65,7 @@ Host github.com
   IdentityFile ~/.ssh/melekinfo_deploy
   IdentitiesOnly yes
 EOF
-git clone git@github.com:anissatrilahitani/melek-info.git /opt/melekinfo
+git clone git@github.com:anissatrilahitani/Melekinfo.git /opt/melekinfo
 cd /opt/melekinfo
 ```
 
