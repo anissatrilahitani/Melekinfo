@@ -688,7 +688,7 @@ $melekinfo_bio_en_field = function (WP_User $user) {
 			<th><label for="melekinfo_bio_en">Bio (English)</label></th>
 			<td>
 				<textarea name="melekinfo_bio_en" id="melekinfo_bio_en" rows="4" class="large-text"><?php echo esc_textarea(get_user_meta($user->ID, 'melekinfo_bio_en', true)); ?></textarea>
-				<p class="description">Tampil di halaman penulis dan kotak penulis artikel English edition. Contoh: "Fiki is an editor covering markets and personal finance in Indonesia."</p>
+				<p class="description">Tampil di halaman penulis dan kotak penulis artikel English edition. Contoh: "Anissa is an editor covering markets and personal finance in Indonesia."</p>
 			</td>
 		</tr>
 	</table>
