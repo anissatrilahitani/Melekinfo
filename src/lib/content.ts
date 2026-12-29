@@ -60,19 +60,14 @@ function toCover(m: WpMedia | undefined): Cover | null {
   };
 }
 
-// Temporary: every article is credited to one author until author profiles
-// are set up in this WordPress. Bio and avatar from WordPress are dropped so
-// they do not contradict the name.
-const AUTHOR_NAME = 'Anissa Tri Lahitani';
-
 const toAuthor = (u: WpUser | undefined): Author => ({
   id: u?.id ?? 0,
   slug: u?.slug ?? 'redaksi',
-  name: AUTHOR_NAME,
-  bio: '',
-  bioEn: '',
+  name: u?.name ?? 'Redaksi',
+  bio: stripTags(u?.description ?? ''),
+  bioEn: stripTags(u?.melekinfo_bio_en ?? ''),
   url: u?.url ?? '',
-  avatar: '',
+  avatar: u?.avatar_urls?.['96'] ?? '',
 });
 
 const BREAKING_HOURS = 24;
